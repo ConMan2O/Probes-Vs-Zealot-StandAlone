@@ -12,7 +12,7 @@ public partial class Hunt:MonoBehaviour {
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(9<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(10<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
     int arena,mode,hover;
     string ip="127.0.0.1",notice="";
@@ -56,8 +56,9 @@ public partial class Hunt:MonoBehaviour {
     }
     void Begin(bool hunter){
         if(!Application.isPlaying||!cam)return;
+        CareerLeave();
         red=hunter;playing=true;notice="";zoom=FarView;
-        ResetField();
+        ResetField();CareerBegin();
 #if NIGHTFALL_PAIR_TESTS
         PrepareRamp();
 #endif
@@ -69,7 +70,8 @@ public partial class Hunt:MonoBehaviour {
     /// <summary>The page to open after leaving, the home page as a rule.</summary>
     Form returnTo=Form.Home;
     void Exit(string message="",Form page=Form.Home){
-        returnTo=page;link?.Dispose();link=null;bot=null;playing=false;red=false;
+        if(message=="")CareerLeave();counted=true;
+        returnTo=page;link?.Dispose();link=null;bot=null;playing=false;red=false;rival=null;greeted=0;
         incoming.Clear();bufferedSteps=0;peerGone=false;
         notice=message;offered=accepted=false;
         ResetField();
@@ -83,7 +85,7 @@ public partial class Hunt:MonoBehaviour {
     }
     void Connect(bool join){
         try{
-            notice="";offered=accepted=peerGone=false;link=new Link();
+            notice="";offered=accepted=peerGone=false;rival=null;greeted=0;link=new Link();
             if(!link.Connect(join?ip:null))Exit("Enter four numbers with dots, for example 192.168.0.12",Form.Join);
         }catch(System.Exception ex){Exit(Reason(ex),join?Form.Join:Form.Multi);}
     }
@@ -94,6 +96,15 @@ public partial class Hunt:MonoBehaviour {
         System.Net.Sockets.SocketError.AddressAlreadyInUse=>"A match is already open on this computer.",
         _=>s.Message};
     string waitNote="";
+    /// <summary>How many words of the other player's card have arrived. The card always precedes the answer to the invitation.</summary>
+    int greeted;
+    void Introduce(){var me=Card.Of(Profile.Mine);for(int i=0;i<Card.Words;i++)link.Send(me.Word(i));}
+    /// <summary>Takes in a word of the other player's card. False when the peer speaks another language.</summary>
+    bool Meet(int word){
+        var c=rival??default;
+        if(greeted>=Card.Words||!c.Take(greeted,word))return false;
+        rival=c;greeted++;return true;
+    }
     Beacon beacon;bool beaconFailed;
     /// <summary>Answers while this computer waits for an opponent, asks while the Join page is open, and is silent otherwise.</summary>
     void TickBeacon(){
@@ -204,7 +215,7 @@ public partial class Hunt:MonoBehaviour {
                     if((offer&~63)!=Protocol||(offer&7)>=arenas.Length||(offer>>4&3)>2){Exit("The host runs a different version",Form.Join);return;}
                     arena=offer&7;hostRed=(offer&8)!=0;speed=offer>>4&3;ResetField();
                 }else link.Send(Terms);
-                offered=true;link.Greet();
+                Introduce();offered=true;link.Greet();
             }
             // Either side may take its time over the invitation, but not vanish.
             link.Pulse();
@@ -212,14 +223,14 @@ public partial class Hunt:MonoBehaviour {
             if(link.guest){
                 // The host may cancel while the invitation is displayed.
                 // Only signs of life can arrive until we accept the offer.
-                while(link.Read(out int early))if(early!=Link.Life){Exit("The host runs a different version",Form.Join);return;}
-                if(!accepted)return;
+                while(link.Read(out int early))if(early!=Link.Life&&!Meet(early)){Exit("The host runs a different version",Form.Join);return;}
+                if(!accepted||greeted<Card.Words)return;
                 link.Send(Terms);
                 Begin(!hostRed);
             }else{
                 int reply;
-                do if(!link.Read(out reply))return;while(reply==Link.Life);
-                if(reply!=Terms){Reopen("Someone with a different version tried to join");return;}
+                do if(!link.Read(out reply))return;while(reply==Link.Life||Meet(reply));
+                if(reply!=Terms||greeted<Card.Words){Reopen("Someone with a different version tried to join");return;}
                 Begin(hostRed);
             }
         }
@@ -317,6 +328,7 @@ public partial class Hunt:MonoBehaviour {
     void Practice(bool hunter){
         Begin(hunter);bot=new Bot();typeof(Bot).GetField("level")?.SetValue(bot,level);botTick=0;
         if(hunter)SkipHeadStart();
+        beganAt=d.time;
     }
     /// <summary>The computer uses its head start before the first picture, so the hunter plays at once and still has to search.</summary>
     void SkipHeadStart(){
@@ -363,6 +375,7 @@ public partial class Hunt:MonoBehaviour {
         }catch(PeerGone){Lost(playing?"Your opponent left":link!=null&&link.guest?"The host closed the match":"Your opponent did not accept",true);}
         catch(System.TimeoutException){Lost(playing?"The connection was lost. The match has no result.":"The other computer stopped answering");}
         catch(System.Net.Sockets.SocketException ex){Lost(Reason(ex));}
+        CareerTick();
     }
     /// <summary>Player input. A fault in here must not cost a running match its connection.</summary>
     void Steer(){

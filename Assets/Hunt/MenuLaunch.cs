@@ -13,7 +13,7 @@ public partial class Hunt {
     void Launch(bool hunter){
         if(leaving)return;
         leaving=true;Sound.Play("menu_go");
-        leaf?.Leave(-60,0,.3f);leaf=null;navs.Clear();startButton=null;
+        leaf?.Leave(-60,0,.3f);leaf=null;plateBox?.Leave(24);plateBox=null;navs.Clear();startButton=null;
         Motion.Play(brand,0,.3f,p=>brand.style.opacity=1-p);
         Shade(0,0,0,0,0);
         StartCoroutine(Launching(hunter));

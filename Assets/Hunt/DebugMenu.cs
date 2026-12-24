@@ -121,6 +121,7 @@ public partial class Hunt {
     }
     void DebugSend(List<Duel.Unit> units,int cell){
         if(units.Count==0){Refuse("Select a unit to teleport");return;}
+        cheated=true;
         var taken=new List<Vector2>();int n=0;
         foreach(var u in units)if(d.DebugMove(u,cell,taken))n++;
         if(n==0)Refuse("No open ground there");
@@ -165,7 +166,7 @@ public partial class Hunt {
             float cell=(wide-lead)/all.Length;
             for(int i=0;i<all.Length;i++){
                 var a=all[i];
-                var push=new Push(a.text,a.go,13).Center().At(to,lead+i*cell,y,cell-4,26);
+                var push=new Push(a.text,()=>{if(a.need==Allow.Running)cheated=true;a.go();},13).Center().At(to,lead+i*cell,y,cell-4,26);
                 if(a.tip!=null)push.tip=t=>{t.title=name==null?a.text:name+"  "+a.text;t.body=a.tip;};
                 debugEntries.Add(new DebugEntry{key=name==null?a.text:name+" "+a.text,push=push,on=a.on,need=a.need});
             }

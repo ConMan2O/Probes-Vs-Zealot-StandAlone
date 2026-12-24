@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>Rule checks for the simulation. Runs in edit mode, touches no scene.</summary>
-public static class SimTests
+public static partial class SimTests
 {
     // Same cell numbering as the simulation's own Route.
     static class Route
@@ -25,7 +25,7 @@ public static class SimTests
         passed = failed = 0;
         World.SetArena(1);          // the bounds that go with Duel(0)
         var tests = new Action[] { Tables, Travel, Lanes, Blueprints, Choke, Construct, Requirements, Income, Armour, Victory, Salvage, Pallets, Milestones, Trading, Crew,
-            Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes, DropRally, CutCorners, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches };
+            Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes, DropRally, CutCorners, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches, Levels, Ranks, Careers, CareerFile, Cards };
         foreach (var test in tests)
         {
             try { test(); }

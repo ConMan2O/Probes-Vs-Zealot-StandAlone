@@ -9,7 +9,7 @@ public sealed class HudImport : AssetPostprocessor
     void OnPreprocessTexture()
     {
         bool panel = assetPath.StartsWith(Root + "Panels/");
-        if (!panel && !assetPath.StartsWith(Root + "Icons/") && !assetPath.StartsWith(Root + "Glyphs/") && !assetPath.StartsWith(Root + "Portraits/")) return;
+        if (!panel && !assetPath.StartsWith(Root + "Icons/") && !assetPath.StartsWith(Root + "Glyphs/") && !assetPath.StartsWith(Root + "Portraits/") && !assetPath.StartsWith(Root + "Career/")) return;
         var t = (TextureImporter)assetImporter;
         t.textureType = TextureImporterType.Default;
         t.sRGBTexture = true;

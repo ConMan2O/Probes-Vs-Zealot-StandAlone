@@ -81,8 +81,8 @@ public partial class Hunt {
     public event System.Action<Duel.Unit,ViewEvent> Viewed;
 
     // Ground speed in metres per second at which each Move clip was authored.
-    static float Stride(string model)=>model switch{"Runner"=>4.5f,"Hunter"=>5.6f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
-    static bool Hovers(string model)=>model=="Runner"||model=="Constructor";
+    static float Stride(string model)=>Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>5.6f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
+    static bool Hovers(string model)=>model.StartsWith("Runner")||model=="Constructor";
 
     /// <summary>Call right before every simulation step so frames can blend between steps.</summary>
     void Snapshot(){
@@ -121,7 +121,7 @@ public partial class Hunt {
         echoes.Clear();
         ClearPlans();views.Clear();models.Clear();miners.Clear();corpses.Clear();gone.Clear();
         viewCursor=0;viewTime=-1;
-        Track(d.runner,"Runner");Track(d.hunter,"Hunter");
+        Track(d.runner,HeroModel(false));Track(d.hunter,HeroModel(true));
     }
     UnitView Track(Duel.Unit u,string model){
         if(views.TryGetValue(u,out var v)){
@@ -175,14 +175,14 @@ public partial class Hunt {
         u.kind switch{
             -3=>u.level>=6?"MinerElite":"Miner",
             -4=>u.level>=4?"MercMech":u.level>=3?"MercHeavy":"MercLight",
-            -5=>u.level>=3?"TransportTrain":u.level==2?"TransportTruck":"TransportCar",-6=>"Constructor",-2=>"Hunter",_=>"Runner"
+            -5=>u.level>=3?"TransportTrain":u.level==2?"TransportTruck":"TransportCar",-6=>"Constructor",-2=>HeroModel(true),_=>HeroModel(false)
         };
 
     void SyncUnits(){
         float dt=Mathf.Min(.1f,Time.deltaTime);
         viewStamp++;
         if(!snapped&&d.time!=viewTime)foreach(var v in views.Values)v.prev=v.shown;
-        Track(d.runner,"Runner");Track(d.hunter,"Hunter");
+        Track(d.runner,HeroModel(false));Track(d.hunter,HeroModel(true));
         foreach(var b in d.buildings.Values)Track(b,ModelOf(b));
         foreach(var w in d.workers)Track(w,ModelOf(w));
         foreach(var f in d.forces)Track(f,ModelOf(f));
@@ -378,10 +378,10 @@ public partial class Hunt {
         if(who!=null)views.TryGetValue(who,out own);
         var spot=v.rig.Seat(place,out var facing);
         if(r==null){
-            string model=who==null?(index==0?"Runner":"Miner"):own!=null?own.model:"Miner";
+            string model=who==null?(index==0?HeroModel(false):"Miner"):own!=null?own.model:"Miner";
             r=new Rider{unit=who,root=HuntArt.Spawn(model,spot),time=-9};
             r.rig=r.root.GetComponent<ModelRig>();
-            r.rig.size=(model=="Runner"?.8f:.85f)*(who==null?1:SizeOf(who));
+            r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:SizeOf(who));
             r.root.transform.SetParent(v.at,true);
             if(own!=null&&own.aboard==null){r.from=own.at.position;r.time=Time.time;}
             v.riders.Add(r);

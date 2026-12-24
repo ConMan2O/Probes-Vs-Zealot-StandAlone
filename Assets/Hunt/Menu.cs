@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 // Title screen: opening, navigation, leaf changes and help. Setup, options, pause, result and launch have their own files.
 public partial class Hunt {
-    enum Form { Opening,Home,Practice,Multi,Host,Join,Waiting,Invite,Options,Help,Quit }
+    enum Form { Opening,Home,Practice,Multi,Host,Join,Waiting,Invite,Options,Help,Quit,Career,Hangar }
     Form form;
     VisualElement titleBox,formBox,leaf,brand;
     Wordmark mark;Txt pressKey;Grad shade,veilDown;
@@ -63,13 +63,13 @@ public partial class Hunt {
     void Show(Form next){
         bool first=leaf==null;
         turn=next==Form.Home?-1:1;wave=first?.05f:.05f;
-        leaf?.Leave(-24*turn);leaf=null;
+        leaf?.Leave(-24*turn);leaf=null;plateBox?.Leave(24);plateBox=null;
         pageTabs=null;navs.Clear();nav=-1;startButton=null;Push.Hovered=null;Tile.Hovered=null;hoverZone=null;StopListening();
         var before=form;form=next;
         if(!first&&before!=Form.Opening)PageCue();
         if(first)SetLogo(LogoPlace(next));else MoveLogo(next,before==Form.Opening?.75f:.32f);
-        StageShot(next switch{Form.Practice=>"play",Form.Multi or Form.Host or Form.Waiting or Form.Invite=>"host",Form.Join=>"join",Form.Options=>"options",Form.Help=>"help",Form.Quit=>"quit",_=>"home"});
-        titleFoot.Show(next==Form.Home);
+        StageShot(next switch{Form.Practice=>"play",Form.Multi or Form.Host or Form.Waiting or Form.Invite=>"host",Form.Join=>"join",Form.Options=>"options",Form.Help=>"help",Form.Quit=>"quit",Form.Career=>"career",Form.Hangar=>"hangar",_=>"home"});
+        titleFoot.Show(next==Form.Home);if(before==Form.Hangar)StageDress();
         switch(next){
             case Form.Opening:BuildOpening();Shade(.72f,.46f,.06f,0,0);return;
             case Form.Home:StageSide(true);Home(before==Form.Opening);Shade(.86f,.66f,.10f,0,0);break;
@@ -81,6 +81,8 @@ public partial class Hunt {
             case Form.Invite:Invite();Shade(.90f,.78f,.30f,0,0);break;
             case Form.Options:Options(()=>Show(Form.Home));Shade(.97f,.96f,.93f,.50f,.15f);break;
             case Form.Help:Help(()=>Show(Form.Home));Shade(.97f,.96f,.92f,.30f,.05f);break;
+            case Form.Career:CareerPage();Shade(.97f,.96f,.93f,.50f,.15f);break;
+            case Form.Hangar:Hangar();Shade(.95f,.90f,.40f,0,0);break;
             case Form.Quit:Quit();Shade(.90f,.78f,.30f,0,0);break;
         }
         if(first&&next!=Form.Opening)mark.Glint();
@@ -132,7 +134,7 @@ public partial class Hunt {
         if(form!=Form.Opening)return;
         opened=true;StageIntro=false;Sound.Learn();mark.Glint();Show(Form.Home);
     }
-    const float HomeTall=730;
+    const float HomeTall=790;
     readonly List<Nav> navs=new();int nav=-1;
     void Home(bool grand){
         var box=leaf=new VisualElement().Ghost().Pin(formBox,Margin,float.NaN,float.NaN,float.NaN,560,HomeTall);box.style.top=Length.Percent(50);box.style.marginTop=-HomeTall/2;
@@ -144,7 +146,7 @@ public partial class Hunt {
         var note=Ink.Say(box,"",16,HomeTall-77,700,17,Ink.text,TextAnchor.MiddleLeft,26);
         float y=225;
         void Item(string text,string about,Action go){
-            var n=Rise(new Nav(text,go,36).At(box,14,y,496,72),step);y+=78;navs.Add(n);
+            var n=Rise(new Nav(text,go,32).At(box,14,y,496,58),step);y+=64;navs.Add(n);
             if(navs.Count==1){nav=0;n.Prime();note.Set(about);}
             n.hover=on=>{
                 if(!on||!navs.Contains(n))return;
@@ -155,11 +157,14 @@ public partial class Hunt {
         }
         Item("Play","Practice against the computer on either side.",()=>Show(Form.Practice));
         Item("Multiplayer","One against one on your local network.",()=>Show(Form.Multi));
+        Item("Career","Your level, your rank and what comes next.",()=>Show(Form.Career));
+        Item("Hangar","Skins, frames, banners and titles you have earned.",()=>Show(Form.Hangar));
         Item("How to play","Rules, controls and a plan for your first match.",()=>Show(Form.Help));
         Item("Options","Hotkeys, picture, sound and the look of your unit.",()=>Show(Form.Options));
         Item("Quit","Leave the game.",()=>Show(Form.Quit));
         Rise(new Grad(false,(0,Ink.gold),(1,Ink.ember)).At(box,2,HomeTall-74,3,20));
         if(notice!="")note.Set(notice,Ink.gold);
+        PlateCorner();
     }
     void Quit(){
         var box=Sheet("Nightfall","Leave the game?",620,300);
@@ -194,7 +199,7 @@ public partial class Hunt {
         }
         if(Time.unscaledTime>nextGlint){nextGlint=Time.unscaledTime+8.5f;mark.Glint();}
         if(link!=null){
-            if(link.guest&&offered&&form!=Form.Invite){Sound.Ping();Show(Form.Invite);}
+            if(link.guest&&offered&&greeted==Card.Words&&form!=Form.Invite){Sound.Ping();Show(Form.Invite);}
             if(form==Form.Waiting)TickWaiting();
             else if(form==Form.Invite&&!offered)Show(Form.Waiting);
         }else if(form is Form.Waiting or Form.Invite)Show(Form.Home);

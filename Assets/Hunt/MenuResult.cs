@@ -66,7 +66,7 @@ public partial class Hunt {
         if(endAt<=0){endAt=Time.unscaledTime+OutroTime;ClosePause();mode=0;page=Page.Main;return;}
         if(Time.unscaledTime<endAt)return;
         if(endBox==null)BuildEnd();
-        if(rematch!=null)rematch.Breathe();
+        if(rematch!=null)rematch.Breathe();TickGain();
         if(link!=null&&slow)endNote.Set(peerRematch&&!wantRematch?swapSides?"Your opponent wants a rematch with sides swapped":"Your opponent wants a rematch":wantRematch?"Waiting for your opponent":"");
     }
     /// <summary>One word and the ways on. The numbers wait behind their own button.</summary>
@@ -77,9 +77,9 @@ public partial class Hunt {
         Motion.Play(endBox,0,.8f,p=>endBox.style.backgroundColor=Dark(.52f*p));
         var wash=new Orb(tone.Fade(.10f)).Pin(endBox,float.NaN,float.NaN,float.NaN,float.NaN,2100,900);wash.style.left=Length.Percent(50);wash.style.top=Length.Percent(50);wash.style.marginLeft=-1050;wash.style.marginTop=-620;
         wash.style.opacity=0;Motion.Play(wash,0,1.4f,p=>wash.style.opacity=p);
-        const float w=1240,h=640,key=360;
+        const float w=1240,h=770,key=360;
         // A dark band right across the screen carries the word, whatever the battlefield behind it shows.
-        var strip=new VisualElement().Ghost().Fill(endBox);strip.style.top=Length.Percent(50);strip.style.bottom=float.NaN;strip.style.height=230;strip.style.marginTop=-300;
+        var strip=new VisualElement().Ghost().Fill(endBox);strip.style.top=Length.Percent(50);strip.style.bottom=float.NaN;strip.style.height=230;strip.style.marginTop=-h/2+20;
         var night=new Grad(false,(0,Dark(0)),(.24f,Dark(.88f)),(.76f,Dark(.88f)),(1,Dark(0))){night=true}.Fill(strip);night.style.opacity=0;Motion.Play(night,0,.5f,p=>night.style.opacity=p);
         for(int i=0;i<2;i++){var l=new Grad(false,(0,tone.Fade(0)),(.5f,tone.Fade(.9f)),(1,tone.Fade(0))).Pin(strip,0,i==0?0:float.NaN,0,i==0?float.NaN:0,float.NaN,1.5f);l.style.scale=new Scale(new Vector2(0,1));Motion.Play(l,9,.9f,p=>l.style.scale=new Scale(new Vector2(p,1)),.30f);}
         var box=new VisualElement().Ghost().Pin(endBox,float.NaN,float.NaN,float.NaN,float.NaN,w,h);
@@ -87,7 +87,7 @@ public partial class Hunt {
         const float tall=250;float broad=tall*Wordmark.Wide(won);
         var word=new Wordmark(won?"victory":"defeat").At(box,(w-broad)/2,10,broad,tall);word.style.opacity=0;
         Motion.Play(word,0,.42f,p=>{word.style.opacity=p;word.style.scale=new Scale(Vector2.one*Mathf.Lerp(1.6f,1,p));},.12f,word.Glint);
-        float y=296,wait=.75f;
+        float y=284+GainStrip(box,284,w),wait=.75f;
         Btn Row(Btn e){e.At(box,(w-key)/2,y,key,58).Enter(wait,0,14);y+=70;wait+=.07f;return e;}
         rematch=Row(new Btn("Rematch",()=>Rematch(),true,null,21));
         swapped=link!=null?Row(new Btn("Rematch, swap sides",()=>Rematch(true),false,"next")):null;

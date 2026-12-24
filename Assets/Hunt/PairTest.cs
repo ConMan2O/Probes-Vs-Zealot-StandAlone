@@ -91,6 +91,8 @@ public partial class Hunt {
         Application.targetFrameRate=guest?37:59;
         QualitySettings.vSyncCount=0;
         var test=System.Environment.GetEnvironmentVariable("NF_CASE");
+        // Two different careers, so every mix-up shows.
+        if(guest)Fake(Ladder.Start(12)+40,710,"r.Arctic","h.Frost","t.Tracker");else Fake(Ladder.Start(31)+90,1450,"h.Sovereign","r.Nova","b.crown");
         bool wan=test!=null&&test.StartsWith("wan");
         bool harsh=wan&&test.Contains("bad");
         bool cancel=test=="cancel";
@@ -136,6 +138,7 @@ public partial class Hunt {
         for(int round=0;round<rounds;round++){
             limit=Time.realtimeSinceStartup+110; // setup and non-WAN exercises only
             while((!playing||d.winner!=0)&&link!=null&&Time.realtimeSinceStartup<limit)yield return null;
+            beganAt=-500;if(rival is Card met)Debug.Log($"CAREER met level={met.level} points={met.points} {met.runner} {met.hunter} {met.title} {met.banner} words={greeted} models={HeroModel(false)},{HeroModel(true)}");
             Debug.Log($"ROUND {round} playing={playing} zealot={red} arena={arena} notice={notice}");
             bool injected=false;int next=0;bool trained=false,loaded=false,scanned=false;
             int depot=-1,phase=0;
@@ -224,6 +227,7 @@ public partial class Hunt {
             }
             if(wan&&link!=null)Debug.Log($"WAN frames={frames} walking={walking} pauses={pauses} starved={starved} worst={worst} longestMs={longestDry*1000:F0} jumps={jumps} maxMove={maxJump:F3} burst={burst} meanBuffer={(float)sumBuffer/Mathf.Max(1,frames):F2} maxBuffer={maxBuffer} loss={link.lost}/{link.segments} rtt={link.latency*2} jitter={link.jitter}");
             Debug.Log($"RESULT {round} winner={d.winner} steps={steps} digest={Digest()} desync={desynced} buildings={d.buildings.Count} miners={d.workers.Count} audio={AudioListener.volume} notice={notice}");
+            yield return null;yield return null;{var p=Profile.Mine;Debug.Log($"CAREER round={round} zealot={red} booked={counted} gain={gain?.counted} won={gain?.won} foe={gain?.foe} note={gain?.note} points={p.points} xp={p.experience} wins={p.wins[0]}/{p.wins[1]} losses={p.losses[0]}/{p.losses[1]}");}
             if(d.winner==0||link==null)break;
             if(round+1<rounds){
                 while(endBox==null&&Time.realtimeSinceStartup<limit)yield return null;

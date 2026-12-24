@@ -25,6 +25,7 @@ public partial class Hunt {
         cineTitle.Set(arenas[arena].ToUpperInvariant());cineTitle.Tone(Color.white);
         cineLine.Set(red?"Find the "+ProbeName+". Destroy it.":"Stay alive. Grow. Strike back.");cineLine.Tone(red?fire:ice);
         cineRule.style.backgroundColor=red?fire:ice;
+        IntroPlates();
     }
     Duel.Unit Fallen=>d.runner.hp<=0?d.runner:d.hunter.hp<=0?d.hunter:me;
     /// <summary>How far the view is free behind a unit: ground, crystals and buildings all count.</summary>

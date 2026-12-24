@@ -213,7 +213,7 @@ public partial class Hunt {
     float MaxHealth(Duel.Unit u)=>u==d.hunter?d.rules.MaxHP:u.kind==0||u.kind>0?Duel.MaxLife(u):Mathf.Max(u.hp,Duel.MaxLife(u));
     bool Own(Duel.Unit u)=>u!=null&&(u==d.hunter)==red;
     string UnitName(Duel.Unit u)=>u==d.runner?ProbeName:u==d.hunter?HunterName:Duel.Title(u);
-    string ModelName(Duel.Unit u)=>views.TryGetValue(u,out var v)?v.model:u==d.hunter?"Hunter":"Runner";
+    string ModelName(Duel.Unit u)=>views.TryGetValue(u,out var v)?v.model:HeroModel(u==d.hunter);
     static string PlanModel(int id)=>HuntArt.ModelFor(Duel.Plans[id].kind,Duel.Plans[id].tier,Duel.Plans[id].model);
     static readonly string[] kindIcons={"gas","hold","turrets","trade","mines","learn","detect","merc","supply","mine"};
     static string ModelIcon(string model,int kind){

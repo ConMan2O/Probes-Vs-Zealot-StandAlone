@@ -202,7 +202,7 @@ public partial class Hunt {
     }
     void Waiting(){
         bool guest=link!=null&&link.guest;
-        var box=Sheet("Multiplayer",guest?"Connecting":"Waiting for an opponent",660,guest?290:440);
+        var box=Sheet("Multiplayer",guest?"Connecting":"Waiting for an opponent",900,guest?290:560);
         radarPulse=Rise(new Quads().At(box,0,96,52,52));
         waitText=Rise(Ink.Say(box,"",70,96,580,18,Ink.text,TextAnchor.MiddleLeft,52));
         if(!guest){
@@ -210,12 +210,23 @@ public partial class Hunt {
             Fact(box,288,"You play the",hostRed?HunterName:ProbeName,Color.Lerp(SideTone(hostRed),Color.white,.2f));
         }
         Rise(new Btn("Cancel",Withdraw,false,"cancel",18,Ink.red).Pin(box,0,float.NaN,float.NaN,0,190,54));
+        metAt=null;
+    }
+    VisualElement metAt;
+    /// <summary>Both players side by side as soon as they know each other. The host sees it while waiting, the guest on the invitation.</summary>
+    void Versus(VisualElement box,float y,bool mine){
+        metAt=new VisualElement().Ghost().At(box,0,y,900,112);
+        Rise(Plate(Card.Of(Profile.Mine),mine,"You",406).At(metAt,0,0,406,112));
+        Rise(Ink.Caps(metAt,"vs",406,0,88,22,Ink.dim,TextAnchor.MiddleCenter,112));
+        Rise(Plate(rival.Value,!mine,"Opponent",406).At(metAt,494,0,406,112));
     }
     /// <summary>Back to the page the connection was started from.</summary>
     void Withdraw(){Exit("",link!=null&&!link.guest?Form.Host:Form.Join);}
     void TickWaiting(){
         if(slow)waitText.Set((link.guest?"Trying "+ip:offered?"Opponent found, waiting for them to accept":waitNote!=""?waitNote+". Still open":"Open on your local network")+new string('.',1+(int)(Time.unscaledTime*2)%3));
         DrawSearch(26);
+        if(!link.guest&&offered&&greeted==Card.Words&&metAt==null){wave=0;Versus(leaf,352,hostRed);Sound.Ping();}
+        else if(metAt!=null&&!offered){metAt.Leave(0,8);metAt=null;}
     }
     void DrawSearch(float mid){
         radarPulse.Clean();var c=new Vector2(mid,mid);
@@ -223,8 +234,9 @@ public partial class Hunt {
         radarPulse.Ring(c,2,3,Ink.teal,12);radarPulse.Commit();
     }
     void Invite(){
-        var box=Sheet("Multiplayer","Match found",660,330);
-        Fact(box,98,"You play the",hostRed?ProbeName:HunterName,Color.Lerp(SideTone(!hostRed),Color.white,.2f));Fact(box,140,"Arena",arenas[arena]);Fact(box,182,"Match speed",speeds[speed]);
+        var box=Sheet("Multiplayer","Match found",900,480);
+        if(rival!=null)Versus(box,98,!hostRed);
+        Fact(box,232,"You play the",hostRed?ProbeName:HunterName,Color.Lerp(SideTone(!hostRed),Color.white,.2f));Fact(box,274,"Arena",arenas[arena]);Fact(box,316,"Match speed",speeds[speed]);
         Rise(new Btn("Decline",Withdraw,false,"cancel",18,Ink.red).Pin(box,0,float.NaN,float.NaN,0,190,54));
         startButton=Rise(new Btn("Accept",()=>{accepted=true;},true,null,22).Pin(box,float.NaN,float.NaN,0,0,300,62));
     }
@@ -243,7 +255,7 @@ public partial class Hunt {
             eye=new GameObject("Hero camera").AddComponent<Camera>();eye.transform.SetParent(root,false);eye.enabled=false;eye.targetTexture=view;
             eye.clearFlags=CameraClearFlags.SolidColor;eye.backgroundColor=Color.clear;eye.cullingMask=1<<PortraitLayer;eye.fieldOfView=22;eye.nearClipPlane=.1f;eye.farClipPlane=60;eye.allowHDR=false;
             var data=eye.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;
-            var model=HuntArt.Spawn(hunter?"Hunter":"Runner",at);model.transform.SetParent(root,true);rig=model.GetComponent<ModelRig>();
+            var model=HuntArt.Spawn(Skins.Model(hunter,hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin),at);model.transform.SetParent(root,true);rig=model.GetComponent<ModelRig>();
             foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=PortraitLayer;
             foreach(var a in model.GetComponentsInChildren<Animation>())a.cullingType=AnimationCullingType.AlwaysAnimate;
             var b=Tight(model);span=hunter?b.size.y*.84f:Mathf.Max(b.size.x,b.size.z)*1.06f;centre=hunter?new Vector3(b.center.x,b.max.y-b.size.y*.38f,b.center.z):b.center;

@@ -56,8 +56,8 @@ public partial class Hunt {
             foreach(var a in portraitModel.GetComponentsInChildren<Animation>())a.cullingType=AnimationCullingType.AlwaysAnimate;
             var b=Tight(portraitModel);
             // Tall figures are framed on the upper body, structures whole.
-            bool figure=model=="Hunter"||model.StartsWith("Merc")&&model!="MercCenter";
-            portraitSpan=figure?b.size.y*.66f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model=="Runner"?.70f:.80f);
+            bool figure=model.StartsWith("Hunter")||model.StartsWith("Merc")&&model!="MercCenter";
+            portraitSpan=figure?b.size.y*.66f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.70f:.80f);
             portraitSince=Time.unscaledTime;
             portraitCenter=figure?new Vector3(b.center.x,b.max.y-b.size.y*.32f,b.center.z):b.center;
             if(portraitRig)portraitRig.Fire(Clip.Spawn,1.5f);

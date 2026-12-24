@@ -27,6 +27,8 @@ public partial class Hunt {
         "join"=>hunter?new(-4.0f,.50f,-8.3f,8,7.4f,33,5.0f):new(-3.18f,.36f,-8.8f,6,7.4f,31,2.6f),
         "options"=>hunter?new(-2.6f,1.45f,-9.0f,-14.5f,3.8f,32,5.3f):new(-2.62f,1.05f,-9.3f,-14.5f,4.0f,30,3.0f),
         "help"=>hunter?new(-4.4f,2.2f,-5.6f,-3,-1.0f,31,9):new(-2.86f,1.45f,-8.9f,-3,-2.0f,31,2.7f),
+        "hangar"=>hunter?new(-3.35f,1.18f,-8.3f,-5.0f,1.6f,31,4.8f):new(-3.15f,1.02f,-10.6f,-5.5f,-3.5f,30,4.3f),
+        "career"=>hunter?new(-2.9f,1.35f,-9.6f,-13.5f,2.6f,31,6):new(-2.9f,1.05f,-9.9f,-13.5f,1.0f,30,3.6f),
         "quit"=>hunter?new(-3.4f,2.4f,-12.8f,-6.6f,3.0f,33,9.2f):new(-3.24f,2.0f,-12.6f,-7,2.6f,31,6.3f),
         _=>hunter?new(-3.05f,1.05f,-9.85f,-5.5f,2.1f,30,6.4f):new(-3.0f,1.66f,-9.8f,-6.4f,-2.3f,29,3.9f)
     };
@@ -204,6 +206,7 @@ public partial class Hunt {
             var before=truckRig.transform.position;Set(truckRig,stageHunter?Travel(truckFront,truckBack,roll):Travel(truckBack,truckFront,roll));
             truckRig.Roll(Vector3.Distance(before,truckRig.transform.position)*(stageHunter?-1:1));
         }
+        StageTurn(dt);
         // The hunter stays on watch. Only the Probe breaks its idle loop.
         flourish-=dt;
         if(flourish<0&&!launching){
@@ -274,7 +277,10 @@ public partial class Hunt {
         float idle=.9f+.1f*Wave(t*1.3f,0);
         probeLight.transform.position=probeRig.transform.position+Vector3.up*.35f;probeLight.intensity=7*idle;
         var h=truckRig.transform;headLight.transform.SetPositionAndRotation(h.position+h.forward*1.25f+Vector3.up*.55f,h.rotation*Quaternion.Euler(7,0,0));
-        moonLight.intensity=3.1f+charge*3;gateGlow.intensity=charge*charge*160;
+        moonLight.intensity=3.1f+charge*3;
+        // A locked skin keeps its secret: only the rim of light behind it stays.
+        if(stageDim>0){float k=1-.88f*Smoother(stageDim);emberLight.intensity*=k;faceLight.intensity*=k;tealLight.intensity=26*k;probeLight.intensity*=k;}else tealLight.intensity=26;
+        gateGlow.intensity=charge*charge*160;
     }
     readonly Quaternion[] chunkTurn=new Quaternion[5];
     Light gateGlow;
@@ -332,8 +338,8 @@ public partial class Hunt {
         shipAt.localScale=Vector3.one*1.25f;
 
         // the cast
-        ModelRig Cast(string name){var o=HuntArt.Spawn(name,stageOrigin);o.transform.SetParent(root,true);Layer(o.transform,StageLayer);return o.GetComponent<ModelRig>();}
-        zealotRig=Cast("Hunter");probeRig=Cast("Runner");truckRig=Cast("TransportTruck");
+        stageWorn[1]=Skins.Model(true,Profile.Mine.hunterSkin);stageWorn[0]=Skins.Model(false,Profile.Mine.runnerSkin);
+        zealotRig=StageCast(stageWorn[1]);probeRig=StageCast(stageWorn[0]);truckRig=StageCast("TransportTruck");
 
         // light
         Light Lamp(string name,LightType type,Vector3 at,Color color,float power,float range=10){
