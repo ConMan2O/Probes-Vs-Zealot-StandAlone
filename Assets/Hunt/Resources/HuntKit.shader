@@ -65,7 +65,7 @@ Shader "Hunt/Kit"
                         }
                         f.smoothness=.10;f.occlusion=1;
                     }
-                    f.emission=f.albedo*(id==13?.12:id==14?0:.08); // stays readable in shade and out of sight
+                    f.emission=f.albedo*(id==13?.10+.55*saturate(v.c.g-1):id==14?0:.08); // stays readable in shade and out of sight
                     if(id==15){f.albedo=.02;f.emission=float3(.10,.50,1.0)*1.5;}
                     return HuntShade(f,v.pos,n,v.clip);
                 }

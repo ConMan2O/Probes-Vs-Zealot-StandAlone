@@ -122,9 +122,9 @@ static class Parapets
     // Offset from the outline, height above the deck, paint and shade.
     static readonly (float o,float h,int id,float s)[] rim=
     {
-        (-.05f,-.24f,Coping,.55f),(-.05f,.15f,Coping,.95f),(.01f,.21f,Coping,1.45f),(.25f,.21f,Coping,1),(.31f,.15f,Coping,.8f),(.31f,0,Coping,.45f)
+        (-.05f,-.24f,Coping,.55f),(-.05f,.15f,Coping,.95f),(.01f,.21f,Coping,2.1f),(.25f,.21f,Coping,1),(.31f,.15f,Coping,.8f),(.31f,0,Coping,.45f)
     },
-    ridge={(.02f,-.02f,Side,.5f),(.02f,Divider-.10f,Side,.9f),(-.02f,Divider-.10f,Coping,.55f),(-.02f,Divider-.03f,Coping,.95f),(.04f,Divider,Coping,1.35f),(.22f,Divider,Coping,1),(.22f,Divider-.05f,Coping,.6f)};
+    ridge={(.02f,-.02f,Side,.5f),(.02f,Divider-.10f,Side,.9f),(-.02f,Divider-.10f,Coping,.55f),(-.02f,Divider-.03f,Coping,.95f),(.04f,Divider,Coping,2),(.22f,Divider,Coping,1),(.22f,Divider-.05f,Coping,.6f)};
     /// <summary>Closes the outlines and lays the rim along every stretch that ends at a drop. Towards its own floor there is no edge to see.</summary>
     static void Trace(HashSet<(Vector2Int a,Vector2Int b)> edges,float y,bool divider)
     {

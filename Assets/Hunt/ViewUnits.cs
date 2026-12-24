@@ -153,6 +153,8 @@ public partial class Hunt {
         models[v.unit]=v.root;
         if(v.unit.kind==-3)miners[v.unit]=v.root;
     }
+    /// <summary>Miners wear the colour of their button, so a tier is known at a glance.</summary>
+    static readonly Color[] MinerTones={Color.white,new(.36f,.88f,.45f),new(.25f,.80f,.92f),new(.34f,.47f,1),new(.62f,.36f,1),new(1,.50f,.22f),new(1,.80f,.26f),new(1,.27f,.36f),new(.72f,1,.94f)};
     static Quaternion WallFacing(Vector2 p)=>Flat(90*(((Route.Cell(p)*2654435761u)>>13)&3));
     void Swap(UnitView v,string model){
         var old=v.root;var rotation=v.at.rotation;bool on=old.activeSelf;
@@ -322,6 +324,7 @@ public partial class Hunt {
         // Own units under a cloak show refraction. The enemy never gets this far unless detected.
         bool cloaked=playing&&!dead&&(u==d.hunter?red&&d.stealth>0:!red&&(u==d.runner&&d.cloak>0||d.ninja));
         rig.Override(cloaked?HuntArt.Cloak:null);
+        if(u.kind==Duel.Miner)rig.Look(0,MinerTones[Mathf.Clamp(u.level,1,9)-1]);
         if(u.kind==Duel.Miner)rig.cargo=Mathf.MoveTowards(rig.cargo,playing&&d.Digging(u)&&d.Dug(u)>.6f?1:0,dt*6);
         rig.Tick(dt);
         rig.Pose();

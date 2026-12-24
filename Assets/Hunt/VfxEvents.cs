@@ -55,8 +55,11 @@ public partial class Hunt {
             }
             // Between unit and camera, a little to the left: faces the player sees are the lit ones.
             var back=cam.transform.forward;back.y=0;back.Normalize();
-            l.transform.position=Pos(Smooth(u))+Vector3.up*(1.9f*size)-back*(1.5f*size)-cam.transform.right*(.8f*size);
-            l.color=tint;l.range=3.9f*size;l.intensity=(calm?3.2f:4.6f)*size*size;l.enabled=true;n++;
+            var here=Pos(Smooth(u));var lit=here+Vector3.up*(1.9f*size)-back*(1.5f*size)-cam.transform.right*(.8f*size);
+            // Close behind a cliff the light would burn a white spot into its edge: then it hangs straight above.
+            bool tight=Duel.H(new Vector2(lit.x,lit.z))>here.y+.8f;if(tight)lit=here+Vector3.up*(2.6f*size);
+            l.transform.position=lit;
+            l.color=tint;l.range=3.9f*size;l.intensity=(calm?3.2f:4.6f)*size*size*(tight?.6f:1);l.enabled=true;n++;
         }
         Carry(d.hunter,new Color(1,.86f,.74f),1.25f);
         if(d.ride==null)Carry(d.runner,new Color(.86f,.97f,1),.85f);
