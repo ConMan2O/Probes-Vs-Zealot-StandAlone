@@ -5,7 +5,7 @@ blender -b --factory-startup -P kit.py -- <out folder> [preview]"""
 import bpy, bmesh, sys, os, math, random, numpy as np
 from math import sin, cos, radians, pi
 from mathutils import Vector, Matrix, noise
-sys.path.insert(0, r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common"); import ac
+sys.path.insert(0, (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common")); import ac
 A = sys.argv[sys.argv.index('--')+1:]; OUT = A[0]
 ID = dict(hull=0, panel=1, trim=2, black=3, rock=4, crystal=5, teal=6, ember=7, window=8, gate=9, paint=10, rust=11, plate=12, warn=13)
 bpy.ops.wm.read_factory_settings(use_empty=True)

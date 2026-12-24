@@ -1261,6 +1261,7 @@ public static partial class SimTests
     {
         // NF_DEEP plays many more and longer matches.
         int rounds = int.TryParse(Environment.GetEnvironmentVariable("NF_DEEP"),out int deep) ? deep : 1;
+        int longest = int.TryParse(Environment.GetEnvironmentVariable("NF_LONG"),out int seconds) ? seconds : 1500;
         for (int round=0; round<rounds; round++) for (int arena=0; arena<6; arena++)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -1269,7 +1270,7 @@ public static partial class SimTests
             string inside = null, stuck = null, fault = null; int built = 0;
             try
             {
-                for (int step=0; step<20*(rounds > 1 ? 1500 : 360) && d.winner == 0; step++)
+                for (int step=0; step<20*(rounds > 1 ? longest : 360) && d.winner == 0; step++)
                 {
                     if (step%6 == 0) { runner.Think(d,false); chaser.Think(d,true); }
                     d.Step();
@@ -1289,7 +1290,7 @@ public static partial class SimTests
                 }
             }
             catch (Exception e) { fault = e.ToString(); }
-            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, hunter hits {d.rules.credits:0}, {watch.ElapsedMilliseconds} ms");
+            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, {watch.ElapsedMilliseconds} ms");
             Check("arena "+(arena+1)+" match runs without a fault",fault == null,fault);
             Check("arena "+(arena+1)+" nobody inside a wall",inside == null,inside);
             Check("arena "+(arena+1)+" nobody stuck",stuck == null,stuck);

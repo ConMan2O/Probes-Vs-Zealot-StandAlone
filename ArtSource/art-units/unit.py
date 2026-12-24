@@ -1,7 +1,7 @@
 """shared driver for the unit scripts: blender -b -P <unit>.py -- geo|bake|anim|export"""
-import sys; sys.path.insert(0,"C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common"); import ac, bpy, grim, nightout
+import sys; sys.path.insert(0,(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common")); import ac, bpy, grim, nightout
 from math import *
-SC="C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/art-units/"
+SC=(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/art-units/")
 def _crystal(N,c):      # faceted raw crystal: value per facet, bright tips, not a flat glow
     a=N.mix(c['frand'],(.0,.10,.30),(.02,.55,.85));
     s=N.n('ShaderNodeSeparateXYZ'); N.set(s.inputs[0],c['local']); g=N.ramp(s.outputs[2],.0,.17); col=N.mix(N.m('MULTIPLY',g,.55),a,(.45,.95,1.)); col=N.mix(N.m('MULTIPLY',N.ramp(N.noise(c['co'],14,4),.45,.7),.35),col,(.0,.16,.4))

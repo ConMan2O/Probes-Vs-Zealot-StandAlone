@@ -1,6 +1,6 @@
 """checks that every clip in the exported FBX matches its source .blend: blender -b -P fbxcheck.py -- Runner Hunter ..."""
 import bpy,sys
-R="C:/Users/maker/Desktop/PvZStandAlone/Assets/Hunt/Art/Resources/"; B="C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-units/"
+R=(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/Assets/Hunt/Art/Resources/"); B=(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-units/")
 def unlink(arm):
     """Blender's FBX importer connects only-child bones; connected bones ignore translation. Undo it (import side only)."""
     n=[b.name for b in arm.data.bones if b.use_connect]

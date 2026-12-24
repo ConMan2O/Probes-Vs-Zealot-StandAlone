@@ -29,11 +29,14 @@ public static class Route
     }
     // Sweep the leading faces of the unit across grid edges. Test every cell
     // touched by each face, including the far corner on simultaneous crossings.
-    public static bool Clear(Vector2 a,Vector2 b,bool wide,HashSet<int> blocked){
-        float r=wide?.875f:.375f;
-        return Sweep(a.x,a.y,b.x,b.y,r,false,blocked)&&Sweep(a.y,a.x,b.y,b.x,r,true,blocked);
+    public static bool Clear(Vector2 a,Vector2 b,bool wide,HashSet<int> blocked)=>Fits(a,b,wide?.875f:.375f,.00001f,blocked);
+    /// <summary>One step along a line that was found clear. Its sides give way by a hair, or a line that just grazes a corner would be
+    /// planned, refused and planned again for ever.</summary>
+    public static bool Along(Vector2 a,Vector2 b,bool wide,HashSet<int> blocked)=>Fits(a,b,wide?.875f:.375f,-.002f,blocked);
+    static bool Fits(Vector2 a,Vector2 b,float r,float skin,HashSet<int> blocked){
+        return Sweep(a.x,a.y,b.x,b.y,r,skin,false,blocked)&&Sweep(a.y,a.x,b.y,b.x,r,skin,true,blocked);
     }
-    static bool Sweep(float x,float y,float end,float other,float r,bool swap,HashSet<int> blocked){
+    static bool Sweep(float x,float y,float end,float other,float r,float skin,bool swap,HashSet<int> blocked){
         if(x==end)return true;
         int dir=end>x?1:-1;
         float front=x+dir*r;
@@ -41,7 +44,7 @@ public static class Route
         for(int edge=first;dir*(edge-end)<r;edge+=dir){
             float mid=y+(other-y)*((edge-front)/(end-x));
             int into=dir>0?edge:edge-1;
-            for(int j=Mathf.FloorToInt(mid-r-.00001f);j<=Mathf.FloorToInt(mid+r+.00001f);j++){
+            for(int j=Mathf.FloorToInt(mid-r-skin);j<=Mathf.FloorToInt(mid+r+skin);j++){
                 int u=swap?j:into,v=swap?into:j;
                 if(blocked.Contains(u+256*v)||!World.CanStep(u-(swap?0:dir),v-(swap?dir:0),u,v))return false;
             }

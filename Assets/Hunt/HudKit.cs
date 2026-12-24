@@ -24,7 +24,7 @@ public static class Kit {
     static bool ready;
     /// <summary>Loads Resources/path once. "Icons/x" is a painted tile, "Glyphs/x" a white symbol to tint.</summary>
     public static Texture2D Tex(string path){
-        if(cache.TryGetValue(path,out var t)&&t)return t;
+        if(cache.TryGetValue(path,out var t)&&(t||t is null))return t;
         return cache[path]=Resources.Load<Texture2D>(path);
     }
     public static void Init(){
@@ -322,6 +322,11 @@ public sealed class Tile:VisualElement {
         lifeBed.Show(part>=0);
         part=Mathf.Clamp01(part);life.style.width=Length.Percent(part*97);
         life.style.backgroundColor=part<.28f?new Color(1,.25f,.15f):part<.6f?new Color(1,.75f,.25f):new Color(.3f,1,.6f);
+    }
+    /// <summary>Slides the picture into its frame. The button itself works all the while.</summary>
+    public void Arrive(float wait,float dx,float dy){
+        void At(float p){art.style.opacity=.15f+.85f*p;art.style.translate=new Translate(dx*(1-p),dy*(1-p));}
+        At(0);Motion.Play(this,5,.13f,At,wait);
     }
     float pulse;
     public void Pulse(float amount){

@@ -1,9 +1,9 @@
 """review scenes at true game scale (AimCursor.ModelScale) from the saved .blend files. blender -b -P scene.py -- lineup|fort|convoy ..."""
 import sys, random, bpy
-sys.path.insert(0, r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common")
+sys.path.insert(0, (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"))
 import ac
 from math import radians
-D = "C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/art-defence/"
+D = (__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/art-defence/")
 bpy.ops.wm.read_factory_settings(use_empty=True); M = {}
 def put(n, x, y, yaw=0, w=None):
     if n not in M:

@@ -8,7 +8,7 @@ The Probe starts beside a Transport Truck with 30 Vespene and zero minerals. Use
 
 Spread Depots between mineral fields. Train miners for income. A miner walks to a mineral field once, stays there and earns minerals on the spot. It keeps working when its Depot falls. Mineral fields are solid: nothing walks through them. Right click one to send selected miners to exactly that field; a ring marks the field under the pointer. T on a Depot trains an Automated Miner, the only unit that can build automated mines. Select it and pick a mine from its card. Each one builds a single mine and is used up. You can have five Automated Miners at a time, those in training included. A surviving Depot can train a new vehicle after a loss. Each vehicle type is limited to one at a time, including pending orders.
 
-Every mineral field is selectable. A click shows a ring, the minerals left (each starts with 9,999,999, the amount of the source map), its miners and their income. Its card sends the Probe (Q), sends idle miners (W) or rallies every Depot there (E). A ring also marks the field that selected units dig at or walk to. An empty field stays solid and its miners move on.
+Every mineral field is selectable. A click lights up its crystals and shows the minerals left (each starts with 9,999,999, the amount of the source map), its miners and their income. Its card sends the Probe (Q), sends idle miners (W) or rallies every Depot there (E). A fainter glow marks the field that selected units dig at or walk to. An empty field stays solid and its miners move on.
 
 Only gas shows an income sign in the field: a soft green blink above the Generator and every mine. Miners are quiet.
 
@@ -75,6 +75,26 @@ The minimap is dark and lights up where you can see. White arrow: your main unit
 - E drops all miners. Without a rally point they stand still as scouts. Select a miner and right click to move it into cover. D toggles mining at the nearest field.
 - Passengers cannot be targeted and do not mine. A wreck ejects everyone. For four game seconds the Zealot prioritizes exposed passengers in melee range over the Probe. There is no invulnerability.
 - Kill the Zealot to win. Probe death ends the match immediately, even with surviving miners. No Probe Spirits.
+
+## Levels, ranks and rewards
+
+Every match of at least a minute brings experience. Levels only rise and never end. Winning also brings rank points and losing costs some: D-, D, D+, C- and so on to A+, then S, S1, S2, S10, S100 without end. A D rank is never taken away and S is lost slowly. Easy opponents lift you to C+ at most, normal ones to A+, hard ones and people have no limit. Matches with cheats from the debug menu do not count.
+
+Levels and ranks each unlock their own rewards: skins for both sides, frames, banners and titles. Career shows your progress, Hangar is where you wear them. Your opponent sees your card and your skin; skins change nothing in the rules.
+
+The career is stored on this computer in `career.json`, with a backup beside it.
+
+| Side | From levels | From ranks |
+| --- | --- | --- |
+| Zealot | Ash 3, Frost 10, Warlord 25 | Phantom C-, Obsidian B-, Eclipse A-, Sovereign S, Infinite S10 |
+| Probe | Rust 2, Arctic 8, Hazard 15, Nova 30 | Scout C-, Stealth B-, Aegis A-, Paragon S |
+
+## Reading the battlefield
+
+- One still, thin line marks what is selected. It follows the size of the unit.
+- Cloaked Probe units look like clear glass with a cyan edge for their owner.
+- A base ends at its raised wall. Everything inside can be built on, and nothing blocks the way that you cannot see. Dark rock is the edge of the arena.
+- Every building has its own outline and colour: green makes gas, teal trains, amber trades, violet researches.
 
 ## Source and tuning
 

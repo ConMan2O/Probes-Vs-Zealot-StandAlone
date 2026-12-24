@@ -1,10 +1,10 @@
 """Runner on SeatDriver + miners on Seat0.., view's rider sizes and facing. blender -b -P riders.py -- <vehicle> [clip frame] [raw .blend]"""
 import sys, bpy
-sys.path.insert(0, r"C:\\Users\\maker\\Desktop\\PvZStandAlone\\ArtSource\\art-common")
+sys.path.insert(0, (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"))
 import ac
 from mathutils import Matrix
 from math import radians
-A = "C:/Users/maker/Desktop/PvZStandAlone/ArtSource/"; D = "C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/art-defence/"
+A = (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/"); D = (__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/art-defence/")
 v = sys.argv[sys.argv.index('--')+1]; R = {}
 for n in ('Runner', 'Miner'):
     bpy.ops.wm.open_mainfile(filepath=A+'art-units/'+n+'.blend'); ob = bpy.data.objects[n]; arm = ob.find_armature(); ac.use(arm, 'Ride', 0)

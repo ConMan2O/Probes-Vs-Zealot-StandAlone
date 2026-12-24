@@ -1,7 +1,7 @@
 """blender -b --factory-startup -P make.py -- A,B,C [draft|motion]   draft: 1/2 res, no export to the game   motion: keep the textures (same geometry), redo rig, clips and export"""
 import sys,os,subprocess,traceback,time
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'../art-common')]
-S=r"C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad"; OUT=S+"/art-structures"
+S=(__import__('tempfile').gettempdir().replace(chr(92),'/')+r"/nightfall/scratchpad"); OUT=S+"/art-structures"
 import ac,theme,mats,shop,buildings,props,statue
 import bpy
 ac.GLOW=2.4

@@ -1,10 +1,10 @@
 """The Zealot. blender -b -P hunter.py -- <base|Skin[,Skin..]> <steps> [clips]   (see run)"""
-import sys,os; sys.path[:0]=["C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common","C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-units"]; import ac, bpy, grim
+import sys,os; sys.path[:0]=[(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"),(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-units")]; import ac, bpy, grim
 from math import *
 from mathutils import Vector, Matrix
 import hunter_geo as hg
 from hunter_geo import HIP,KNEE,ANK,BALL,SHO,ELB,WRI,HANDT,HEAD,BX,BROLL
-OUT=os.environ.get('NF_ART',"C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/nfart/Assets/Hunt/Art/Resources"); SC="C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/zealot/"
+OUT=os.environ.get('NF_ART',(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/nfart/Assets/Hunt/Art/Resources")); SC=(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/zealot/")
 W0,E0,HT=Vector(WRI),Vector(ELB),Vector(HANDT)
 with_out=Vector((1,0,0)); FD=(W0-E0).normalized(); FX=(with_out-FD*FD.dot(with_out)).normalized(); BB=E0+FD*.36+FX*BX; BT=BB+FD*.9
 BONES={ 'Root':((0,0,0),(0,0,.2),None),'Hips':((0,.02,1.13),(0,.02,1.24),'Root'),'Spine':((0,.02,1.20),(0,.01,1.38),'Hips'),'Chest':((0,.01,1.38),(0,.03,1.78),'Spine'),

@@ -1,6 +1,6 @@
 """Helpers for the miners, the Constructor and the mercenaries, on top of grim.py. Every plate and panel is placed by hand:
 no automatic panel lines. `with k.low():` = plain one-step bevels and fewer sides, for small or repeated parts."""
-import sys; sys.path.insert(0,"C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common")
+import sys; sys.path.insert(0,(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"))
 import ac, grim, bmesh, contextlib
 from math import *
 from mathutils import Vector, Matrix

@@ -3,9 +3,9 @@ blender -b --factory-startup -P vehicles.py -- <Model> [draft|raw] [bake] [expor
 Code spins every Wheel* bone (pivot height = radius) and bends Car1/Car2; clips leave those channels alone."""
 import sys, math, os
 sys.dont_write_bytecode = True
-sys.path[:0] = [r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common", r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-defence"]
+sys.path[:0] = [(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"), (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-defence")]
 import ac
-sys.path.append(r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-units"); import nightout
+sys.path.append((__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-units")); import nightout
 from defence import spin, clamp, pop, ease, slam, drop
 from math import sin, cos, pi, radians
 from mathutils import Vector
@@ -449,7 +449,7 @@ def clips(arm, name, B):
 def main(name, flags):
     import subprocess
     fn, bones, speed = MODELS[name]
-    SC = "C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/"; D = SC+"night-probe/"
+    SC = (__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/"); D = SC+"night-probe/"
     k = Kit(name, seed=31+list(MODELS).index(name), groove=.0055, scale=1.1, wear=.55); k.cheap = True; fn(k); obj = k.build()
     if 'draft' in flags: return
     if 'bake' in flags:

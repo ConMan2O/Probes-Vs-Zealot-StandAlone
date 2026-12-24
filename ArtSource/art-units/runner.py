@@ -1,6 +1,6 @@
 """Runner: hovering builder drone"""
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from unit import *; import nightout
-SC="C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/night-probe/"; S0=1.19
+SC=(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/night-probe/"); S0=1.19
 P0,T,H,D,S,X,G='porcelain','teal','hull','dark_metal','steel','titanium','gold'
 A,B,C=(.150,-.170,.430),(.285,-.255,.365),(.205,-.455,.315)       # shoulder, elbow, wrist
 POD=(.332,.110,.470)

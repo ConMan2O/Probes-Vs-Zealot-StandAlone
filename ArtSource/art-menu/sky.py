@@ -2,7 +2,7 @@
 Azimuth -80..80 deg (0 = the eclipse), elevation -8..52 deg. R moon light from behind, G foundry glow from below, B lightning, A cover.
 blender -b --factory-startup -P sky.py -- <width> <samples>"""
 import bpy, sys, os, math, numpy as np
-sys.path.insert(0, r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common"); import ac
+sys.path.insert(0, (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common")); import ac
 A = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 W = int(A[0]) if A else 4096; H = W*3//8; SPP = int(A[1]) if len(A) > 1 else 96
 OUT = os.path.dirname(os.path.abspath(__file__))+'/out'; os.makedirs(OUT, exist_ok=True)

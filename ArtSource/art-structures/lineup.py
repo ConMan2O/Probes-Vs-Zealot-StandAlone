@@ -2,7 +2,7 @@
 import sys,os
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE,os.path.join(HERE,'../art-common')]
 import ac,bpy,json
-ac.GLOW=2.2; OUT="C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/art-structures"
+ac.GLOW=2.2; OUT=(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/art-structures")
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps=30
 P={"Shop":(0,2.6),"Market":(-4,-1),"Depot":(-2.4,-1),"Library":(-.8,-1),"Detector":(.8,-1),"MercCenter":(2.4,-1),"Repository":(4,-1),"Mine":(-3.2,-2.8),"Mine2":(-1.6,-2.8),"Tower":(0,-2.8),"Beacon":(1.4,-2.8),"Crate":(2.6,-2.8),"Pallet":(3.8,-2.8),
 "Crystal":(-4.6,4.6),"Crystal_B":(-4.9,3.4),"Crystal_C":(-4.7,2.2),"CrystalRich":(4.6,4.6),"CrystalRich_B":(4.9,3.4),"CrystalRich_C":(4.7,2.2),

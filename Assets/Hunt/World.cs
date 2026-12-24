@@ -174,6 +174,7 @@ public static partial class World
     public static bool Inside(int x,int z)=>x>=bounds.xMin&&x<bounds.xMax&&z>=bounds.yMin&&z<bounds.yMax;
     public static Vector2Int Dir(int j)=>dirs[j];
 
+    static Material deck;
     static void Show()
     {
         if(shown==current&&root.transform.childCount>0)return;
@@ -189,7 +190,8 @@ public static partial class World
         place.SetParent(root.transform,false);
         int theme=current==6?1:Mathf.Max(0,current-1);
         Stage.Set(theme,place,current==6);
-        var ground=new Material(Resources.Load<Shader>("HuntDeck")){name="Ground"};
+        if(deck)Object.DestroyImmediate(deck);
+        var ground=deck=new Material(Resources.Load<Shader>("HuntDeck")){name="Ground"};
         Stage.Bind(ground);
         var plating=new DeckDetails(place);
         for(int z=bounds.yMin&~31;z<bounds.yMax;z+=32)

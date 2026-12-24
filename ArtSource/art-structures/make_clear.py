@@ -14,7 +14,7 @@ if mode == 'draft':
     az, el = (float(rest[0]), float(rest[1])) if len(rest) > 1 else (0, 53); W = 1800; fov = 20; D = w/2/np.tan(np.radians(fov/2)*1)*1.0; H = int(rest[2]) if len(rest) > 2 else 620
     ac.stage(key=4.); ac._cam((0, 0, 1.0), w*1.02*H/W/2/np.tan(np.radians(fov/2)), az, el, fov); ac._render(out, W, H)
 else:
-    S = r"C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad"
+    S = (__import__('tempfile').gettempdir().replace(chr(92),'/')+r"/nightfall/scratchpad")
     def lock(op):
         for _ in range(20):
             if subprocess.run(['python', S+'/tools/lock.py', op, 'gpu', 'structures'], capture_output=True).returncode == 0 or op == 'release': return

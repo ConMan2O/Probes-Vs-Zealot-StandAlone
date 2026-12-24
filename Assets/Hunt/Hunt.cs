@@ -12,7 +12,7 @@ public partial class Hunt:MonoBehaviour {
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(10<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(11<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
     int arena,mode,hover;
     string ip="127.0.0.1",notice="";
@@ -223,13 +223,13 @@ public partial class Hunt:MonoBehaviour {
             if(link.guest){
                 // The host may cancel while the invitation is displayed.
                 // Only signs of life can arrive until we accept the offer.
-                while(link.Read(out int early))if(early!=Link.Life&&!Meet(early)){Exit("The host runs a different version",Form.Join);return;}
+                for(int k=0;k<64&&link.Read(out int early);k++)if(early!=Link.Life&&!Meet(early)){Exit("The host runs a different version",Form.Join);return;}
                 if(!accepted||greeted<Card.Words)return;
                 link.Send(Terms);
                 Begin(!hostRed);
             }else{
                 int reply;
-                do if(!link.Read(out reply))return;while(reply==Link.Life||Meet(reply));
+                int heard=0;do if(heard++>64||!link.Read(out reply))return;while(reply==Link.Life||Meet(reply));
                 if(reply!=Terms||greeted<Card.Words){Reopen("Someone with a different version tried to join");return;}
                 Begin(hostRed);
             }
@@ -243,7 +243,7 @@ public partial class Hunt:MonoBehaviour {
             if((n&Again)!=0){
                 if((n&8)!=0)throw new System.TimeoutException();
                 if((n&1)!=0){peerRematch=true;swapSides|=(n&4)!=0;}
-                if(link.guest){if((n&2)!=0){if((n&4)!=0)hostRed=!hostRed;Begin(!hostRed);return;}}
+                if(link.guest){if((n&2)!=0&&wantRematch){if((n&4)!=0)hostRed=!hostRed;Begin(!hostRed);return;}}
                 else if(wantRematch&&peerRematch){StartAgain();return;}
             }else if((n&Check)!=0){
                 // Host sends a checkpoint. A single mismatch response warns both players.

@@ -1,6 +1,6 @@
 # art-common (`import ac`) - shared material / mesh / bake / rig / export / render kit
 ```python
-import sys; sys.path.insert(0, r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common"); import ac
+import sys; sys.path.insert(0, "<project>/ArtSource/art-common"); import ac
 k = ac.Kit("Turret", seed=1)          # empties scene
 # all shapes: (role, bone, ..., loc=(x,y,z), rot=(degX,degY,degZ), bevel=m, segs=1, mirror=False, detail=True)
 # mirror=True also makes the -X copy, bone suffix _L -> _R, and SHARES its UVs (double texel density). Model on +X = _L.

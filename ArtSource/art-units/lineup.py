@@ -1,7 +1,7 @@
 """line-up of the exported FBX + maps. blender -b -P lineup.py -- <out.png> <ground hex> hero|rts|crowd"""
-import sys; sys.path.insert(0,"C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common"); import ac,bpy
+import sys; sys.path.insert(0,(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common")); import ac,bpy
 from math import *
-out,ground,mode=sys.argv[-3:]; R="C:/Users/maker/Desktop/PvZStandAlone/Assets/Hunt/Art/Resources/"
+out,ground,mode=sys.argv[-3:]; R=(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/Assets/Hunt/Art/Resources/")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(n):
     m=bpy.data.materials.new('L_'+n); m.use_nodes=True; t=m.node_tree; b=t.nodes['Principled BSDF']

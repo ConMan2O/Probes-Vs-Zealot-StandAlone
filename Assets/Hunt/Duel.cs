@@ -261,7 +261,7 @@ public partial class Duel
         while(remaining>0&&u.path.TryPeek(out c)){
             var target=Waypoint(u,c);
             var next=Vector2.MoveTowards(u.p,target,remaining);
-            if(!Route.Clear(u.p,next,Wide(u),blocks)){
+            if(!Route.Along(u.p,next,Wide(u),blocks)){
                 if(u.foe!=null||u.goal<0){u.path.Clear();u.scan=0;}
                 else u.path=Path(u,u.goal);
                 return;

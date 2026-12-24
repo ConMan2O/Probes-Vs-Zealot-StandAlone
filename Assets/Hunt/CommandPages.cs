@@ -217,6 +217,12 @@ public partial class Hunt {
         cardBox.Show(selected!=null||rockPicked>=0&&!red);
         if(slow||dirty){
             dirty=false;FillCard();
+            // A new page flows in from the side it was opened: quick, and usable from the first frame.
+            string face=page+"|"+(selected==null?rockPicked>=0?"rock":"":selected.kind+"/"+(selected.kind==Duel.Transport?0:selected.level));
+            if(face!=cardFace){
+                bool deeper=page!=Page.Main;cardFace=face;
+                for(int i=0;i<Slotted;i++)cards[i].Arrive((i%Columns+i/Columns)*.012f,deeper?14:0,deeper?0:9);
+            }
             cardTitle.Set(page==Page.Main?selected==null?rockPicked>=0?"Mineral field":"Commands":!red&&selected==me&&d.ride!=null?Duel.Title(d.ride):UnitName(selected):pageNames[(int)page]);
             for(int i=0;i<Slotted;i++){
                 var c=cmds[i];
@@ -234,7 +240,7 @@ public partial class Hunt {
         string hint=Time.unscaledTime<messageUntil?message:ModeHint();
         hintText.Set(hint,Time.unscaledTime<messageUntil&&messageBad?fire:amber);
     }
-    Duel.Unit owner;
+    Duel.Unit owner;string cardFace;
     string ModeHint()=>mode switch{
         0=>"",1=>"Choose where to move",15=>"Choose where to attack-move",16=>"Choose a patrol point",6=>"Choose a damaged structure",185=>"Choose the rally point",
         70=>red?"Choose where to scan":d.primary==6?"Choose ground within 6":"Choose a structure or unit",
@@ -244,7 +250,18 @@ public partial class Hunt {
     };
     string message="";float messageUntil;bool messageBad;
     void Tell(string text){message=text;messageUntil=Time.unscaledTime+2.2f;messageBad=false;}
-    void Refuse(string text){message=text;messageUntil=Time.unscaledTime+2.2f;messageBad=true;Sound.Error();}
+    void Refuse(string text){message=text;messageUntil=Time.unscaledTime+2.2f;messageBad=true;Sound.Error();Lacking(text);}
+    /// <summary>What is missing answers for itself: its number in the top bar flares up red.</summary>
+    void Lacking(string text){
+        text=text.ToLowerInvariant();
+        int at=text.Contains("mineral")?red?0:1:text.Contains("gas")?red?1:0:!red&&text.Contains("supply")?3:-1;
+        if(at<0||resources[at]==null)return;
+        var t=resources[at];
+        Motion.Play(t,6,.7f,p=>{
+            t.style.color=Color.Lerp(fire,at==3&&d.Used>=d.Supply?fire:Color.white,p*p);
+            t.style.translate=new Translate(Mathf.Sin(p*22)*4*(1-p)*(1-p),0);
+        },0,null,false);
+    }
 
     static readonly (Key,int[])[] Familiar={(Key.M,new[]{1}),(Key.H,new[]{18,180}),(Key.P,new[]{16}),(Key.B,new[]{OpenOp+(int)Page.Build})};
     void CardKeys(Keyboard k){

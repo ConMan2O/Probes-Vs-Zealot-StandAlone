@@ -3,7 +3,7 @@ import bpy, bmesh, math, os, random, struct, zlib, contextlib, time
 import numpy as np
 from mathutils import Vector, Matrix, Euler, Quaternion
 
-ROOT = "C:/Users/maker/Desktop/PvZStandAlone"
+ROOT = (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"")
 RES = ROOT + "/Assets/Hunt/Art/Resources"
 TEX = RES + "/Tex"
 FPS = 30

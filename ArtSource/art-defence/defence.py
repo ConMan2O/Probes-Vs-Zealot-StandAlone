@@ -2,7 +2,7 @@
 blender -b --factory-startup -P defence.py -- <Model> [bake] [export] [shots] [verify]     no flags: procedural draft"""
 import sys, os
 sys.dont_write_bytecode = True
-sys.path[:0] = [r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-defence", r"C:\Users\maker\Desktop\PvZStandAlone\ArtSource\art-common"]
+sys.path[:0] = [(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-defence"), (__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common")]
 import ac, theme, grim          # theme: vehicles.py relies on these roles through this import
 from armour import *
 from math import sin, cos, pi, radians
@@ -408,7 +408,7 @@ def drop(t, h, t0=0., v=0., g=9.8, dur=1.2):
     q = (v*v+2*g*h)**.5; u = s-(v+q)/g; return -h+max(0., .22*q*u-g*u*u/2)
 
 # MAIN
-S = "C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad"
+S = (__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad")
 def build(name, clear=True):
     f = name[:3]; k = Kit(name, seed=7+list(MODELS).index(name), groove=.009 if f == 'Gen' else .007, scale=1.7 if f == 'Gen' else 1.25, wear=.55, clear=clear); MODELS[name][0](k); return k.build()
 def to_plot(obj, G):
