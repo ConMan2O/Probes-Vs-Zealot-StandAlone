@@ -99,7 +99,7 @@ public sealed partial class Bot
             if ((uint)cx > 255 || (uint)cy > 255 || !yard.Contains(c)) continue;
             Vector2 p = Duel.Center(c,size);
             float score = (p-near).sqrMagnitude;
-            if (score >= top || Mathf.Abs(Duel.H(p)-height) > .1f) continue;
+            if (score >= top || Mathf.Abs(Duel.H(p)-height) > .1f || barred.TryGetValue(c,out float until) && until > d.time) continue;
             // The runner and its truck wait at the post.
             if (Mathf.Max(Mathf.Abs(p.x-post.x),Mathf.Abs(p.y-post.y)) < size*.5f+1.6f) continue;
             if (!Free(d,plan,c,true)) continue;
@@ -108,6 +108,8 @@ public sealed partial class Bot
         return best;
     }
 
+    readonly Dictionary<int,float> barred = new();
+    int balked = -1, balks;
     bool PutAt(Duel d, int plan, int cell)
     {
         if (cell < 0) return false;
@@ -117,7 +119,9 @@ public sealed partial class Bot
         Say(false,Duel.PlanBase+plan,cell);
         if (d.buildings.Count > before) return true;
         if (d.runner.path.Count > 0 && d.runner.action >= 256) { busy = d.time+.25f; return true; }
-        // Somebody stands on the plot.
+        // Somebody stands on the plot. After a few tries look for another one.
+        if (cell != balked) { balked = cell; balks = 0; }
+        if (++balks > 4) { barred[cell] = d.time+45; balks = 0; }
         int aside = Far(Post,d.runner.p) > 1 ? Post : Post+(random.Next(3)-1)*2+512*(random.Next(3)-1);
         Say(false,1,aside);
         busy = d.time+.8f;
@@ -226,6 +230,9 @@ public sealed partial class Bot
     /// <summary>The miners can pay for Doom within the next half hour.</summary>
     static bool Saving(Duel d) => d.ore+1800*OreRate(d) > Duel.DoomPrice;
 
+    float cleared;
+    /// <summary>Doom is nearly paid for and only the Library is missing.</summary>
+    static bool Shelf(Duel d) => d.ore > Duel.DoomPrice*.8 && Cell(d,5) < 0;
     // One purchase. True when something was bought.
     bool Grow(Duel d, bool working)
     {
@@ -245,10 +252,23 @@ public sealed partial class Bot
         foreach (var w in d.workers) if (w.carrier == null) { crew++; if (w.level < 5) cheap++; }
         // A new base needs its first miner before anything dear.
         if (ready && crew == 0 && gas < 512 && depot.queue.Count == 0) return false;
-        if (d.ore > Duel.DoomPrice*.8 && Cell(d,5) < 0 && !working) return Put(d,5,Route.At(Post));
+        if (Shelf(d) && !working)
+        {
+            if (Put(d,5,Route.At(Post))) return true;
+            // No room for the Library: something smaller in the way goes.
+            if (busy <= d.time && onFoot <= d.time && d.ride == null && d.time > cleared)
+            {
+                cleared = d.time+4;
+                Duel.Unit spare = null;
+                foreach (var b in d.buildings.Values)
+                    if ((b.kind == 2 || b.kind == 7) && b.build <= 0 && !b.sacred && (spare == null || Far(Post,b.p) < Far(Post,spare.p))) spare = b;
+                if (spare != null) Say(false,150,Route.Cell(spare.p));
+            }
+            return false;
+        }
         // Coin in the bank calls for turrets, and those for a better market.
         int stall = Cell(d,3);
-        if (level > 0 && gas > 900 && stall < 0 && !working && d.Count(1) > 0) return Put(d,3,Route.At(Post));
+        if (level > 0 && gas > 900 && stall < 0 && !working) return Put(d,3,Route.At(Post));
         if (level > 0 && stall >= 0 && (gas > 2200 && d.buildings[stall].level < 2 || gas > 7000 && d.buildings[stall].level < 3)) return Upgrade(d,d.buildings[stall]);
         if (gen != null && tier < Rules.Limit(0) && gen.upgrade <= 0 && Share(0))
         {
@@ -545,7 +565,7 @@ public sealed partial class Bot
         // Library for the great turrets.
         if (Cell(d,5) < 0 && d.ore >= 512+(d.ore < 3000 ? 700 : 0) && !working && Cell(d,3) >= 0) Put(d,5,Route.At(Post));
         float want = FoeLife(d)/5;
-        if (Share(2) || Defence(d) < want)
+        if (!Shelf(d) && (Share(2) || Defence(d) < want))
         {
             int most = Mathf.Min(14,3+level+(int)(d.time/240));
             if (weak != null && weak.level < 10)

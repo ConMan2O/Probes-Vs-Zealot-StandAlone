@@ -21,11 +21,11 @@ public sealed partial class Bot
     void BeginRun(Duel d)
     {
         camp = null; fort = null;
-        raided.Clear(); failed.Clear();
+        raided.Clear(); failed.Clear(); barred.Clear(); balked = -1; balks = 0;
         System.Array.Clear(spent,0,3);
         foeSeen = fled = -99;
         foeDps = 3.4f; foeLife = 500; foeGap = 99;
-        foeClosing = busy = settled = loaded = sortie = wander = steer = fortTry = 0;
+        foeClosing = busy = settled = loaded = sortie = wander = steer = fortTry = cleared = 0;
         alarmed = hurtMe = false;
         moves = forts = wrecks = fleet = 0;
         foeAt = d.home;
@@ -376,7 +376,7 @@ public sealed partial class Bot
         {
             if (d.time-foeSeen < (level == 0 ? 2 : 5) && Vector2.Distance(foeAt,v.p) < 24 && d.active)
             {
-                raided[camp] = d.time; fort = null;
+                raided[camp] = d.time; if (fort != null) { fort = null; fortTry = d.time+60; }
                 camp = PickCamp(d) ?? camp;
             }
             else { settled = d.time; alarmed = false; if (v.path.Count > 0) Steer(d,v,Route.Cell(v.p)); if (level == 0) Say(false,176,0); else Base(d); return; }
@@ -385,7 +385,7 @@ public sealed partial class Bot
         {
             int before = Post;
             Steer(d,v,Post);
-            if (v.path.Count == 0 && Far(before,v.p) > 6) { raided[camp] = d.time+200; fort = null; camp = PickCamp(d) ?? camp; }
+            if (v.path.Count == 0 && Far(before,v.p) > 6) { raided[camp] = d.time+200; if (fort != null) { failed.Add(fort); fort = null; fortTry = d.time+20; } camp = PickCamp(d) ?? camp; }
         }
     }
 }

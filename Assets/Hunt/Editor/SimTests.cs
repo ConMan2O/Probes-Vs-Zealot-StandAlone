@@ -1262,12 +1262,14 @@ public static partial class SimTests
         // NF_DEEP plays many more and longer matches.
         int rounds = int.TryParse(Environment.GetEnvironmentVariable("NF_DEEP"),out int deep) ? deep : 1;
         int longest = int.TryParse(Environment.GetEnvironmentVariable("NF_LONG"),out int seconds) ? seconds : 1500;
+        string one = Environment.GetEnvironmentVariable("NF_MATCH") ?? "";     // "arena.round" plays only that one
         for (int round=0; round<rounds; round++) for (int arena=0; arena<6; arena++)
         {
+            if (one != "" && one.IndexOf((arena+1)+"."+round+";") < 0) continue;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var d = BotMatch(arena,round == 0 ? 2 : round%3,round == 0 ? 2 : round/3%3,7+arena+round*31,out var runner,out var chaser);
             var still = new Dictionary<Duel.Unit,(Vector2 at,float since)>();
-            string inside = null, stuck = null, fault = null; int built = 0;
+            string inside = null, stuck = null, fault = null; int built = 0, guns = 0; float firstGun = 0, harm = 0, life = 0, armed = 0;
             try
             {
                 for (int step=0; step<20*(rounds > 1 ? longest : 360) && d.winner == 0; step++)
@@ -1275,7 +1277,12 @@ public static partial class SimTests
                     if (step%6 == 0) { runner.Think(d,false); chaser.Think(d,true); }
                     d.Step();
                     built = Math.Max(built,d.buildings.Count);
+                    if (d.hunter.hp < life) harm += life-d.hunter.hp;
+                    life = d.hunter.hp;
                     if (step%10 != 0) continue;
+                    int fire = d.Count(2);
+                    guns = Math.Max(guns,fire);
+                    if (fire > 0) { armed += .5f; if (firstGun == 0) firstGun = d.time; }
                     var all = new List<Duel.Unit>(d.forces); all.AddRange(d.workers);
                     if (d.ride == null) all.Add(d.runner);
                     if (d.active) all.Add(d.hunter);
@@ -1283,14 +1290,14 @@ public static partial class SimTests
                     {
                         if (u.carrier != null || u.hp <= 0) continue;
                         if (!World.Walkable((int)u.p.x,(int)u.p.y)) inside ??= $"kind {u.kind} at {u.p} t={d.time:0}";
-                        bool busy = u.foe != null && u.foe.hp > 0 && Vector2.Distance(u.p,u.foe.p) < 4;     // striking, not stuck
+                        bool busy = u.kind == Duel.Merc && Vector2.Distance(u.p,d.hunter.p) < 14 || u.foe != null && u.foe.hp > 0 && Vector2.Distance(u.p,u.foe.p) < 4;     // striking, not stuck
                         if (busy || u.path.Count == 0 || !still.TryGetValue(u,out var was) || Vector2.Distance(was.at,u.p) > .05f) still[u] = (u.p,d.time);
                         else if (d.time-was.since > 8) stuck ??= $"kind {u.kind} action {u.action} at {u.p} t={d.time:0} goal {Route.At(u.goal)} path {u.path.Count} next {d.Waypoint(u,u.path.Peek())} foe {(u.foe == null ? "none" : u.foe.kind+" hp "+u.foe.hp+" at "+u.foe.p+" lvl "+u.foe.level)} prison {d.prison} reload {u.reload:0.0}";
                     }
                 }
             }
             catch (Exception e) { fault = e.ToString(); }
-            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, {watch.ElapsedMilliseconds} ms");
+            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, forts {runner.forts} moves {runner.moves} wrecks {runner.wrecks} guns {guns} first {firstGun:0} armed {armed:0} harm {harm:0} end '{runner.note}' library {d.Count(5)} tries {runner.uses[Duel.PlanBase+5]} sold {runner.uses[150]}, {watch.ElapsedMilliseconds} ms");
             Check("arena "+(arena+1)+" match runs without a fault",fault == null,fault);
             Check("arena "+(arena+1)+" nobody inside a wall",inside == null,inside);
             Check("arena "+(arena+1)+" nobody stuck",stuck == null,stuck);
