@@ -266,9 +266,22 @@ public partial class Hunt {
     void Slain(Duel.Unit u){
         var p=High(u.p,.6f);
         if(u==d.hunter){
-            fx.Explode(p,3.2f,emberHot,16);
-            fx.Beam(Pos(u.p),Pos(u.p)+Vector3.up*26,new Color(1.8f,.42f,.1f),.6f,1.2f);
-            for(int i=0;i<4;i++)fx.Explode(p+new Vector3(fx.S()*2,0,fx.S()*2),1.1f,amberHot,2);
+            // The effects follow its fall: struck upright, on its knees after .6 seconds, on its face after 1.3. It stays in view all the time.
+            var chest=High(u.p,1.7f);var ground=Pos(u.p);
+            fx.Flash(Vfx.Burst,chest,emberHot,1.2f,3.4f,.16f);fx.Sparks(chest,Vector3.up*.5f,1,34,amberHot,7,.11f,.8f);fx.Debris(chest,7,4.5f,.32f);
+            fx.Leave(Mark.Wave,ground,Dim(emberHot,.5f),.6f,.6f,.16f,0,0,null,1.2f,.5f,8);fx.Light(chest,new Color(1,.55f,.25f),70,9,.5f);
+            for(int i=0;i<7;i++){
+                float late=.18f+.15f*i;var q=chest+fx.Ball()*.6f+Vector3.down*(1.1f*late);
+                fx.Flash(i%2==0?Vfx.Crackle:Vfx.Star,q,i%3==0?emberHot:amberHot,.35f,1,.14f,late);fx.Sparks(q,Vector3.up*.3f,1,7,amberHot,4.5f,.08f,.55f,late);
+            }
+            for(int i=0;i<8;i++)fx.Smoke(ground+new Vector3(fx.S(),.15f,fx.S()),new Vector3(fx.S()*1.6f,.4f,fx.S()*1.6f),new Color(.30f,.28f,.27f,.34f),.6f,2,1.2f,i<3?.6f:1.28f);
+            fx.Flash(Vfx.Burst,ground+Vector3.up*.4f,emberHot,.9f,2.8f,.16f,1.3f);fx.Sparks(ground+Vector3.up*.3f,Vector3.up*.8f,1,26,amberHot,6,.10f,.8f,1.3f);
+            // The husk burns out.
+            for(int i=0;i<Vfx.Some(16);i++){
+                float late=1.5f+.34f*i;var q=ground+new Vector3(fx.S()*.7f,.35f,fx.S()*.7f);
+                if(i<10)fx.Fire(q,Vector3.up*.6f,new Color(1.3f,1,.8f),.3f,.8f,.8f,late);
+                fx.Smoke(q+Vector3.up*.3f,new Vector3(.3f,1.2f,.15f),new Color(.09f,.08f,.08f,.42f),.5f,1.9f,2.2f,late);
+            }
         }else if(u==d.runner){
             fx.Explode(p,2.6f,plasma,10);fx.Beam(Pos(u.p),Pos(u.p)+Vector3.up*24,Dim(plasma,.45f),.5f,1.1f);
         }else if(u.kind==Duel.Transport){

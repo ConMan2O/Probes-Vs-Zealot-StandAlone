@@ -259,7 +259,7 @@ public partial class Hunt {
         bool dead=u.hp<=0;
         if(dead&&v.died<0){v.died=Time.time;rig.Override(null);rig.Fire(Clip.Death);if(v.visible){Viewed?.Invoke(u,ViewEvent.Death);Shake(.6f,v.at.position);}}
         if(!dead&&v.died>=0){v.died=-1;rig.Revive();}
-        v.visible=(!dead||Time.time<v.died+3)&&Sees(v);
+        v.visible=dead&&(u==d.hunter||u==d.runner)?v.visible||Sees(v):(!dead||Time.time<v.died+3)&&Sees(v);     // a fallen hero lies there to the end
         if(v.root.activeSelf!=v.visible)v.root.SetActive(v.visible);
         // The hunter drops onto the field when the head start ends.
         if(playing&&u==d.hunter&&d.active&&!v.released){
