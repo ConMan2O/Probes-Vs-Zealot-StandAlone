@@ -1,0 +1,32 @@
+# Unity rebuilds these
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Bb]uild/
+/[Bb]uilds/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+.vs/
+.idea/
+
+# Plugin logs and data
+/Packages/Coplay/
+
+# Old local copies: Git history replaces them
+/Backups/
+*.backup.json
+
+# Python and Blender leftovers
+__pycache__/
+*.pyc
+*.blend1
+*.log

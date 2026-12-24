@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>Loads models, builds their materials and hands out ready-to-animate instances.</summary>
+public static class HuntArt
+{
+    static readonly Dictionary<string, Material> Finishes = new();
+    static readonly Dictionary<string, Material> Atlases = new();
+    static readonly Dictionary<string, GameObject> Prefabs = new();
+    static readonly Dictionary<(Material, int), Material> Worn = new();
+    static readonly Dictionary<(Material, Color), Material> Tinted = new();
+    static readonly List<(Material mat, Color glow)> Failing = new();
+    static readonly Dictionary<string, string> Palette = new()
+    {
+        {"Carbon","162032"}, {"Titanium","516078"}, {"Nickel","a3b4c2"},
+        {"Porcelain","dbebe8"}, {"Ceramic","1d7585"}, {"Plasma","31f8ff"},
+        {"Vermilion","bd3222"}, {"Ember","ff481d"}, {"Gold","ffa936"},
+        {"Ion","b182ff"}, {"Rubber","080c18"}
+    };
+    // Stand-ins while a model file is missing: (replacement, relative size).
+    static readonly Dictionary<string, (string name, float scale)> Substitute = new()
+    {
+        {"Generator2",("Generator",1)}, {"Generator3",("Generator2",1)},
+        {"Wall2",("Wall",1)}, {"Wall3",("Wall2",1)}, {"Wall4",("Wall3",1)},
+        {"Turret2",("Turret",1)}, {"Turret3",("Turret2",1)}, {"Turret4",("Turret3",1)},
+        {"Mine",("Generator",1)}, {"Mine2",("Mine",1)}, {"Market",("Crate",1)},
+        {"Depot",("Generator",1)}, {"Library",("Beacon",1)}, {"Detector",("Beacon",1)},
+        {"MercCenter",("Turret",1)}, {"Repository",("Crate",1)}, {"Tower",("Turret",1)}, {"Pallet",("Crate",1)},
+        {"Miner",("Runner",.58f)}, {"MinerElite",("Miner",1)}, {"MercLight",("Runner",.75f)},
+        {"MercHeavy",("MercLight",1.1f)}, {"MercMech",("Hunter",.7f)}, {"TransportCar",("ContainerA",.8f)},
+        {"TransportTruck",("ContainerA",1)}, {"TransportTrain",("ContainerA",1.3f)}, {"Constructor",("VentA",.8f)}
+    };
+    public static readonly Quaternion Facing = Quaternion.Euler(0, 180, 0);
+    public const float Glow = 1.4f; // higher clips cyan and orange lamps to white
+    const float Molten = 3.3f;      // the hunter's blades and eyes burn: they are what one sees first in the dark
+    static Material cloak, planned, queued, blocked;
+
+    /// <summary>Model for a building kind and level. Unknown kinds use the plan's own name.</summary>
+    public static string ModelFor(int kind, int level, string fallback) => kind switch
+    {
+        0 => level >= 5 ? "Generator3" : level >= 3 ? "Generator2" : "Generator",
+        1 => level >= 16 ? "Wall4" : level >= 11 ? "Wall3" : level >= 6 ? "Wall2" : "Wall",
+        2 => level >= 11 ? "Turret4" : level >= 9 ? "Turret3" : level >= 5 ? "Turret2" : "Turret",
+        3 => "Market", 4 => "Depot", 5 => "Library", 6 => "Detector", 7 => "MercCenter", 8 => "Repository",
+        9 => level >= 9 ? "Mine2" : "Mine",
+        _ => fallback
+    };
+
+    static GameObject Prefab(string name)
+    {
+        if (Prefabs.TryGetValue(name, out var prefab) && prefab) return prefab;
+        prefab = Resources.Load<GameObject>(name);
+        if (prefab) Prefabs[name] = prefab;
+        return prefab;
+    }
+    public static bool Exists(string name) => Prefab(name);
+
+    static Shader Lit => Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+    // Baked set: a material asset made by the importer, or one assembled here from its textures.
+    static Material Atlas(string name)
+    {
+        if (Atlases.TryGetValue(name, out var mat) && mat) return mat;
+        mat = Resources.Load<Material>("Mat/" + name + "_Lit");
+        if (!mat)
+        {
+            var map = Resources.Load<Texture2D>("Tex/" + name + "_BaseColor");
+            if (!map) return null;
+            mat = new Material(Lit) { name = name + "_Lit" };
+            Dress(mat, map, Resources.Load<Texture2D>("Tex/" + name + "_Normal"),
+                Resources.Load<Texture2D>("Tex/" + name + "_Mask"), Resources.Load<Texture2D>("Tex/" + name + "_Emission"));
+        }
+        return Atlases[name] = mat;
+    }
+    public static void Dress(Material mat, Texture map, Texture normal, Texture mask, Texture emission)
+    {
+        mat.SetTexture("_BaseMap", map);
+        mat.SetColor("_BaseColor", Color.white);
+        mat.SetTexture("_BumpMap", normal);
+        mat.SetTexture("_MetallicGlossMap", mask);
+        mat.SetTexture("_OcclusionMap", mask);
+        mat.SetTexture("_EmissionMap", emission);
+        mat.SetFloat("_Smoothness", mask ? 1 : .45f);
+        mat.SetFloat("_Metallic", mask ? 1 : .2f);
+        mat.SetFloat("_OcclusionStrength", 1);
+        mat.SetColor("_EmissionColor", emission ? Color.white * (mat.name.StartsWith("Hunter") ? Molten : mat.name.StartsWith("Runner") ? 2.3f : Glow) : Color.black);
+        Key(mat, "_NORMALMAP", normal);
+        Key(mat, "_METALLICSPECGLOSSMAP", mask);
+        Key(mat, "_OCCLUSIONMAP", mask);
+        Key(mat, "_EMISSION", emission);
+        // URP keeps _EMISSION on a saved material only while this flag is set.
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+        mat.enableInstancing = true;
+    }
+    static void Key(Material mat, string keyword, bool on)
+    {
+        if (on) mat.EnableKeyword(keyword); else mat.DisableKeyword(keyword);
+    }
+
+    static Material Finish(Material source, string model)
+    {
+        string key = source ? source.name.Split('.')[0].Replace(" (Instance)", "") : "";
+        if (!Palette.TryGetValue(key, out string hex))
+        {
+            var baked = Atlas(key.EndsWith("_Atlas") ? key.Substring(0, key.Length - 6) : model);
+            if (baked) return baked;
+            key = "Titanium"; hex = Palette[key];
+        }
+        if (Finishes.TryGetValue(key, out var mat) && mat) return mat;
+        bool glows = key == "Gold" || key == "Ember" || key == "Plasma" || key == "Ion";
+        // The template assets keep both shader variants in player builds.
+        var template = Resources.Load<Material>(glows ? "Mat/FlatGlow" : "Mat/Flat");
+        mat = template ? new Material(template) : new Material(Lit);
+        mat.name = key;
+        ColorUtility.TryParseHtmlString("#" + hex, out Color color);
+        mat.color = color;
+        mat.SetFloat("_Metallic", key == "Rubber" ? 0f : .36f);
+        mat.SetFloat("_Smoothness", .49f);
+        if (glows)
+        {
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", color * 2.4f);
+        }
+        return Finishes[key] = mat;
+    }
+
+    /// <summary>Shared battle-damage variant: 1 scorched, 2 critical with failing lights.</summary>
+    public static Material Wear(Material mat, int damage)
+    {
+        if (!mat || damage <= 0) return mat;
+        if (Worn.TryGetValue((mat, damage), out var worn) && worn) return worn;
+        worn = new Material(mat) { name = mat.name + " worn " + damage };
+        if (mat.HasProperty("_BaseColor"))
+            worn.SetColor("_BaseColor", mat.GetColor("_BaseColor") * (damage == 1 ? new Color(.74f, .71f, .69f, 1) : new Color(.47f, .44f, .43f, 1)));
+        if (mat.HasProperty("_Smoothness")) worn.SetFloat("_Smoothness", mat.GetFloat("_Smoothness") * (damage == 1 ? .8f : .55f));
+        if (mat.HasProperty("_EmissionColor"))
+        {
+            var glow = mat.GetColor("_EmissionColor");
+            worn.SetColor("_EmissionColor", glow * .72f);
+            if (damage == 2) Failing.Add((worn, glow));
+        }
+        return Worn[(mat, damage)] = worn;
+    }
+    public static Material Tint(Material mat, Color tint)
+    {
+        if (!mat || !mat.HasProperty("_BaseColor")) return mat;
+        if (Tinted.TryGetValue((mat, tint), out var made) && made) return made;
+        made = new Material(mat) { name = mat.name + " finish" };
+        var own = mat.GetColor("_BaseColor");
+        bool textured = mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap");
+        if (textured) made.SetColor("_BaseColor", Color.Lerp(Color.white, tint, .72f) * 1.12f);
+        else if (own.maxColorComponent > .24f) made.SetColor("_BaseColor", Color.Lerp(own, tint, .78f));
+        return Tinted[(mat, tint)] = made;
+    }
+    /// <summary>Once per frame: drives the shared flicker of critically damaged buildings.</summary>
+    public static void Tick(float time)
+    {
+        float n = Mathf.PerlinNoise(time * 9, .3f);
+        float level = n > .62f ? .95f : n < .36f ? .06f : .38f;
+        for (int i = Failing.Count - 1; i >= 0; i--)
+        {
+            if (!Failing[i].mat) { Failing.RemoveAt(i); continue; }
+            Failing[i].mat.SetColor("_EmissionColor", Failing[i].glow * level);
+        }
+    }
+    public static Material Cloak => cloak ? cloak : cloak = new Material(Resources.Load<Shader>("Cloak")) { name = "Cloak" };
+
+    /// <summary>Shows an instance as a placement projection. Cheap to call every frame.</summary>
+    public static void Hologram(GameObject model, bool valid, bool waiting = false)
+    {
+        if (!planned)
+        {
+            var shader = Resources.Load<Shader>("Hologram");
+            planned = new Material(shader) { name = "Hologram valid" };
+            blocked = new Material(shader) { name = "Hologram blocked" };
+            queued = new Material(shader) { name = "Hologram queued" };
+            queued.SetColor("_Tint", new Color(.08f, .62f, 1.15f));
+            queued.SetFloat("_Fill", .16f);
+            planned.SetColor("_Tint", new Color(.03f, .85f, .16f));
+            planned.SetFloat("_Fill", .06f);
+            blocked.SetFloat("_Fill", .06f);
+            blocked.SetColor("_Tint", new Color(1.15f, .07f, .03f));
+        }
+        var rig = model.GetComponent<ModelRig>();
+        if (rig) rig.Override(waiting ? queued : valid ? planned : blocked, false);
+    }
+
+    public static GameObject Spawn(string name, Vector3 position)
+    {
+        float scale = 1;
+        string file = name;
+        while (!Prefab(file))
+        {
+            if (!Substitute.TryGetValue(file, out var other)) throw new System.InvalidOperationException("Missing model " + name);
+            file = other.name; scale *= other.scale;
+        }
+        // The outer object carries position and facing, "Body" carries lean and bob, and the
+        // imported hierarchy below keeps its own axis conversion.
+        var root = new GameObject(name);
+        root.transform.SetPositionAndRotation(position, Facing);
+        var body = new GameObject("Body").transform;
+        body.SetParent(root.transform, false);
+        body.localScale = Vector3.one * scale;
+        var instance = Object.Instantiate(Prefab(file), body, false);
+        instance.name = file;
+        foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            var materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = Finish(materials[i], file);
+            renderer.sharedMaterials = materials;
+        }
+        root.AddComponent<ModelRig>().Setup(file, body, instance);
+        return root;
+    }
+}
