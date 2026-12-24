@@ -69,7 +69,8 @@ public partial class Hunt {
             bool hurt=u.build<=0&&part<=.999f||Duel.MaxShield(u)>0&&u.shield<Duel.MaxShield(u);
             // Everything that moves carries its bar, except a crowd of healthy miners. Buildings show theirs when it matters.
             bool bar=hero||alt||hurt||u==under||u.kind<0&&u.kind!=Duel.Miner||selection.Contains(u);
-            if(!bar&&!busy)continue;
+            Timers(u);
+            if(!bar&&!busy&&running.Count==0)continue;
             if(!Project(v.at.position+Vector3.up*(v.rig.height*v.rig.size*v.at.localScale.y+(hero?.4f:u.kind==Duel.Transport?.55f:.2f)),out var p)||p.x<-80||p.x>W+80||p.y<-30||p.y>H+30)continue;
             var (blocks,w)=Gauge(u);w*=near;
             bool seats=u.kind==Duel.Transport&&Own(u);
@@ -77,7 +78,7 @@ public partial class Hunt {
             float shield=Duel.MaxShield(u)>0?u.shield/Duel.MaxShield(u):-1;
             // Rows stack upward from the unit, so nothing covers the model.
             float timer=u!=d.hunter?0:d.doom>0?d.doom/2:d.prison>0?d.prison/Duel.Span[0]:0;
-            int rows=(bar?1:0)+(seats?1:0)+(shield>=0&&bar?1:0)+(busy&&Own(u)?1:0)+(timer>0?1:0);
+            int rows=(bar?1:0)+(seats?1:0)+(shield>=0&&bar?1:0)+(busy&&Own(u)?1:0)+(timer>0?1:0)+running.Count;
             float y=p.y-(rows-1)*step;
             if(bar){
                 if(shield>=0){Segments(x,y,w,h*.6f,blocks,shield*blocks,shieldBlue,Dark(shieldBlue));y+=step-h*.4f;}
@@ -91,6 +92,15 @@ public partial class Hunt {
                 Segments(x,y,w,h*.75f,1,done,workCyan,Dark(workCyan));y+=step;
             }
             if(timer>0)Segments(x,y,w,h*.75f,1,timer,d.doom>0?lifeRed:new Color32(176,96,255,255),new Color32(30,14,44,255));
+            if(timer>0)y+=step;
+            foreach(var t in running){Segments(x,y,w,h*.75f,1,t.part,timeLeft,timeGone);y+=step;}
+        }
+        if(!hudHidden){
+            // What lies on the ground for a while: scans and the force field.
+            float w=74*near,h=5.5f*Mathf.Max(.85f,near);
+            if(red&&d.scanTime>0)TimeBar(Pos(d.sweep)+Vector3.up*.4f,d.scanTime/12.28f,w,h);
+            if(red&&d.scan2Time>0)TimeBar(Pos(d.sweep2)+Vector3.up*.4f,d.scan2Time/12.28f,w,h);
+            if(!red&&d.fieldTime>0)TimeBar(Pos(d.fieldAt)+Vector3.up*1.6f,d.fieldTime/Duel.Span[6],w,h);
         }
         // Pallets show what they are worth to the hunter.
         for(int i=0;i<dropLabels.Length;i++){

@@ -69,7 +69,8 @@ public partial class Duel {
 
     bool HunterCast(int op,int cell){
         Vector2 p=Route.At(cell);
-        bool ground=World.Walkable(cell&255,cell>>8);
+        // A scan looks from above: walls, rock and buildings are no hindrance.
+        bool ground=World.Inside(cell&255,cell>>8);
         if(op==70&&scanCD<=0&&ground){
             sweep=p;scanTime=12.28f;scanCD=rules.ScanDelay;
             Raise(Fx.Ability,hunter.p,hunter,scanTime,op,true,p);return true;

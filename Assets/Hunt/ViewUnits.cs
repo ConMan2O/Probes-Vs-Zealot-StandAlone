@@ -2,20 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public partial class Hunt {
-    // Speed pads. The miners themselves are drawn by the unit view below.
     readonly Dictionary<Duel.Unit,GameObject> miners=new();
-    void DrawIndustry(){
-        foreach(var pad in d.pads){
-            if(!d.Seen(pad,red))continue;
-            for(int i=-1;i<=1;i++){
-                var c=Pos(pad)+Vector3.up*.13f+Vector3.right*i*.55f;
-                var line=Stroke(3,.12f,amber);
-                line.SetPosition(0,c+Vector3.forward*.65f);
-                line.SetPosition(1,c+Vector3.right*.38f);
-                line.SetPosition(2,c-Vector3.forward*.65f);
-            }
-        }
-    }
     readonly Dictionary<Duel.Drop,GameObject> crates=new();
     readonly List<Duel.Drop> expired=new();
     float pingTime=-99;
@@ -59,6 +46,7 @@ public partial class Hunt {
         public float hop=-9,hopHigh;
         public float roomAt;public Vector2 room; // how far a vehicle is drawn from its true spot to clear a cliff
         public Vector2 scatter;    // survivors of a wreck share one spot in the rules; shown spread around it
+        public (string model,int level,float build,int wear,bool known) seen; // how the hunter last saw a building
         public bool visible,mover,upgrading,building,released;
     }
     // A passenger shown on a vehicle's seat. Capacity counts everyone; only as many as there are seats are drawn.
@@ -119,7 +107,7 @@ public partial class Hunt {
         foreach(var c in corpses)Destroy(c.view.root);
         foreach(var e in echoes)Destroy(e.root);
         echoes.Clear();
-        ClearPlans();views.Clear();models.Clear();miners.Clear();corpses.Clear();gone.Clear();
+        Forget();ClearPlans();views.Clear();models.Clear();miners.Clear();corpses.Clear();gone.Clear();
         viewCursor=0;viewTime=-1;
         Track(d.runner,HeroModel(false));Track(d.hunter,HeroModel(true));
     }
@@ -204,7 +192,7 @@ public partial class Hunt {
             if(left<.7f)v.rig.offset.y-=dt*v.rig.height*1.5f;
             v.rig.Tick(dt);v.rig.Pose();
         }
-        TickEchoes();
+        TickEchoes();TickMemory();
         if(!snapped)foreach(var v in views.Values)v.shown=v.unit.p;
         viewTime=d.time;
     }

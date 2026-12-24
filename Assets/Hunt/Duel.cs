@@ -135,6 +135,8 @@ public partial class Duel
     }
     public static bool Wide(Unit u)=>u.kind==Hunter||u.kind==Transport;
     Stack<int> Path(Unit u,int cell)=>Route.Travel(u.p,cell,blocks,Wide(u));
+    /// <summary>The way from a point to a cell, for drawing orders that still wait.</summary>
+    public Stack<int> Way(Vector2 from,int cell,bool wide)=>Route.Travel(from,cell,blocks,wide);
     public Vector2 Waypoint(Unit u,int c)=>Route.Point(c,Wide(u));
     void Navigate(Unit u,int op,int cell){
         u.action=op;

@@ -239,6 +239,8 @@ public partial class Hunt {
                 int anchor=d.Anchor(target!=null&&target.kind>=0?Route.Cell(target.p):cell);
                 if(target!=null&&target.kind<0&&!Own(target)){cell=Route.Cell(target.p);op=target==d.runner?20:15;}
                 else if(d.buildings.TryGetValue(anchor,out var prey)&&d.Visible(prey,true)){cell=anchor;op=20;target=prey;}
+                // A building remembered in the fog: go there and fight whatever stands there.
+                else if(target==null&&Recalls(cell,out var old)){op=15;target=old;}
                 if(op!=1){
                     Blinks(target,true);
                     if(op==15){Issue(15,cell);Sound.Ack(true,true);return;}
@@ -294,7 +296,7 @@ public partial class Hunt {
     }
     string CastNeed(int op,int cell){
         Vector2 at=Route.At(cell);
-        if(red)return World.Walkable(cell&255,cell>>8)?"":"Choose a spot on the deck";
+        if(red)return World.Inside(cell&255,cell>>8)?"":"Choose a spot on the map"; // a scan reaches walls and rock too
         float far=Vector2.Distance(me.p,at);
         if(op==70){
             if(d.primary==6)return far>6?"Out of range":World.Walkable(cell&255,cell>>8)?"":"Choose open ground";
@@ -372,6 +374,7 @@ public partial class Hunt {
         var hit=UnitAt(cursor);
         bool twice=lastPicked==hit&&Time.unscaledTime-lastPick<.35f;
         lastPicked=hit;lastPick=Time.unscaledTime;
+        if(hit==null&&OverShop(cursor)){if(page!=Page.Shop)OpenPage(Page.Shop);return;}
         if(hit==null){
             int rock=RockAt(cursor);
             // A click on bare ground is a slip of the hand and keeps the selection.
@@ -394,6 +397,13 @@ public partial class Hunt {
         }else if(!Shift){selection.Clear();selection.Add(hit);}
         else if(!selection.Remove(hit))selection.Add(hit);
         if(selected!=null)Sound.Select(red);
+    }
+    /// <summary>Is the pointer on the shop? A click opens it for the hunter.</summary>
+    bool OverShop(Vector2 cursor){
+        if(!red||!playing)return false;
+        float wide=Screen.height/(2*Mathf.Max(1,distance));
+        Vector2 off=cursor-(Vector2)cam.WorldToScreenPoint(Pos(d.home)+Vector3.up*1.1f);
+        return Mathf.Abs(off.x)<2.3f*wide&&Mathf.Abs(off.y)<2.1f*wide;
     }
     /// <summary>Is a Blink waiting for its direction?</summary>
     /// <summary>The centre and radius of the scan that is being aimed.</summary>

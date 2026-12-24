@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>The edge of every deck: the floor runs out over the blocked cells as a border of plain slabs and ends in one thin dark rim
-/// at the drop, unbroken round every corner and cut at 45 degrees.</summary>
+/// <summary>The edge of every deck. The blocked strip round a base is its cliff: one thin dark rim runs close along the minerals, rounded at
+/// every corner, and a battered face falls from it to the foot of the strip. What blocks the way is exactly what can be seen.</summary>
 static class Parapets
 {
-    const float Flush=.015f,Divider=.42f;
-    const int Side=12,Coping=13,Top=14,Light=15;
+    const float Flush=0,Divider=.42f;
+    const int Side=12,Coping=13,Top=14,Arrow=15;
     sealed class Batch{public readonly List<Vector3> p=new(),n=new();public readonly List<Color> c=new();public readonly List<int> t=new();}
     static readonly Dictionary<Vector2Int,Batch> batches=new();
     static Batch At(float x,float z)
@@ -26,16 +26,14 @@ static class Parapets
         b.t.Add(k);b.t.Add(k+1);b.t.Add(k+2);b.t.Add(k);b.t.Add(k+2);b.t.Add(k+3);
     }
 
-    // Everything lies on a grid of quarter cells.
-    static Vector2Int Q(Vector2 p)=>new(Mathf.RoundToInt(p.x*4),Mathf.RoundToInt(p.y*4));
-    /// <summary>Floor corner filled at 45 degrees where the wall turns round a base.</summary>
-    const float Fillet=.5f;
+    static Vector2Int Q(Vector2 p)=>new(Mathf.RoundToInt(p.x*4),Mathf.RoundToInt(p.y*4)); // ridges lie on a grid of quarter cells
 
     public static void Build(Transform parent)
     {
         batches.Clear();
-        foreach(int level in new[]{128,192})Deck(level);
-        Pylons();
+        foreach(int level in new[]{128,192}){Deck(level);Ridges(level);}
+        Kerbs();
+        Platforms();
         foreach(var pair in batches)
         {
             var b=pair.Value;var mesh=new Mesh{name="~Wall "+pair.Key,indexFormat=b.p.Count>65000?IndexFormat.UInt32:IndexFormat.UInt16};
@@ -46,13 +44,146 @@ static class Parapets
         batches.Clear();
     }
 
+    // How far the rim stands inside the blocked strip, and how far beside a ramp, where it stays close to it. How deep corners are cut that point out and in, and the second, finer cut that rounds them.
+    const float Inset=.5f,Beside=.17f,Outer=.95f,Inner=.8f,Soft=.42f;
+    const int Rows=8;                 // the floor under the rim is laid in rows of an eighth of a cell
+    static readonly Vector2Int[] around={new(1,0),new(0,1),new(-1,0),new(0,-1)};
+
     static void Deck(int level)
     {
-        var area=World.Bounds;float y=((level>>6)-1)*2,top=Flush;
+        var area=World.Bounds;float y=((level>>6)-1)*2;
+        bool In(int x,int z)=>World.Inside(x,z)&&World.Level(x,z)==level&&!World.IsRock(x,z);
+        // Unit edges with the deck on their left. Only the ones where a wall ends at a drop carry a rim.
+        var next=new Dictionary<Vector2Int,List<(Vector2Int to,float rim)>>();
+        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
+        {
+            if(!In(x,z))continue;bool wall=World.IsWall(x,z);
+            for(int j=0;j<4;j++)
+            {
+                var d=around[j];int u=x+d.x,v=z+d.y;if(In(u,v))continue;
+                var a=j switch{0=>new Vector2Int(x+1,z),1=>new(x+1,z+1),2=>new(x,z+1),_=>new(x,z)};
+                bool drop=!World.Inside(u,v)||World.IsRock(u,v)||(World.Slope(u,v)==Vector2Int.zero?World.Level(u,v)<level:World.Height(u+.5f-.49f*d.x,v+.5f-.49f*d.y)<y-.1f);
+                if(!next.TryGetValue(a,out var list))next[a]=list=new();
+                list.Add((a+new Vector2Int(-d.y,d.x),!wall||!drop?0:World.Inside(u,v)&&World.Slope(u,v)!=Vector2Int.zero?Beside:Inset));
+            }
+        }
+        var rows=new Dictionary<int,List<float>>();
+        while(next.Count>0)
+        {
+            Vector2Int start=default;foreach(var k in next.Keys){start=k;break;}
+            var runs=new List<(Vector2Int from,Vector2Int way,float rim)>();var at=start;var way=Vector2Int.zero;
+            do
+            {
+                var list=next[at];int pick=0;
+                // Where two outlines touch in a point, the sharpest left turn keeps each piece whole.
+                if(list.Count>1&&way!=Vector2Int.zero){float best=-9;for(int i=0;i<list.Count;i++){float turn=Vector2.SignedAngle(way,list[i].to-at);if(turn>best){best=turn;pick=i;}}}
+                var (to,rimmed)=list[pick];list.RemoveAt(pick);if(list.Count==0)next.Remove(at);
+                way=to-at;if(runs.Count==0||runs[^1].way!=way||runs[^1].rim!=rimmed)runs.Add((at,way,rimmed));
+                at=to;
+            }while(at!=start&&next.ContainsKey(at));
+            if(runs.Count>1&&runs[0].way==runs[^1].way&&runs[0].rim==runs[^1].rim)runs.RemoveAt(0);
+            Close(runs,y,level,rows);
+        }
+        // The floor runs on under the rim, in the very stone of the deck.
+        foreach(var row in rows.Values)row.Sort();
+        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
+        {
+            if(!World.IsWall(x,z)||World.Level(x,z)!=level)continue;
+            bool edge=false;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++)edge|=!In(x+u,z+v);
+            if(!edge){Flat(x,z,x+1,z+1,y+Flush);continue;}
+            for(int k=0;k<Rows;k++)
+            {
+                if(!rows.TryGetValue(z*Rows+k,out var cross))continue;
+                for(int i=0;i+1<cross.Count;i+=2)
+                {
+                    float a=Mathf.Max(x,cross[i]),b=Mathf.Min(x+1,cross[i+1]);
+                    if(b-a>.001f)Flat(a,z+k/(float)Rows,b,z+(k+1)/(float)Rows,y+Flush);
+                }
+            }
+        }
+    }
+    static void Flat(float x0,float z0,float x1,float z1,float y)
+    {
+        var b=At((x0+x1)*.5f,(z0+z1)*.5f);int k=b.p.Count;
+        b.p.Add(new Vector3(x0,y,z0));b.p.Add(new Vector3(x0,y,z1));b.p.Add(new Vector3(x1,y,z1));b.p.Add(new Vector3(x1,y,z0));
+        for(int i=0;i<4;i++){b.n.Add(Vector3.up);b.c.Add(Paint(Top,1));}
+        b.t.Add(k);b.t.Add(k+1);b.t.Add(k+2);b.t.Add(k);b.t.Add(k+2);b.t.Add(k+3);
+    }
+    /// <summary>One closed outline: pulled in where it carries a rim, rounded, then swept. Fills the crossings of every floor row.</summary>
+    static void Close(List<(Vector2Int from,Vector2Int way,float rim)> runs,float y,int level,Dictionary<int,List<float>> rows)
+    {
+        var line=new List<Vector2>();var lit=new List<bool>();int n=runs.Count; // lit[i]: the piece from point i to the next has a rim
+        static Vector2 Left(Vector2Int d)=>new(-d.y,d.x);
+        for(int i=0;i<n;i++)
+        {
+            var p=runs[(i+n-1)%n];var q=runs[i];Vector2 c=q.from,a=Left(p.way)*p.rim,b=Left(q.way)*q.rim;
+            if(p.way==q.way){line.Add(c+a);lit.Add(true);line.Add(c+b);lit.Add(q.rim>0);}
+            else{line.Add(c+a+b);lit.Add(q.rim>0);}
+        }
+        Tidy(line,lit);
+        Round(line,lit,Outer,Inner,.5f);Tidy(line,lit);
+        Round(line,lit,Soft,Soft,.34f);Tidy(line,lit);
+        n=line.Count;if(n<3)return;
+        Cross(line,rows);
+        var profile=level==192?tall:face;
+        int first=-1;for(int i=0;i<n;i++)if(lit[i]&&!lit[(i+n-1)%n]){first=i;break;}
+        if(first<0){if(lit[0])Sweep(line,true,y,profile);return;}
+        for(int k=0;k<n;)
+        {
+            int s=(first+k)%n;if(!lit[s]){k++;continue;}
+            var part=new List<Vector2>{line[s]};
+            while(k<n&&lit[(first+k)%n]){k++;part.Add(line[(first+k)%n]);}
+            Sweep(part,false,y,profile);
+        }
+    }
+    /// <summary>Notes where an outline crosses each floor row.</summary>
+    static void Cross(List<Vector2> line,Dictionary<int,List<float>> rows)
+    {
+        int n=line.Count;
+        for(int i=0;i<n;i++)
+        {
+            var a=line[i];var b=line[(i+1)%n];if(Mathf.Abs(a.y-b.y)<1e-5f)continue;
+            float lo=Mathf.Min(a.y,b.y),hi=Mathf.Max(a.y,b.y);
+            for(int k=Mathf.CeilToInt(lo*Rows-.5f);(k+.5f)/Rows<hi;k++)
+            {
+                float z=(k+.5f)/Rows;if(z<lo)continue;
+                if(!rows.TryGetValue(k,out var row))rows[k]=row=new();
+                row.Add(a.x+(b.x-a.x)*(z-a.y)/(b.y-a.y));
+            }
+        }
+    }
+    static void Tidy(List<Vector2> line,List<bool> lit)
+    {
+        for(int i=line.Count-1;i>=0&&line.Count>2;i--)
+        {
+            int j=(i+1)%line.Count,h=(i+line.Count-1)%line.Count;
+            if((line[i]-line[j]).sqrMagnitude<1e-6f){line.RemoveAt(i);lit.RemoveAt(i);continue;}
+            Vector2 a=(line[i]-line[h]).normalized,b=(line[j]-line[i]).normalized;
+            if(lit[i]==lit[h]&&Vector2.Dot(a,b)>.99999f){line.RemoveAt(i);lit.RemoveAt(i);}
+        }
+    }
+    static void Round(List<Vector2> line,List<bool> lit,float outward,float inward,float part)
+    {
+        int n=line.Count;var p=new List<Vector2>();var l=new List<bool>();
+        for(int i=0;i<n;i++)
+        {
+            int h=(i+n-1)%n;var q=line[i];
+            if(!lit[h]||!lit[i]){p.Add(q);l.Add(lit[i]);continue;}
+            Vector2 a=q-line[h],b=line[(i+1)%n]-q;float turn=a.x*b.y-a.y*b.x;
+            float t=Mathf.Min(turn>0?outward:inward,part*Mathf.Min(a.magnitude,b.magnitude));
+            p.Add(q-a.normalized*t);l.Add(true);p.Add(q+b.normalized*t);l.Add(true);
+        }
+        line.Clear();line.AddRange(p);lit.Clear();lit.AddRange(l);
+    }
+
+    /// <summary>A wall between two halves on one level has no drop to show it, so it stands up as a low ridge.</summary>
+    static void Ridges(int level)
+    {
+        var area=World.Bounds;float y=((level>>6)-1)*2,top=Divider-.04f;
         bool Wall(int x,int z)=>World.IsWall(x,z)&&World.Level(x,z)==level;
         var edges=new HashSet<(Vector2Int a,Vector2Int b)>();
         // Outline with the wall on its left. Shared edges of neighbouring pieces cancel out.
-        void Piece(List<Vector2> shape,float run=.5f)
+        void Piece(List<Vector2> shape)
         {
             if(shape.Count<3)return;
             float turn=0;for(int i=0;i<shape.Count;i++){var a=shape[i];var b=shape[(i+1)%shape.Count];turn+=a.x*b.y-b.x*a.y;}
@@ -63,70 +194,33 @@ static class Parapets
                 int n=Mathf.Max(Mathf.Abs(b.x-a.x),Mathf.Abs(b.y-a.y));var d=new Vector2Int((b.x-a.x)/n,(b.y-a.y)/n);
                 for(int k=0;k<n;k++){var p=a+d*k;var q=p+d;if(!edges.Remove((q,p)))edges.Add((p,q));}
             }
-            var mid=shape[0];var batch=At(mid.x,mid.y);int first=batch.p.Count;
-            foreach(var p in shape){batch.p.Add(new Vector3(p.x,y+top,p.y));batch.n.Add(Vector3.up);batch.c.Add(Paint(Top,1,run));}
-            for(int i=2;i<shape.Count;i++){batch.t.Add(first);batch.t.Add(first+i);batch.t.Add(first+i-1);}
         }
-        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
-        {
-            if(Wall(x,z))
-            {
-                bool w=Wall(x-1,z),e=Wall(x+1,z),s=Wall(x,z-1),n=Wall(x,z+1);var shape=World.Outline(x,z);
-                // Corners that point into the base are cut like the outer ones, so a step in the wall is one clean slant.
-                if(w!=e&&s!=n&&World.CutFree(x,z))
-                {
-                    int sx=w?1:-1,sz=s?1:-1;bool Open(int a,int b)=>World.Level(a,b)==level&&!World.IsWall(a,b)&&!World.IsRock(a,b);
-                    if(Open(x+sx,z)&&Open(x,z+sz)&&Open(x+sx,z+sz))
-                    {
-                        var c=new Vector2(x+(sx>0?1:0),z+(sz>0?1:0));shape=new List<Vector2>();
-                        foreach(var p in new[]{new Vector2(x,z),new Vector2(x,z+1),new Vector2(x+1,z+1),new Vector2(x+1,z)})
-                        {
-                            if(p!=c){shape.Add(p);continue;}
-                            Vector2 a=c-new Vector2(sx*Fillet,0),b=c-new Vector2(0,sz*Fillet);
-                            if(sx==sz){shape.Add(a);shape.Add(b);}else{shape.Add(b);shape.Add(a);}
-                        }
-                    }
-                }
-                Piece(shape,(w||e)&&!s&&!n?1:(s||n)&&!w&&!e?0:.5f);
-            }
-            // Corner of the floor between two walls.
-            else if(World.Level(x,z)==level&&!World.IsRock(x,z)&&World.CutFree(x,z))
-                for(int sz=-1;sz<2;sz+=2)for(int sx=-1;sx<2;sx+=2)
-                {
-                    if(!Wall(x+sx,z)||!Wall(x,z+sz)||!Wall(x+sx,z+sz))continue;
-                    var c=new Vector2(x+(sx>0?1:0),z+(sz>0?1:0));
-                    Piece(new List<Vector2>{c,c-new Vector2(sx*Fillet,0),c-new Vector2(0,sz*Fillet)});
-                }
-        }
-        // Where a low corner is cut the deck reaches out over it, and its wall with it.
-        foreach(var cut in World.Cuts)
-        {
-            if(cut.isVoid||cut.Outward||cut.other!=y)continue;
-            int walls=0;for(int v=-1;v<1;v++)for(int u=-1;u<1;u++)if(Wall(cut.x+u,cut.z+v))walls++;
-            if(walls>1)
-                Piece(new List<Vector2>{new(cut.x,cut.z),new(cut.x+cut.sx*cut.size,cut.z),new(cut.x,cut.z+cut.sz*cut.size)});
-        }
-        Trace(edges,y,false);
-        // A wall between two halves on one level has no drop to show it, so it stands up as a low ridge from rim to rim.
-        edges.Clear();
         bool Bare(int x,int z){if(!Wall(x,z))return false;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++)if((u!=0||v!=0)&&World.Falls(new Vector2(x+u+.5f,z+v+.5f),y))return false;return Parts(x,z,1,0)||Parts(x,z,0,1);}
         // Floor on both sides, at most three cells of wall between.
         bool Parts(int x,int z,int u,int v){int a=1,b=1;while(a<4&&Wall(x+a*u,z+a*v))a++;while(b<4&&Wall(x-b*u,z-b*v))b++;return a+b<5&&Clear(x+a*u,z+a*v)&&Clear(x-b*u,z-b*v);}
         bool Clear(int x,int z)=>World.Walkable(x,z)&&World.Level(x,z)==level;
-        top=Divider-.04f;
         for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
-            if(Wall(x,z)&&(Bare(x,z)||Bare(x-1,z)||Bare(x+1,z)||Bare(x,z-1)||Bare(x,z+1)))Piece(World.Outline(x,z),Wall(x-1,z)||Wall(x+1,z)?1:0);
-        Trace(edges,y,true);
+            if(Bare(x,z))Piece(World.Outline(x,z));
+        var rows=new Dictionary<int,List<float>>();
+        Trace(edges,y,rows);
+        foreach(var row in rows)
+        {
+            row.Value.Sort();
+            for(int i=0;i+1<row.Value.Count;i+=2)Flat(row.Value[i],row.Key/(float)Rows,row.Value[i+1],(row.Key+1)/(float)Rows,y+top);
+        }
     }
 
     // Offset from the outline, height above the deck, paint and shade.
-    static readonly (float o,float h,int id,float s)[] rim=
-    {
-        (-.05f,-.24f,Coping,.55f),(-.05f,.15f,Coping,.95f),(.01f,.21f,Coping,2.1f),(.25f,.21f,Coping,1),(.31f,.15f,Coping,.8f),(.31f,0,Coping,.45f)
-    },
+    // The face leans out to the foot of the strip in three plates, each set back from the one below.
+    static readonly (float o,float h,int id,float s)[] face=Face(2),tall=Face(4),
     ridge={(.02f,-.02f,Side,.5f),(.02f,Divider-.10f,Side,.9f),(-.02f,Divider-.10f,Coping,.55f),(-.02f,Divider-.03f,Coping,.95f),(.04f,Divider,Coping,2),(.22f,Divider,Coping,1),(.22f,Divider-.05f,Coping,.6f)};
-    /// <summary>Closes the outlines and lays the rim along every stretch that ends at a drop. Towards its own floor there is no edge to see.</summary>
-    static void Trace(HashSet<(Vector2Int a,Vector2Int b)> edges,float y,bool divider)
+    static (float,float,int,float)[] Face(float drop)=>new[]
+    {
+        (-Inset,-drop,Side,.42f),(-Inset,-1.62f,Side,.55f),(-.44f,-1.55f,Side,.85f),(-.38f,-1.55f,Side,.45f),
+        (-.27f,-.86f,Side,.62f),(-.23f,-.81f,Side,.9f),(-.19f,-.81f,Side,.45f),
+        (-.12f,-.22f,Side,.62f),(-.16f,-.22f,Coping,.5f),(-.16f,.11f,Coping,.95f),(-.10f,.17f,Coping,2.1f),(.14f,.17f,Coping,1),(.20f,.11f,Coping,.8f),(.20f,0,Coping,.45f)
+    };
+    static void Trace(HashSet<(Vector2Int a,Vector2Int b)> edges,float y,Dictionary<int,List<float>> rows)
     {
         var next=new Dictionary<Vector2Int,List<Vector2Int>>();
         foreach(var (a,b) in edges){if(!next.TryGetValue(a,out var list))next[a]=list=new();list.Add(b);}
@@ -137,47 +231,70 @@ static class Parapets
             do
             {
                 var list=next[at];int pick=0;
-                // Where two outlines touch in a point, the sharpest left turn keeps each piece whole.
                 if(list.Count>1&&way!=Vector2Int.zero){float best=-9;for(int i=0;i<list.Count;i++){float turn=Vector2.SignedAngle(way,list[i]-at);if(turn>179)turn=-181;if(turn>best){best=turn;pick=i;}}}
                 var to=list[pick];list.RemoveAt(pick);if(list.Count==0)next.Remove(at);
                 loop.Add(at);way=to-at;at=to;
             }while(at!=start&&next.ContainsKey(at));
             int n=loop.Count;if(n<3)continue;
-            if(divider){Sweep(loop,true,y,ridge);continue;}
-            var outer=new bool[n];int first=-1;
-            for(int i=0;i<n;i++)
+            // Straight stretches become one piece.
+            var line=new List<Vector2>();
+            for(int i=0;i<n;i++)if(loop[i]-loop[(i+n-1)%n]!=loop[(i+1)%n]-loop[i])line.Add((Vector2)loop[i]*.25f);
+            // A slanting wall is a flight of steps on the grid. It is drawn as the straight wall that it stands for.
+            line=Straight(line,.62f);if(line.Count<3)continue;
+            var lit=new List<bool>();foreach(var _ in line)lit.Add(true);
+            Round(line,lit,Soft,Soft,.3f);
+            Cross(line,rows);Sweep(line,true,y,ridge);
+        }
+    }
+    /// <summary>A closed outline with every corner left out that lies closer than this to the line without it.</summary>
+    static List<Vector2> Straight(List<Vector2> line,float near)
+    {
+        int n=line.Count,a=0,b=0;
+        for(int i=1;i<n;i++)if((line[i]-line[0]).sqrMagnitude>(line[a]-line[0]).sqrMagnitude)a=i;
+        for(int i=0;i<n;i++)if((line[i]-line[a]).sqrMagnitude>(line[b]-line[a]).sqrMagnitude)b=i;
+        var keep=new bool[n];keep[a]=keep[b]=true;
+        void Split(int from,int to)
+        {
+            int count=(to-from+n)%n,far=-1;float best=near;Vector2 p=line[from],d=(line[to]-p).normalized;
+            for(int k=1;k<count;k++){var q=line[(from+k)%n]-p;float off=Mathf.Abs(q.x*d.y-q.y*d.x);if(off>best){best=off;far=(from+k)%n;}}
+            if(far<0)return;keep[far]=true;Split(from,far);Split(far,to);
+        }
+        Split(a,b);Split(b,a);
+        var left=new List<Vector2>();for(int i=0;i<n;i++)if(keep[i])left.Add(line[i]);return left;
+    }
+
+    // ---- ramps: a slim kerb follows the slope on every open side
+    static readonly (float o,float h,int id,float s)[] kerb={(-.03f,-2.05f,Side,.45f),(-.03f,.04f,Side,.85f),(.02f,.10f,Coping,2),(.20f,.10f,Coping,1),(.24f,.05f,Coping,.8f),(.24f,-.04f,Coping,.45f)};
+    static void Kerbs()
+    {
+        var area=World.Bounds;
+        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
+        {
+            if(!World.Inside(x,z)||World.IsRock(x,z))continue;
+            var slope=World.Slope(x,z);if(slope==Vector2Int.zero)continue;
+            for(int j=0;j<4;j++)
             {
-                Vector2 a=loop[i],b=loop[(i+1)%n],d=(b-a).normalized;outer[i]=World.Falls((a+b)*.125f+new Vector2(d.y,-d.x)*.2f,y);
-            }
-            for(int i=0;i<n;i++)if(outer[i]&&!outer[(i+n-1)%n]){first=i;break;}
-            if(first<0){if(outer[0])Sweep(loop,true,y,rim);else Joint(loop,0,n,y);continue;}
-            for(int k=0;k<n;)
-            {
-                int s=(first+k)%n,m=1;while(k+m<n&&outer[(s+m)%n]==outer[s])m++;
-                if(outer[s]){var part=new List<Vector2Int>();for(int i=0;i<=m;i++)part.Add(loop[(s+i)%n]);Sweep(part,false,y,rim);}
-                else Joint(loop,s,m,y);
-                k+=m;
+                var d=around[j];if(d.x*slope.x+d.y*slope.y!=0)continue; // only the two sides along the slope
+                int u=x+d.x,v=z+d.y;if(World.Inside(u,v)&&World.Slope(u,v)!=Vector2Int.zero)continue;
+                Vector2 mid=new(x+.5f,z+.5f),way=new(-d.y,d.x),a=mid+(Vector2)d*.5f-way*.5f,b=a+way;
+                float low=World.Height(mid.x-way.x*.4f,mid.y-way.y*.4f),high=World.Height(mid.x+way.x*.4f,mid.y+way.y*.4f),step=(high-low)*.125f;
+                float ya=low-step,yb=high+step;
+                if(World.Inside(u,v)&&!World.IsRock(u,v)&&World.Height(u+.5f,v+.5f)>=Mathf.Max(ya,yb)-.05f)continue; // the wall beside it has its own rim
+                Vector3 P(bool end,int k){var g=(end?b:a)-(Vector2)d*kerb[k].o;return new Vector3(g.x,(end?yb:ya)+kerb[k].h,g.y);}
+                var batch=At(mid.x,mid.y);float run=Mathf.Abs(way.x);
+                for(int k=1;k<kerb.Length;k++)Quad(batch,P(false,k-1),P(true,k-1),P(true,k),P(false,k),Paint(kerb[k].id,kerb[k-1].s,run),Paint(kerb[k].id,kerb[k].s,run));
+                for(int e=0;e<2;e++)
+                {
+                    int t=e==0?-1:1,p=x+Mathf.RoundToInt(way.x)*t,q=z+Mathf.RoundToInt(way.y)*t;if(World.Inside(p,q)&&World.Slope(p,q)!=Vector2Int.zero)continue;
+                    int first=batch.p.Count;for(int k=0;k<kerb.Length;k++){batch.p.Add(P(e==1,k));batch.n.Add(new Vector3(way.x*t,0,way.y*t));batch.c.Add(Paint(Coping,.8f));}
+                    for(int k=2;k<kerb.Length;k++){batch.t.Add(first);batch.t.Add(first+(e==0?k-1:k));batch.t.Add(first+(e==0?k:k-1));}
+                }
             }
         }
     }
-    static void Joint(List<Vector2Int> loop,int from,int count,float y)
+    static void Sweep(List<Vector2> line,bool closed,float y,(float o,float h,int id,float s)[] profile)
     {
-        for(int i=0;i<count;i++)
-        {
-            Vector2 a=(Vector2)loop[(from+i)%loop.Count]*.25f,b=(Vector2)loop[(from+i+1)%loop.Count]*.25f;
-            Quad(At(a.x,a.y),new Vector3(a.x,y-.02f,a.y),new Vector3(b.x,y-.02f,b.y),new Vector3(b.x,y+Flush,b.y),new Vector3(a.x,y+Flush,a.y),Paint(Top,1),Paint(Top,1));
-        }
-    }
-    static void Sweep(List<Vector2Int> path,bool closed,float y,(float o,float h,int id,float s)[] profile)
-    {
-        // Straight stretches become one piece.
-        var line=new List<Vector2>();int n=path.Count;
-        for(int i=0;i<n;i++)
-        {
-            bool end=!closed&&(i==0||i==n-1);
-            if(end||path[i]-path[(i+n-1)%n]!=path[(i+1)%n]-path[i])line.Add((Vector2)path[i]*.25f);
-        }
-        n=line.Count;int spans=closed?n:n-1;if(closed?n<3:n<2)return;
+        int n=line.Count;int spans=closed?n:n-1;if(closed?n<3:n<2)return;
         var side=new Vector2[spans];var miter=new Vector2[n];
         for(int i=0;i<spans;i++){var d=(line[(i+1)%n]-line[i]).normalized;side[i]=new Vector2(-d.y,d.x);}
         for(int i=0;i<n;i++)
@@ -204,36 +321,72 @@ static class Parapets
         }
     }
 
-    /// <summary>A slim upright on both sides of every way into a base, with a lit slit: ramps are found at once.</summary>
-    static void Pylons()
+    // ---- speed arrows: low plates that lie on the ground, with raised arrows pointing to the shop
+    const float Plate=.17f;
+    static readonly List<Rect> plates=new();
+    /// <summary>How far a plate lifts whatever stands on it. Looks only.</summary>
+    public static float Lift(Vector2 p)
     {
-        var area=World.Bounds;
-        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
+        for(int i=0;i<plates.Count;i++)
         {
-            if(!World.IsWall(x,z))continue;float y=World.Height(x+.5f,z+.5f);
-            for(int j=0;j<4;j++)
+            var r=plates[i];float e=Mathf.Min(Mathf.Min(p.x-r.xMin,r.xMax-p.x),Mathf.Min(p.y-r.yMin,r.yMax-p.y));
+            if(e>-.25f)return Plate*Mathf.Clamp01((e+.25f)/.4f);
+        }
+        return 0;
+    }
+    static void Platforms()
+    {
+        plates.Clear();int arena=World.Arena-1;if(arena<0||arena>=Duel.centers.Length)return;
+        foreach(var area in Duel.Arrows(arena))
+        {
+            var r=Open(area);if(r.width<3||r.height<3)continue;
+            r=Rect.MinMaxRect(r.xMin+.3f,r.yMin+.3f,r.xMax-.3f,r.yMax-.3f);plates.Add(r);
+            float y=World.Height(r.center.x,r.center.y);const float cut=.8f;
+            var line=new List<Vector2>{new(r.xMin+cut,r.yMin),new(r.xMax-cut,r.yMin),new(r.xMax,r.yMin+cut),new(r.xMax,r.yMax-cut),new(r.xMax-cut,r.yMax),new(r.xMin+cut,r.yMax),new(r.xMin,r.yMax-cut),new(r.xMin,r.yMin+cut)};
+            Sweep(line,true,y,plate);Fill(line,y+Plate-.04f,Side,.62f);
+            // Long plates point along themselves, square ones straight at the shop.
+            Vector2 to=Duel.centers[arena]-r.center;bool alongX=r.width>r.height*1.5f||r.height<=r.width*1.5f&&Mathf.Abs(to.x)>Mathf.Abs(to.y);
+            var way=alongX?new Vector2(to.x<0?-1:1,0):new Vector2(0,to.y<0?-1:1);var side=new Vector2(-way.y,way.x);
+            float length=alongX?r.width:r.height,half=Mathf.Min((alongX?r.height:r.width)*.5f-1,1.9f);const float thick=.62f,gap=1.55f;
+            int n=Mathf.Clamp(Mathf.FloorToInt((length-half-1.6f)/gap)+1,1,12);
+            for(int i=0;i<n;i++)
             {
-                var d=World.Dir(j);int u=x+d.x,v=z+d.y;
-                if(!World.Inside(u,v))continue;var s=World.Slope(u,v);
-                // The upper row of a ramp, seen from the side.
-                if(s==Vector2Int.zero||s==d||s==-d||y-World.Height(u+.5f,v+.5f)>.5f||World.Inside(u+s.x,v+s.y)&&World.Slope(u+s.x,v+s.y)!=Vector2Int.zero)continue;
-                Pylon(new Vector3(x+.5f+d.x*.08f,y,z+.5f+d.y*.08f));break;
+                var tip=r.center+way*((i-(n-1)*.5f)*gap+half*.5f);
+                for(int s=-1;s<2;s+=2)
+                {
+                    var end=tip-way*half+side*(half*s);
+                    var arm=new List<Vector2>{tip,tip-way*thick,end-way*thick,end};if(s>0)arm.Reverse();
+                    Fill(arm,y+Plate+.03f,Arrow,1);
+                    for(int k=0;k<4;k++){var a=arm[k];var b=arm[(k+1)%4];Quad(At(a.x,a.y),new Vector3(a.x,y+Plate-.05f,a.y),new Vector3(b.x,y+Plate-.05f,b.y),new Vector3(b.x,y+Plate+.03f,b.y),new Vector3(a.x,y+Plate+.03f,a.y),Paint(Arrow,.5f),Paint(Arrow,.6f));}
+                }
             }
         }
     }
-    static void Pylon(Vector3 at)
+    static readonly (float o,float h,int id,float s)[] plate={(0,-.05f,Coping,.6f),(0,.08f,Coping,.9f),(.09f,Plate,Coping,2),(.30f,Plate,Coping,1.1f),(.34f,Plate-.04f,Coping,.5f)};
+    /// <summary>A flat convex shape, given counter-clockwise.</summary>
+    static void Fill(List<Vector2> shape,float y,int id,float shade)
     {
-        var b=At(at.x,at.z);
-        // Eight sided shaft: half width, height, paint, shade.
-        (float r,float h,int id,float s)[] rings={(.40f,.3f,Side,.7f),(.40f,.86f,Side,1),(.44f,.86f,Coping,.7f),(.44f,.98f,Coping,1),(.30f,1.10f,Coping,1),(.24f,1.10f,Light,1),(.24f,1.24f,Light,1),(.31f,1.24f,Coping,.8f),(.31f,1.32f,Coping,1),(.20f,1.42f,Coping,1)};
-        Vector3 P(int i,float r,float h){const float cut=.42f;i&=7;int q=i>>1;float a=(i&1)==0?1:cut,c=(i&1)==0?cut:1;var p=new Vector2(a,c);if((q&1)!=0)p=new Vector2(-c,a);if((q&2)!=0)p=-p;return at+new Vector3(p.x*r,h,p.y*r);}
-        for(int k=1;k<rings.Length;k++)
+        float turn=0;for(int i=0;i<shape.Count;i++){var a=shape[i];var c=shape[(i+1)%shape.Count];turn+=a.x*c.y-c.x*a.y;}
+        var b=At(shape[0].x,shape[0].y);int k=b.p.Count;
+        foreach(var p in shape){b.p.Add(new Vector3(p.x,y,p.y));b.n.Add(Vector3.up);b.c.Add(Paint(id,shade));}
+        for(int i=2;i<shape.Count;i++){b.t.Add(k);b.t.Add(k+(turn>0?i:i-1));b.t.Add(k+(turn>0?i-1:i));}
+    }
+    /// <summary>The largest open and level part of a region.</summary>
+    static Rect Open(Rect area)
+    {
+        int x0=Mathf.RoundToInt(area.xMin),x1=Mathf.RoundToInt(area.xMax),z0=Mathf.RoundToInt(area.yMin),z1=Mathf.RoundToInt(area.yMax);
+        int level=World.Level(Mathf.FloorToInt(area.center.x),Mathf.FloorToInt(area.center.y)),best=0;var found=new Rect();
+        var high=new int[x1-x0];
+        for(int z=z0;z<z1;z++)
         {
-            var a=rings[k-1];var c=rings[k];
-            for(int i=0;i<8;i++)Quad(b,P(i,a.r,a.h),P(i+1,a.r,a.h),P(i+1,c.r,c.h),P(i,c.r,c.h),Paint(c.id,a.id==c.id?a.s:c.s),Paint(c.id,c.s));
+            for(int x=x0;x<x1;x++)high[x-x0]=World.Walkable(x,z)&&World.Level(x,z)==level?high[x-x0]+1:0;
+            for(int a=0;a<high.Length;a++)
+            {
+                int low=999;
+                for(int b=a;b<high.Length&&(low=Mathf.Min(low,high[b]))>0;b++)
+                    if(low*(b-a+1)>best){best=low*(b-a+1);found=new Rect(x0+a,z+1-low,b-a+1,low);}
+            }
         }
-        var last=rings[rings.Length-1];int first=b.p.Count;
-        for(int i=0;i<8;i++){b.p.Add(P(i,last.r,last.h));b.n.Add(Vector3.up);b.c.Add(Paint(Light,1));}
-        for(int i=2;i<8;i++){b.t.Add(first);b.t.Add(first+i);b.t.Add(first+i-1);}
+        return found;
     }
 }

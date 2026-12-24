@@ -293,8 +293,10 @@ public partial class Hunt {
             shieldBar.Show(shieldMax>0);
             if(shieldMax>0)shieldBar.Set(u.shield/shieldMax);
             float left=u.build>0?u.build:u.upgrade>0?u.upgrade:0,total=u.build>0?u.buildTime:u.upgradeTime;
-            workBar.Show(left>0);workBar.style.top=shieldMax>0?90:73;
+            Timers(u);bool timed=left<=0&&running.Count>0;
+            workBar.Show(left>0||timed);workBar.style.top=shieldMax>0?90:73;
             if(left>0)workBar.Set(total>0?1-left/total:0,amber);
+            else if(timed){workBar.Set(running[0].part,new Color(.58f,.61f,.64f));workBar.text.Set(running[0].name+"  "+Mathf.CeilToInt(running[0].left)+"s");}
             if(u==d.runner)for(int i=0;i<2;i++)TickPower(i,powerTiles[i],powerNames[i]);
             if(u.queue.Count>0)queueBar.Set(u.trainTime>0?1-u.train/u.trainTime:0);
         }
@@ -332,9 +334,10 @@ public partial class Hunt {
         bool cargo=u.kind==Duel.Transport&&Own(u);
         if(u.build>0)workBar.text.Set("Assembling  "+u.build.ToString("0.0")+"s");
         else if(u.upgrade>0)workBar.text.Set("Upgrading to tier "+(u.level+1)+"  "+u.upgrade.ToString("0.0")+"s");
-        string state=!Own(u)?"Enemy":u==d.runner?d.channel>0?"Teleporting  "+d.channel.ToString("0.0")+"s":d.cloak>0?"Cloaked  "+Mathf.CeilToInt(d.cloak)+"s":d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):!d.active?"Start boost  "+Mathf.CeilToInt(Rules.HeadStart-d.time)+"s":d.primary<0||d.secondary<0?"Q W  Choose your powers":"":
-            u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.stealth>0?(d.steady?"Shadow Strikes  ":"Cloaked  ")+Mathf.CeilToInt(d.stealth)+"s":d.Sheltered?"The shop heals and shields you":d.dash>0?"Speed pad":d.AtShop?"B  Shop":"":
-            u.boost>0?"Chrono Boost  "+Mathf.CeilToInt(u.boost)+"s":d.Warded(u)?"Psi Shield  "+Mathf.CeilToInt(d.ward)+"s":d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
+        string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):d.primary<0||d.secondary<0?"Q W  Choose your powers":"":
+            u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.Sheltered?"The shop heals and shields you":d.AtShop?"B  Shop":"":
+            d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
+        Timers(u);if(running.Count>1)state=running[1].name+"  "+Mathf.CeilToInt(running[1].left)+"s";
         stateText.Set(state,Own(u)?amber:fire);
         stateText.style.top=(shieldBar.Shown()?20:0)+(workBar.Shown()?19:0)+74;
         stateText.Show(!cargo);

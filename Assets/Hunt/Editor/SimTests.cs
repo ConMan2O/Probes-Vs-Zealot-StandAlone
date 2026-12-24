@@ -25,7 +25,7 @@ public static partial class SimTests
         passed = failed = 0;
         World.SetArena(1);          // the bounds that go with Duel(0)
         var tests = new Action[] { Tables, Travel, Lanes, Blueprints, Choke, Construct, Requirements, Income, Armour, Victory, Salvage, Pallets, Milestones, Trading, Crew,
-            Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes,Walls, DropRally, CutCorners, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches, Levels, Ranks, Careers, CareerFile, Cards };
+            Scans, Arrows, Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes,Walls, DropRally, CutCorners, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches, Levels, Ranks, Careers, CareerFile, Cards };
         foreach (var test in tests)
         {
             try { test(); }
@@ -974,6 +974,52 @@ public static partial class SimTests
         int away = Route.Cell(d.runner.p); d.Order(false,1,away); Wait(d,2); d.HurtField(wall,15); Wait(d,8); Same("autocast repairs after a move",25,wall.hp);
     }
 
+    // A scan reaches every spot of the arena, also walls, rock and cliffs. Outside the arena there is nothing to see.
+    static void Scans()
+    {
+        var d = Fresh();Wait(d,Rules.HeadStart+1);
+        Check("Zealot is out",d.active);
+        int wall = -1, rock = -1, outside = -1;
+        for (int z=1; z<255; z++) for (int x=1; x<255; x++)
+        {
+            int c = x+256*z;
+            if (!World.Inside(x,z)) outside = c;
+            else if (World.IsRock(x,z)) rock = c;
+            else if (World.IsWall(x,z)) wall = c;
+        }
+        foreach (var (name,cell,good) in new[]{("wall",wall,true),("rock",rock,true),("outside",outside,false)})
+        {
+            if (cell < 0) { Check("scan target found: "+name,name == "rock"); continue; }
+            d.scanCD = 0;d.scanTime = 0;d.Order(true,70,cell);d.Step();
+            Check("scan on "+name,d.scanTime > 0 == good,d.scanTime);
+            if (good) Check("scan on "+name+" shows the place",d.Seen(Route.At(cell),true));
+        }
+    }
+    // The speed arrows: one more speed for five seconds, given again only after stepping off.
+    static void Arrows()
+    {
+        foreach (int arena in new[]{3,5})
+        {
+            World.SetArena(arena+1);
+            var d = new Duel(arena);Wait(d,Rules.HeadStart+1);
+            int plates = 0;
+            foreach (var area in Duel.Arrows(arena))
+            {
+                plates++;
+                Vector2 on = default;for (float r=0; r<4 && on == default; r+=.5f) for (int a=0; a<8; a++) { var p = area.center+r*new Vector2(Mathf.Cos(a*.785f),Mathf.Sin(a*.785f)); if (World.Walkable((int)p.x,(int)p.y) && area.Contains(p)) { on = p; break; } }
+                Check("arena "+(arena+1)+" arrow "+plates+" can be walked on",on != default,area);
+                if (on == default) continue;
+                d.dash = 0;d.hunter.path.Clear();d.hunter.p = d.home+new Vector2(0,4);d.Step();
+                float slow = d.HuntSpeed;
+                d.hunter.p = on;d.Step();
+                Same("arrow speed",slow+1,d.HuntSpeed);Same("arrow time",Duel.DashTime,d.dash);
+                d.hunter.path.Clear();d.hunter.p = d.home+new Vector2(0,4);Wait(d,Duel.DashTime+.2f);
+                Same("arrow runs out",slow,d.HuntSpeed);
+            }
+            Check("arena "+(arena+1)+" has arrows",plates == (arena == 5 ? 4 : 9),plates);
+        }
+        World.SetArena(1);
+    }
     static void Cloak()
     {
         var d = Fresh(1000);

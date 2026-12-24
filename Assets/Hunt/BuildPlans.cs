@@ -46,7 +46,7 @@ public partial class Hunt {
             if(Builds(u))Show(Duel.PlanOf(u.action),u.goal);
             foreach(var next in u.pending)if(Duel.Construction(next.op))Show(Duel.PlanOf(next.op),next.cell);
             // Shift shows the route even while something else is selected.
-            if(!selection.Contains(u))DrawRoute(u);
+            if(Shift&&!selection.Contains(u))DrawRoute(u);
         }
     }
     void Show(int id,int cell){
@@ -88,24 +88,47 @@ public partial class Hunt {
         Ring(end,.62f+.05f*Mathf.Sin(Time.time*4),tone,.09f);
         Ring(end,.16f,tone,.1f);
     }
-    /// <summary>The way and every queued stop, only while Shift is held. A plain order just marks the click.</summary>
+    // Units on a queue given with Shift, and the stop that comes next. Their line stays until the queue is done.
+    readonly Dictionary<Duel.Unit,int> chained=new();
+    bool Chained(Duel.Unit u){
+        if(u.pending.TryPeek(out var next)){chained[u]=next.cell;return true;}
+        if(!chained.TryGetValue(u,out int last))return false;
+        if(u.path.Count>0&&u.goal==last)return true;    // the last leg of the queue
+        chained.Remove(u);return false;
+    }
+    readonly Dictionary<(int from,int to,bool wide),Vector2[]> legs=new();
+    int legsFor=-1;
+    /// <summary>The way a waiting order will take, round every wall.</summary>
+    Vector2[] Leg(Vector2 from,Vector2 to,bool wide){
+        if(legsFor!=d.structureVersion||legs.Count>200){legs.Clear();legsFor=d.structureVersion;}
+        var key=(Route.Cell(from),Route.Cell(to),wide);
+        if(legs.TryGetValue(key,out var line))return line;
+        var points=new List<Vector2>();
+        foreach(int cell in d.Way(from,key.Item2,wide))points.Add(Route.Point(cell,wide));
+        if(points.Count==0)points.Add(to);
+        return legs[key]=points.ToArray();
+    }
+    /// <summary>The way and every queued stop: while Shift is held, and as long as a queue given with Shift lasts. A plain order just marks the click.</summary>
     void DrawRoute(Duel.Unit u){
-        if(!Shift)return;
+        bool queue=Chained(u);
+        if(!Shift&&!queue)return;
         if(u.path.Count==0&&u.pending.Count==0)return;
-        var trail=new Color(.13f,.92f,.49f,.38f);
+        var trail=new Color(.13f,.92f,.49f,.5f);
         Vector2 end=RenderPoint(u),bend=end;Vector2 along=default;
-        foreach(var cell in u.path){
+        void Go(Vector2 next){
             // Straight stretches become one segment.
-            var next=d.Waypoint(u,cell);var way=(next-end).normalized;
+            var way=(next-end).normalized;
             if(along!=default&&Vector2.Dot(way,along)<.999f){Trail(bend,end,trail);bend=end;}
             along=way;end=next;
         }
-        Trail(bend,end,trail);
-        if(!Builds(u)&&u.path.Count>0)Ring(end,.35f+.08f*Mathf.Sin(Time.time*10),Color.green);
+        void Finish(){Trail(bend,end,trail);bend=end;along=default;}
+        foreach(var cell in u.path)Go(d.Waypoint(u,cell));
+        Finish();
+        if(!Builds(u)&&u.path.Count>0)Ring(end,.3f,Color.green);
         foreach(var next in u.pending){
-            var stop=Stop(next);
-            Trail(end,stop,new Color(.2f,.8f,1,.5f));end=stop;
-            if(!Duel.Construction(next.op))Ring(end,.28f,Color.cyan);
+            foreach(var point in Leg(end,Stop(next),Duel.Wide(u)))Go(point);
+            Finish();
+            if(!Duel.Construction(next.op))Ring(end,.3f,Color.green);
         }
     }
 }

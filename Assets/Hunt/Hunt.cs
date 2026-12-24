@@ -12,7 +12,7 @@ public partial class Hunt:MonoBehaviour {
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(11<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(12<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
     int arena,mode,hover;
     string ip="127.0.0.1",notice="";
@@ -21,7 +21,7 @@ public partial class Hunt:MonoBehaviour {
     const float FarView=22;
     Vector2 focus;
     Duel.Unit me=>red?d.hunter:d.runner;
-    static Vector3 Pos(Vector2 p)=>new(p.x,Duel.H(p),p.y);
+    static Vector3 Pos(Vector2 p)=>new(p.x,Duel.H(p)+Parapets.Lift(p),p.y);
     void Start(){
         // Synchronize presentation with the display in the desktop player.
         QualitySettings.vSyncCount=1;

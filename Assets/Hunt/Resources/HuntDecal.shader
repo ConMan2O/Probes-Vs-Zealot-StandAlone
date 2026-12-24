@@ -70,10 +70,12 @@ Shader "Hunt/Decal"
                 }
                 else if(k==5)
                 {
-                    // Scan: a thin rim on the exact radius, a tint that fades inwards and one soft pulse running out. Nothing turns.
-                    float in1=saturate((R-d)/px+.5),run=frac(t*.28),wave=(d-R*run)/(R*.16);
-                    a=LINE(d-R,L*.5);
-                    glow=exp(-abs(d-R)*5)*.13+in1*(.012+.06*pow(saturate(d/R),7)+.05*exp(-wave*wave)*(1-run)*step(d,R*run+.4));
+                    // Scan: a thin rim on the exact radius and a tint that fades inwards. With T a beam sweeps round like a radar,
+                    // trailing a soft wake, and everything breathes so faintly that it is felt more than seen.
+                    float in1=saturate((R-d)/px+.5),turn=frac(ang/6.2832+t*.16),breath=1+.10*T*sin(t*2.4);
+                    float wake=pow(turn,5),beam=exp(-(1-turn)*6.2832*d*3.2)*saturate(d/2);
+                    a=LINE(d-R,L*.5)*lerp(1,.72+.5*wake,T);
+                    glow=(exp(-abs(d-R)*5)*.13+in1*(.014+.06*pow(saturate(d/R),7)+T*(.075*wake*(.35+.65*saturate(d/R))+.10*beam)))*breath;
                 }
                 else if(k==6)
                 {

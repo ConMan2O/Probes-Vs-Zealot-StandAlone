@@ -118,7 +118,7 @@ public partial class Hunt {
     static readonly Color32 heart=new(96,255,168,255),wallTone=new(150,176,186,255),gunTone=new(255,186,70,255),workTone=new(94,190,232,255),mineTone=new(56,150,120,255),hurtTone=new(255,60,36,255);
     /// <summary>Drawing order: mines, walls, other buildings, guns, then the Generator on top.</summary>
     static int Layer(int kind)=>kind switch{9=>0,1=>1,2=>3,0=>4,_=>2};
-    void Plot(Duel.Unit u,Vector2 p,float cell){
+    void Plot(Duel.Unit u,Vector2 p,float cell,bool old=false){
         var c=radarMarks;float r=Duel.Width(u.plan)*cell*.5f,dot=1/scale;
         float Snap(float v)=>Mathf.Round(v*scale)/scale;
         // Snapped to pixels: neighbours touch without gaps and edges stay sharp.
@@ -126,6 +126,7 @@ public partial class Hunt {
         var tone=red?u.kind switch{0=>new Color32(255,140,70,255),1=>new Color32(168,64,48,255),9=>new Color32(150,60,44,255),_=>new Color32(255,84,52,255)}:
             u.kind switch{0=>heart,1=>wallTone,2=>gunTone,9=>mineTone,_=>workTone};
         if(!red&&d.time-u.lastHurt<4)tone=hurtTone;
+        if(old)tone=Color32.Lerp(tone,new Color32(70,66,66,255),.6f); // only remembered
         if(u.build>0)tone.a=130;
         if(u.kind is 1 or 9){c.Box(x,y,w,w,tone);return;}
         c.Box(x-dot,y-dot,w+2*dot,w+2*dot,dark);
@@ -141,6 +142,7 @@ public partial class Hunt {
         Color32 own=new(80,255,150,255),foe=new(255,62,36,255);
         // The shop is public knowledge.
         var home=ChartPoint(d.home);Diamond(home,6,dark);Diamond(home,4.5f,new Color32(200,150,255,255));
+        foreach(var g in ghosts.Values)Plot(g.unit,ChartPoint(g.unit.p),cell,true);
         for(int layer=0;layer<5;layer++)foreach(var v in views.Values){
             if(!v.visible||v.unit.hp<=0||v.unit.kind<0||Layer(v.unit.kind)!=layer)continue;
             Plot(v.unit,ChartPoint(v.unit.p),cell);

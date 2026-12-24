@@ -52,7 +52,7 @@ Shader "Hunt/Deck"
                 for(int v=-2;v<=2;v++)for(int u=-2;u<=2;u++){float2 g=nearest+float2(u,v),r=g+cellAt(n+g)-f,k=r-to;if(dot(k,k)>1e-5)best=min(best,dot(.5*(to+r),normalize(k)));}
                 return best;
             }
-            float4 _HuntShop,_HuntSigns[4];
+            float4 _HuntShop;
             float Lum(float3 c){return dot(c,float3(.3,.59,.11));}
             half4 frag(Varyings v):SV_Target
             {
@@ -87,14 +87,6 @@ Shader "Hunt/Deck"
                         float worn=saturate(1.15-out1)*.75;
                         c=lerp(c,HuntGround(5,zone)*lerp(1,clamp(Lum(E.c)/em,.4,1.7),.6)*.8,worn);
                         c=lerp(c,stone,slab*.92);
-                    }
-                    for(int s=0;s<4;s++)
-                    {
-                        float2 r=(p-_HuntSigns[s].xy)*float2(_HuntSigns[s].z,1);
-                        if(_HuntSigns[s].z==0||abs(r.x)>3||abs(r.y)>1.35)continue;
-                        float t=(r.x+abs(r.y)*.75+1.6)/1.15,k=floor(t);
-                        float mark=k>=0&&k<3?band(frac(t)-.5,.21,px*.6+.02)*smoothstep(1.3,1.3-px-.03,abs(r.y)):0;
-                        c=lerp(c,HuntGround(3,zone)*1.25,mark*(.40+.12*k)*smoothstep(.30,.52,mid.g+.25*(grain-.6)));
                     }
                 }
                 else

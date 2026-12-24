@@ -176,9 +176,10 @@ public partial class Duel
     public const int ItemOp = 384, SellSlot = 192, SellAll = 200, BuyGas = 201, BuyGas10 = 202, Shadow = 203, BootScan = 204;
     public const float ShopRange = 7, ShelterRange = 5.9f;
 
+    public const float DashTime = 5;
     public float immune, dash;
     public float HuntSpeed => (rules.Speed + (dash > 0 ? 1 : 0)) * (stealth > 0 && !steady ? 1.5f : 1);
-    /// <summary>Speed pads (Triplefield). pads holds the centres of padAreas.</summary>
+    /// <summary>Speed arrows: walking onto one gives +1 speed for DashTime. pads holds the centres of padAreas.</summary>
     public readonly List<Vector2> pads = new();
     public readonly List<Rect> padAreas = new();
     int onPad = -1;
@@ -199,20 +200,24 @@ public partial class Duel
             rules.baseSight = 13;
             rules.scanBase = 17;
             rules.bag[0] = Arsenal.Get(Arsenal.Kind.Boots,1).id;
-            // Speed regions 5-13 of the source map: x, y, right, top.
-            float[] r = {
-                56.2f,109.8f,61.4f,116.7f, 56.7f,75.6f,78.3f,82.8f, 57.9f,30.8f,64.1f,47.9f,
-                158f,39.6f,164.4f,47.2f, 164.5f,53.9f,186.8f,58.4f, 185.2f,88.2f,206.5f,96f,
-                163f,115.8f,180.1f,124.2f, 117.8f,36.6f,122.7f,47.6f, 86.8f,53.9f,109.1f,58.4f };
-            for (int i=0; i<r.Length; i+=4)
-            {
-                var area = Rect.MinMaxRect(r[i],r[i+1],r[i+2],r[i+3]);
-                padAreas.Add(area);
-                pads.Add(area.center);
-            }
         }
+        foreach (var area in Arrows(Array.IndexOf(centers,home))) { padAreas.Add(area); pads.Add(area.center); }
         rules.Refresh();
         hunter.hp = rules.MaxHP;
+    }
+
+    // Speed regions of the source map as x, y, right, top: 1-4 on the outer lanes of the joined arena, 5-13 on the Triplefield.
+    static readonly float[] laneArrows = {
+        79.6f,193.5f,88.2f,202.9f, 80.2f,216.8f,88.8f,226.2f, 160.3f,214.3f,168.8f,223.8f, 160.1f,184.7f,168.7f,194.2f },
+        fieldArrows = {
+        56.2f,109.8f,61.4f,116.7f, 56.7f,75.6f,78.3f,82.8f, 57.9f,30.8f,64.1f,47.9f,
+        158f,39.6f,164.4f,47.2f, 164.5f,53.9f,186.8f,58.4f, 185.2f,88.2f,206.5f,96f,
+        163f,115.8f,180.1f,124.2f, 117.8f,36.6f,122.7f,47.6f, 86.8f,53.9f,109.1f,58.4f };
+    /// <summary>Where the speed arrows of an arena lie. World builds a platform on each.</summary>
+    public static IEnumerable<Rect> Arrows(int arena)
+    {
+        var r = arena == 5 ? laneArrows : arena == 3 ? fieldArrows : Array.Empty<float>();
+        for (int i=0; i<r.Length; i+=4) yield return Rect.MinMaxRect(r[i],r[i+1],r[i+2],r[i+3]);
     }
 
     // Changing gear keeps the life percentage, as the source's life items do.
@@ -322,8 +327,8 @@ public partial class Duel
         for (int i=0; i<padAreas.Count; i++) if (padAreas[i].Contains(hunter.p)) { here = i; break; }
         if (here >= 0 && here != onPad)
         {
-            dash = 5;
-            Raise(Fx.Ability,hunter.p,hunter,5,0,true);
+            dash = DashTime;
+            Raise(Fx.Ability,hunter.p,hunter,DashTime,0,true);
         }
         onPad = here;
         for (int blows=0; hunter.reload <= 0 && blows < 2 && winner == 0; blows++) if (!Strike()) break;

@@ -261,7 +261,8 @@ public static partial class World
             var data=new Vector4(slopes[i].x,slopes[i].y,edges,occlusion+((Stage.Calm?Barred(x,z):Solid(x,z))?16:0));
             var family=new Vector4(kind,Stage.Seed(x,z),seams,0);
             if(kind==7)Span(x,z,out family.y,out family.w);
-            var trimmed=CutsOf(x,z);
+            if(Stage.Calm&&IsWall(x,z)){Foot(x,z);continue;} // Parapets lays the floor up to the rim
+            var trimmed=CutsOf(x,z);if(Stage.Calm&&trimmed!=null&&trimmed.Exists(c=>DeckDetails.Walled(c.x,c.z)))trimmed=null;
             if(trimmed!=null)
             {
                 Trim(x,z,trimmed,Sample(i,.5f,.5f),data,family);continue;
@@ -271,6 +272,19 @@ public static partial class World
             uv.Add(Vector2.zero);uv.Add(Vector2.up);uv.Add(Vector2.one);uv.Add(Vector2.right);
             for(int t=0;t<4;t++){detail.Add(data);kinds.Add(family);}
             triangles.Add(k);triangles.Add(k+1);triangles.Add(k+2);triangles.Add(k);triangles.Add(k+2);triangles.Add(k+3);
+        }
+        // Under the leaning face of a wall lies the ground at its foot.
+        void Foot(int x,int z)
+        {
+            int here=grid[x+256*z],best=0,bx=x,bz=z;bool drop=false;
+            for(int v=-1;v<2;v++)for(int u=-1;u<2;u++)
+            {
+                int a=x+u,b=z+v;if(!Inside(a,b)||IsRock(a,b)){drop=true;continue;}
+                int level=grid[a+256*b];if((level&63)!=0){drop=true;continue;}
+                if(level<here&&level>0&&(best==0||level<best)){best=level;bx=a;bz=b;}
+            }
+            if(best==0){if(!drop)return;best=Mathf.Max(64,here-64);}
+            Fan(new List<Vector2>{new(x,z),new(x,z+1),new(x+1,z+1),new(x+1,z)},x,z,((best>>6)-1)*2,Vector4.zero,new Vector4(bx==x&&bz==z?4:Stage.Kind(bx,bz),Stage.Seed(bx,bz),0,0));
         }
         // A cell with cut corners: what is left of its own floor, then the neighbour's floor in each cut.
         void Trim(int x,int z,List<Cut> list,float floor,Vector4 data,Vector4 family)

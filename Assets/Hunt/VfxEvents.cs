@@ -570,7 +570,7 @@ public partial class Hunt {
     static readonly Color scanGold=new(1.9f,1.25f,.48f,1);
     void Sweep(Vector2 at,float radius,float left,float dt){
         var p=Pos(at);float k=Mathf.Clamp01(left);
-        fx.Draw(Mark.Scan,p,Fade(scanGold,.7f*k),radius,.075f,0,0,null,5);
+        fx.Draw(Mark.Scan,p,Fade(scanGold,.8f*k),radius,.075f,1,0,null,5);
         if(fx.R()<dt*4){float a=fx.R()*6.28f,r=radius*Mathf.Sqrt(fx.R());fx.Mote(High(at+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*r,.2f),Vector3.up*.8f,Dim(scanGold,.8f),.08f,1);}
     }
     void Field(float dt){
@@ -580,11 +580,6 @@ public partial class Hunt {
             fx.Beam(p+Vector3.up*3.6f,p,Fade(amberHot,.32f*k),.26f);fx.Glowing(Vfx.Glow,p+Vector3.up*.5f,Fade(Dim(amberHot,.3f),k),1.9f);
             fx.Draw(Mark.Disc,p,Fade(Dim(amberHot,.3f),k),1.4f);
             if(!calm&&fx.R()<dt*5)Rise(p,.5f,1,amberHot,1.6f);
-        }
-        for(int i=0;i<d.padAreas.Count;i++){
-            var a=d.padAreas[i];if((a.center-cameraCenter).sqrMagnitude>1600||!d.Seen(a.center,red))continue;
-            bool wide=a.width>=a.height;
-            fx.Draw(Mark.Pad,Pos(a.center),new Color(2.2f,1.25f,.35f,.55f),wide?a.width*.5f:a.height*.5f,.05f,0,wide?a.height*.5f:a.width*.5f,wide?Vector2.right:Vector2.up,.6f);
         }
         if(arena!=3)return;
         bool shut=d.time<Duel.GoldOpens;

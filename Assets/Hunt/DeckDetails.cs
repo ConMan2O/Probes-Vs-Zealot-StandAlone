@@ -12,11 +12,9 @@ sealed class DeckDetails
     readonly Dictionary<Vector2Int,List<CombineInstance>> chunks=new();
     readonly HashSet<Vector3Int> posts=new();
     public static readonly List<Vector3> Gates=new();
-    /// <summary>Places for lamps on the walls that face the camera.</summary>
-    public static readonly List<(Vector3 at,Quaternion turn)> Lamps=new();
     static Material material;
 
-    public DeckDetails(Transform parent){this.parent=parent;Gates.Clear();Lamps.Clear();}
+    public DeckDetails(Transform parent){this.parent=parent;Gates.Clear();}
 
     public static Material Material
     {
@@ -79,7 +77,7 @@ sealed class DeckDetails
     static Edge Look(int x,int z,int j)
     {
         var e=new Edge();
-        if(!World.Inside(x,z)||World.IsRock(x,z))return e;
+        if(!World.Inside(x,z)||World.IsRock(x,z)||Stage.Calm&&World.IsWall(x,z))return e; // Parapets builds the walls
         var d=World.Dir(j);int dx=d.x,dz=d.y;
         // a is the left lip corner and b the right one when looking outwards from the deck.
         int u=(1+dx+dz)/2,v=(1+dz-dx)/2;
@@ -124,6 +122,7 @@ sealed class DeckDetails
         // Walls across the cut corners.
         foreach(var cut in World.Cuts)
         {
+            if(Stage.Calm&&Walled(cut.x,cut.z))continue;
             Vector2 p=new(cut.x+cut.sx*cut.size,cut.z),q=new(cut.x,cut.z+cut.sz*cut.size);
             var outward=new Vector3(cut.sx,0,cut.sz)*(cut.Outward?-.70710678f:.70710678f);
             var along=new Vector3(outward.z,0,-outward.x);
@@ -146,6 +145,7 @@ sealed class DeckDetails
     {
         if(!e.flat)
         {
+            if(Stage.Calm)return; // Parapets gives the ramps their kerbs
             // Ramp flank: shear the cap and a panel to follow the slope. The ground hides their lower part.
             var shear=Matrix4x4.identity;shear.m10=e.end-e.top;
             var m=Matrix4x4.TRS(start+Vector3.up*e.top,turn,Vector3.one)*shear;
@@ -162,9 +162,6 @@ sealed class DeckDetails
             if(World.CutAt(Mathf.RoundToInt(end.x),Mathf.RoundToInt(end.z),out var b)){right=b.size;bendRight=b.Outward?Bend:-Bend;}
             else Post(end,e.top,bottom);
             Strip(start+along*left,along,turn,n-left-right,e.top,bottom,e.bare,bendLeft,bendRight);
-            // One lamp every nine cells or so, never close to a corner.
-            var outward=turn*Vector3.forward;int count=n<5?0:Mathf.Max(1,Mathf.RoundToInt(n/9f));
-            if(!e.isVoid&&outward.z<.5f&&e.top-bottom>1.5f)for(int i=0;i<count;i++)Lamps.Add((start+along*Mathf.Round((i+.5f)*n/count)+outward*.10f+Vector3.up*(e.top-1.0f),turn));
             return;
         }
         for(int i=0;i<n;)
@@ -209,7 +206,7 @@ sealed class DeckDetails
         mesh.vertices=points;mesh.RecalculateBounds();
         return mitred[key]=mesh;
     }
-    static bool Walled(int x,int z)=>World.IsWall(x,z)||World.IsWall(x-1,z)||World.IsWall(x,z-1)||World.IsWall(x-1,z-1);
+    internal static bool Walled(int x,int z)=>World.IsWall(x,z)||World.IsWall(x-1,z)||World.IsWall(x,z-1)||World.IsWall(x-1,z-1);
     /// <summary>One straight cliff of any length: a panel per storey, and a low kerb where no wall stands on it.</summary>
     void Strip(Vector3 start,Vector3 along,Quaternion turn,float length,float top,float bottom,bool kerb,float left,float right)
     {

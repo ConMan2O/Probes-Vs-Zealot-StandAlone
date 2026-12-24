@@ -162,14 +162,6 @@ public static class Flora
                 else if(Free(p,3)){trees.Add(p);Bush(new(p.x,y-.04f,p.y),1.3f+.6f*R(),wood,false);}
             }
         }
-        // Blue lamps along the walls that face the camera.
-        int lamps=0;var lit=new List<Vector2>();
-        foreach(var (at,turn) in DeckDetails.Lamps)
-        {
-            var here=new Vector2(at.x,at.z);if(lit.Exists(l=>(l-here).sqrMagnitude<11*11))continue;lit.Add(here);
-            var wood=At(at.x);Put("WallLight",at,turn,1,wood,false,false);
-            if(lamps++<90)Lamp(root,at+turn*Vector3.forward*.75f-Vector3.up*.35f,wood.glow,3.7f,4.4f);
-        }
         if(!material){material=new Material(Resources.Load<Shader>("HuntFlora")){name="Flora"};}
         Stage.Bind(material);
         foreach(var pair in patches)

@@ -14,7 +14,7 @@ public partial class Hunt {
     bool pickHunter;int level=1,speed;
     static readonly string[] levels={"Easy","Normal","Hard"},speeds={"x1","x1.5","x2"},speedNotes={"Original pace.","Faster. The hunter hits 25% harder.","Fastest. The hunter hits 50% harder."};
     static readonly string[] levelNotes={"Slow to react. Counts up to rank C+.","Plays a sound plan. Counts up to rank A+.","Quick and efficient. Counts for every rank."};
-    static readonly string[] arenaNotes={"Compact, three levels","Ruins with long sight lines","Tight corridors","Largest arena. Gold fields and speed pads","Mirrored station around a lake","Camping Trip, Temple Ruins and Close Quarters in one"};
+    static readonly string[] arenaNotes={"Compact, three levels","Ruins with long sight lines","Tight corridors","Largest arena. Gold fields and speed arrows","Mirrored station around a lake","Camping Trip, Temple Ruins and Close Quarters in one, with speed arrows"};
     static string ArenaNote(int i)=>i<arenaNotes.Length?arenaNotes[i]:"";
     /// <summary>The opening waits for a key once per start of the game.</summary>
     static bool opened;

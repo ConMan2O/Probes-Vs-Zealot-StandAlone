@@ -114,7 +114,6 @@ public static class Stage
     /// <summary>Walls, for the shade they throw on the floor beside them.</summary>
     static bool Wall(int x,int z)=>World.IsWall(x,z)||World.IsRock(x,z);
     // Centre and pointing direction along x.
-    static readonly Vector4[] joinedSigns={new(84.6f,221.6f,1,0),new(84.4f,198,1,0),new(164.8f,219.1f,-1,0),new(164.2f,189.1f,-1,0)},signs=new Vector4[4];
     static void Survey()
     {
         var ore=new bool[65536];
@@ -153,12 +152,10 @@ public static class Stage
         if(!fields)fields=new Texture2D(256,256,TextureFormat.RGBA32,false,true){wrapMode=TextureWrapMode.Clamp,name="Ground fields",hideFlags=HideFlags.DontSave};
         fields.SetPixels32(px);fields.Apply(false);
         Shader.SetGlobalTexture("_HuntMask",fields);
-        // Old paving lies broken around the shop. On the joined map worn arrows on the outer lanes point to it.
+        // Old paving lies broken around the shop.
         int plan=World.Arena-1;bool joined=World.Arena==6;
         var shop=plan>=0&&plan!=4?Duel.centers[joined?5:plan]:default;
         Shader.SetGlobalVector("_HuntShop",new Vector4(shop.x,shop.y,shop.x>0?8.5f:0,0));
-        for(int k=0;k<4;k++)signs[k]=joined?joinedSigns[k]:Vector4.zero;
-        Shader.SetGlobalVectorArray("_HuntSigns",signs);
         Occupy(null,Vector2.zero);
     }
     /// <summary>Marks cells covered by structures: grass folds away and contact shade appears.</summary>

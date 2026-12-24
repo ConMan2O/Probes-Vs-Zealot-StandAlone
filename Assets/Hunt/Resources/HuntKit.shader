@@ -66,7 +66,7 @@ Shader "Hunt/Kit"
                         f.smoothness=.10;f.occlusion=1;
                     }
                     f.emission=f.albedo*(id==13?.10+.55*saturate(v.c.g-1):id==14?0:.08); // stays readable in shade and out of sight
-                    if(id==15){f.albedo=.02;f.emission=float3(.10,.50,1.0)*1.5;}
+                    if(id==15){f.albedo=float3(.50,.33,.10)*grain*v.c.g;f.emission=f.albedo*.45;} // worn amber paint of the speed arrows
                     return HuntShade(f,v.pos,n,v.clip);
                 }
                 #endif

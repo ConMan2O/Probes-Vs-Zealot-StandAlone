@@ -27,7 +27,7 @@ The camera starts free. Click the padlock above the minimap or press Y to toggle
 | Structure | Select one or more. R upgrades, K cancels and refunds, E repairs, X dismantles. Stay within five units. Upgrades take five seconds. Generator upgrades require a wall. |
 | Commands | L opens Abilities. B opens Build or the hunter shop. Escape or right click goes back. |
 | Runner | In Build, press G for generator, B for wall, T for turret or A for advanced construction. G and T also work from the main card. |
-| Hunter | Q scans a location, W recalls, E cloaks. Z, X and C buy gear near the shop. |
+| Hunter | Q scans any spot of the map, also walls and rock. W recalls, E cloaks. Left click the shop or press B to open it. Z, X and C buy gear near the shop. Buildings you have seen stay visible in the fog as you last saw them. Speed arrows give +1 speed for 5 seconds. |
 
 ## Learn abilities
 

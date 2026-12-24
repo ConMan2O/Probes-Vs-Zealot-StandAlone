@@ -58,7 +58,6 @@ public partial class Hunt {
         if(preview)preview.SetActive(false);
         UpdateDrops();
         if(playing){
-            DrawIndustry();
             if(!Scene)foreach(var picked in selection){
                 var u=picked==d.runner&&d.ride!=null?d.ride:picked;
                 if(u!=picked&&selection.Contains(u))continue;
@@ -74,6 +73,8 @@ public partial class Hunt {
                 var tone=Enters(under)?amber:Own(under)?goTone:hitTone;tone.a=.5f;
                 Outline(under,tone);
             }
+            if(under==null&&mode==0&&!dragging&&!menuOpen&&Mouse.current!=null&&OverWorld(Mouse.current.position.ReadValue())&&OverShop(Mouse.current.position.ReadValue()))
+                Ring(d.home,2.9f,new Color(1,.72f,.24f,.75f),.07f);
             DrawFields();
             float since=Time.unscaledTime-flashFrom;
             if(flashed!=null&&since<.6f&&flashed.hp>0&&since%.2f<.12f)

@@ -70,6 +70,7 @@ public partial class Hunt {
         }
         foreach(int i in cells)pixels[i].r=255;
     }
+    const byte ShopLight=95;
     float heading, tilt=53, distance;
     // Impact shake: squared trauma through smooth noise, scaled by the player's setting.
     static float shakeSetting=-1;
@@ -170,14 +171,20 @@ public partial class Hunt {
                     foreach(var b in d.buildings.Values)Watch(b);
                 }
             }
+            // The shop is public knowledge: the ground round it is never quite dark.
+            if(playing)for(int z=-6;z<=6;z++)for(int x=-6;x<=6;x++)
+            {
+                int i=Route.Cell(d.home+new Vector2(x,z));
+                if(x*x+z*z<38&&pixels[i].r<ShopLight)pixels[i].r=ShopLight;
+            }
             for(int i=0;i<veil.Length;i++)veil[i]=pixels[i].r;
             fog.SetPixelData(veil,0);fog.Apply(false);
             if(playing)Scan();
             foreach(var o in props){
                 var p=o.transform.position;
-                o.SetActive(pixels[Route.Cell(new(p.x,p.z))].r>100);
+                o.SetActive(pixels[Route.Cell(new(p.x,p.z))].r>=ShopLight);
             }
-            shop.SetActive(pixels[Route.Cell(d.home)].r>100);
+            shop.SetActive(true);
         }
         SyncUnits();
         if(shop.activeSelf){shopRig.Loop(Clip.Idle);shopRig.Tick(Time.deltaTime);}
