@@ -163,7 +163,18 @@ public static class HuntArt
             Failing[i].mat.SetColor("_EmissionColor", Failing[i].glow * level);
         }
     }
+    /// <summary>Marks a rig as cloaked. Each part then wears its own texture under the cyan sheen.</summary>
     public static Material Cloak => cloak ? cloak : cloak = new Material(Resources.Load<Shader>("Cloak")) { name = "Cloak" };
+    static readonly Dictionary<Material, Material> Veiled = new();
+    public static Material Veil(Material mat)
+    {
+        if (!mat) return Cloak;
+        if (Veiled.TryGetValue(mat, out var veil) && veil) return veil;
+        veil = new Material(Cloak) { name = mat.name + " cloaked" };
+        var map = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null;
+        veil.SetTexture("_BaseMap", map ? map : Texture2D.grayTexture);
+        return Veiled[mat] = veil;
+    }
 
     /// <summary>Shows an instance as a placement projection. Cheap to call every frame.</summary>
     public static void Hologram(GameObject model, bool valid, bool waiting = false)

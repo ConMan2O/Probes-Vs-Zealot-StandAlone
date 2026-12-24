@@ -287,7 +287,7 @@ public sealed class ModelRig : MonoBehaviour
         {
             var set = (Material[])materials[i].Clone();
             for (int k = 0; k < set.Length; k++)
-                set[k] = special ? special : HuntArt.Wear(finish == Color.white ? set[k] : HuntArt.Tint(set[k], finish), damage);
+                set[k] = special ? special == HuntArt.Cloak ? HuntArt.Veil(set[k]) : special : HuntArt.Wear(finish == Color.white ? set[k] : HuntArt.Tint(set[k], finish), damage);
             parts[i].sharedMaterials = set;
             parts[i].shadowCastingMode = special && !shadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
         }

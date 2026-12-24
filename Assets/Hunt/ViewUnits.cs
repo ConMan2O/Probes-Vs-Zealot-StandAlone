@@ -95,8 +95,10 @@ public partial class Hunt {
         if((u.p-v.prev).sqrMagnitude>2.3f)return u.p+v.scatter;
         return Vector2.Lerp(v.prev,u.p,elapsed/Duel.dt)+v.scatter;
     }
+    /// <summary>The Zealot towers over everything and vehicles look their weight. Only looks: the rules keep their own radius.</summary>
+    static float Scale(Duel.Unit u)=>u.kind==Duel.Hunter?1.36f:u.kind==Duel.Transport?1.17f:1;
     // Smaller machines share a model with a larger sibling.
-    static float SizeOf(Duel.Unit u)=>u.kind==Duel.Hunter?.87f:u.kind==-3?.9f+.02f*u.level:u.kind==-4&&u.level==1?.88f:1;
+    static float SizeOf(Duel.Unit u)=>u.kind==Duel.Hunter?.87f*Scale(u):u.kind==Duel.Transport?Scale(u):u.kind==-3?.9f+.02f*u.level:u.kind==-4&&u.level==1?.88f:1;
     public bool Visible(Duel.Unit u)=>views.TryGetValue(u,out var v)&&v.visible;
     /// <summary>0 healthy, 1 below 60%, 2 below 28%.</summary>
     public int Damage(Duel.Unit u)=>views.TryGetValue(u,out var v)?v.damage:0;
@@ -425,7 +427,7 @@ public partial class Hunt {
         var u=v.unit;
         if(Time.time>=v.roomAt){
             v.roomAt=Time.time+.1f;
-            float half=u.level==1?.85f:u.level==2?1.2f:1.5f,side=u.level==1?.5f:.64f,best=float.MaxValue;
+            float half=(u.level==1?.85f:u.level==2?1.2f:1.5f)*Scale(u),side=(u.level==1?.5f:.64f)*Scale(u),best=float.MaxValue;
             var spot=Vector2.Lerp(v.prev,u.p,.5f);float floor=Duel.H(spot);
             Vector2 way=new(Mathf.Sin(v.yaw*Mathf.Deg2Rad),Mathf.Cos(v.yaw*Mathf.Deg2Rad)),across=new(way.y,-way.x);
             foreach(var shift in rooms){

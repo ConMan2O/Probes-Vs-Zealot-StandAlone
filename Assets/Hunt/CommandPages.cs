@@ -51,7 +51,7 @@ public partial class Hunt {
             case Page.Abilities:
                 for(int i=0;i<4;i++)PowerCard(i,Duel.PrimaryChoices[i]);
                 for(int i=0;i<5;i++)PowerCard(Columns+i,Duel.SecondaryChoices[i]);
-                Slot(10,LearnAgain,"Icons/recall",d.primary>=0&&d.secondary>=0?"Both powers are chosen":"");
+                Slot(10,LearnAgain,"Icons/learn",d.primary>=0&&d.secondary>=0?"Both powers are chosen":"");
                 Slot(14,GoBack,PageIcon(GoBack));return;
             case Page.Shop:
                 string[] keys={"blade","armour","boots","gloves"};int[] quick={0,1,2,3};string[] names={"blade","armor","boots","gloves"};
@@ -99,7 +99,7 @@ public partial class Hunt {
         if(d.ride!=null){ForceCard(d.ride);return;}
         for(int i=0;i<2;i++){
             int pick=i==0?d.primary:d.secondary;
-            if(pick<0)Slot(i,OpenOp+(int)Page.Abilities,"Icons/learn");
+            if(pick<0)Slot(i,OpenOp+(int)Page.Abilities,i==0?"Icons/learn_control":"Icons/learn_mobility");
             else Slot(i,70+i,PowerIcon(pick),PowerNeed(i),mode==70+i||i==1&&d.cloak>0||i==0&&pick<2&&(pick==0?d.autoPrison:d.autoBoost),pick==5||pick==8?Kit.Int(d.charges):"");
         }
         Slot(2,6,"Icons/repair","",mode==6||me.action==6);

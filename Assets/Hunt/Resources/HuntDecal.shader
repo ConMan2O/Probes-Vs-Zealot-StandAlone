@@ -43,10 +43,12 @@ Shader "Hunt/Decal"
                 if(k==0){a=LINE(d-R,L*.5);glow=exp(-abs(d-R)*(5/max(L*2,.12)))*.28;}
                 else if(k==1)
                 {
-                    // Selection: four calm arcs over a thin full ring.
-                    float c=cos((ang+t*.35)*4);float arc=smoothstep(-.12-px*4/R,-.12+px*4/R,c);
-                    a=max(LINE(d-R,L*.5)*arc,LINE(d-R*.9,L*.14)*.55);
-                    glow=exp(-abs(d-R)*11)*.13+smoothstep(R,0,d)*.03;
+                    // Selection: one still, thin line close around the model, on a soft dark edge that keeps it readable
+                    // on every ground. T rounds the shape: 0 is a circle or capsule, 1 the footprint of a building.
+                    float round=lerp(min(R,i.ax.w),min(R,i.ax.w)*.30,T);
+                    float e=box(q,float2(R,i.ax.w)-round)-round;
+                    a=LINE(e,L*.5);float dark=exp(-abs(e)/max(px*2.5,L*1.4))*.55;
+                    return half4(i.c.rgb*a*i.c.a*up,saturate(max(a,dark))*i.c.a*up);
                 }
                 else if(k==2)
                 {

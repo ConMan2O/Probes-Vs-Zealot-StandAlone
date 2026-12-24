@@ -2,7 +2,8 @@
 python icons.py sheet [prefix|glyph] [out.png]"""
 from sdf import *
 import sys,pathlib
-ROOT=pathlib.Path(__file__).resolve().parents[2]/"Assets/Hunt/Resources"
+import os
+ROOT=pathlib.Path(os.environ.get("NF_OUT") or pathlib.Path(__file__).resolve().parents[2]/"Assets/Hunt/Resources")
 ICON=ROOT/"Icons"; GLYPH=ROOT/"Glyphs"
 CMD,PRB,HNT,ECO,NEU=("2f7fa8","18c8c8","e8481e","d99a1e","6a7c92")
 W="e8f1f6";S="9fb2c2";K="3a4656";GO="ffbe45";CY="4df3ff";OR="ff6a2a";RE="ff3b30";GR="5dffa8";VI="b58cff";BL="4aa3ff"
@@ -191,21 +192,62 @@ def extra():
         if t>2:q.append(l(poly([(-.1,.5),(0,.84),(.1,.5)],.02),GO))
         q+=[l(poly([(-.4,.16),(.4,.16),(.3,-.08),(.07,-.12),(0,-.26),(-.07,-.12),(-.3,-.08)],.01),[GO,CY,OR,GR][t-1],emit=.6,o=.02)]
         icon(f"merc{t}",ECO,*q,glyph=False)
+G={}
+def glyphs():
+    """Small HUD signs drawn again for 18 px: heavy strokes, two or three tones, nothing thinner than a pixel."""
+    def g(name,*layers): G[name]=layers
+    W,M_,D_="ffffff","b4b4b4","7c7c7c"
+    def cr(x,y,s,a=0,w=.30,cut=.40):          # a standing shard: lit left face, shaded right face, dark foot
+        q=P(x,y,a,s); L=[(-w,.38),(0,.92),(.06,.30),(.02,-.80),(-w*.86,-.62)]; Q=[(0,.92),(w,.30),(w*.86,-.62),(.02,-.80),(.06,.30)]
+        return [l(poly([q(*p) for p in L+Q[:0]],.01),W,bevel=.03),l(poly([q(*p) for p in Q],.01),D_,bevel=.03,o=0)]
+    g("minerals",*cr(-.50,-.22,.74,14),*cr(.52,-.26,.68,-14),*cr(0,.0,.96,0,.36)); G["mines"]=G["minerals"]
+    g("gas",l(drop(0,-.06,1.18),W,bevel=.24),l(I(drop(0,-.06,1.18),.02-X),"858585",bevel=.05,o=0))
+    G["vespene"]=G["gas"]
+    g("supply",l(circ(0,.42,.33)),l(I(U(ell(0,-.72,.78,.72),box(0,-.8,.78,.1)),box(0,-.35,.9,.44)),W,bevel=.16))
+    g("income",l(chev(0,.42,90,1.45,.14),W),l(chev(0,-.22,90,1.45,.14),M_))
+    g("speed",l(chev(-.34,0,0,1.5,.14),M_),l(chev(.30,0,0,1.5,.14),W)); g("speedup",l(chev(-.34,0,0,1.5,.14),M_),l(chev(.30,0,0,1.5,.14),W)); g("next",l(chev(-.34,0,0,1.4,.13),M_),l(chev(.30,0,0,1.4,.13),W))
+    g("clock",l(ring(0,0,.74,.115)),l(U(seg(0,.02,0,.42,.085),seg(0,.02,.30,-.14,.085))))
+    q=P(.02,.02,45,1.14)
+    g("damage",l(poly([q(.86,0),q(.58,.17),q(-.26,.17),q(-.26,0)]),W,bevel=.02),l(poly([q(.86,0),q(.58,-.17),q(-.26,-.17),q(-.26,0)]),M_,bevel=.02,o=0),l(U(seg(*q(-.34,.34),*q(-.34,-.34),.095),seg(*q(-.36,0),*q(-.72,0),.095),circ(*q(-.78,0),.13)),W))
+    g("attack",l(U(*[arc(0,0,.60,.10,a+20,a+70) for a in (0,90,180,270)],*[box(.70*np.cos(a),.70*np.sin(a),.24,.095,.02,np.degrees(a)) for a in (0,pi/2,pi,3*pi/2)])),l(circ(0,0,.17)))
+    g("sight",l(D(eye(0,0,1.04),eye(0,0,.72))),l(circ(0,0,.27)),l(circ(-.08,.09,.075),"060606",o=0))
+    g("detect",*G["sight"]); g("scan",l(ring(0,0,.76,.10)),l(ring(0,0,.40,.08),M_),l(I(circ(0,0,.78),poly([(0,0),(.35,1.2),(1.2,.75)])),W),l(circ(0,0,.13)))
+    g("shield",l(D(shield(0,0,1.16),shield(0,0,.82))),l(I(shield(0,0,.60),X),M_),l(I(shield(0,0,.60),-X),W,o=0)); g("hold",l(shield(0,0,1.14),W,bevel=.16),l(U(box(-.18,.04,.09,.32,.02),box(.18,.04,.09,.32,.02)),"060606",o=0))
+    g("health",l(heart(0,.02,1.2),W,bevel=.2)); g("regen",l(heart(0,.02,1.24),W,bevel=.2),l(plus(0,.04,.34,.32),"060606",o=0))
+    g("interval",l(U(box(0,.78,.60,.11,.04),box(0,-.78,.60,.11,.04))),l(at(0,0,1,((-.46,.60),(.46,.60),(.08,0),(-.08,0)),.03),M_),l(at(0,0,1,((-.46,-.60),(.46,-.60),(.08,0),(-.08,0)),.03),W)); G["time"]=G["interval"]
+    g("range",l(ring(0,0,.76,.10)),l(circ(0,0,.18)),l(seg(.18,0,.70,0,.075),M_))
+    g("repair",l(wrench(45,1.42,0,0),W)); g("autorepair",l(U(arc(0,0,.76,.095,35,140),arc(0,0,.76,.095,215,320),poly([(1.0,.46),(.44,.44),(.78,.02)],.02),poly([(-1.0,-.46),(-.44,-.44),(-.78,-.02)],.02))),l(wrench(45,.74),W,bevel=.05))
+    g("auto",l(U(arc(0,0,.76,.095,35,140),arc(0,0,.76,.095,215,320),poly([(1.0,.46),(.44,.44),(.78,.02)],.02),poly([(-1.0,-.46),(-.44,-.44),(-.78,-.02)],.02))),l(poly([(-.22,.36),(.38,0),(-.22,-.36)],.03)))
+    g("crown",l(poly([(-.82,.50),(-.42,.06),(0,.80),(.42,.06),(.82,.50),(.64,-.38),(-.64,-.38)],.04),W,bevel=.1),l(box(0,-.64,.68,.12,.03),M_)); g("turrets",l(poly([(-.74,-.80),(-.48,-.32),(.36,-.32),(.62,-.80)],.02),M_),l(box(.36,.24,.52,.11,.02,32)),l(circ(-.08,.02,.40)),l(circ(-.08,.02,.13),"060606",o=0))
+    g("alert",l(D(ngon(0,0,.98,4,90,.02),ngon(0,0,.66,4))),l(U(box(0,.13,.095,.25,.03),circ(0,-.33,.12)))); g("event",l(D(poly([(0,.80),(.86,-.68),(-.86,-.68)],.08),box(0,.10,.095,.30,.03),circ(0,-.42,.12))))
+    g("runner",l(U(*[seg(s_*.30,-.02,s_*.72,-.10,.10) for s_ in (-1,1)],*[seg(s_*.72,-.10,s_*.66,-.62,.10) for s_ in (-1,1)],*[seg(s_*.22,-.2,s_*.28,-.62,.09) for s_ in (-1,1)]),M_),l(U(ell(0,.14,.56,.38),*[seg(s_*.24,.4,s_*.46,.80,.065) for s_ in (-1,1)]),W,bevel=.2),l(circ(0,.10,.17),"060606",o=0),l(circ(0,.10,.075),W,o=0))
+    g("hunter",l(U(poly([(0,.62),(.50,.40),(.56,-.12),(.24,-.78),(-.24,-.78),(-.56,-.12),(-.50,.40)],.02),*[poly([(s_*x,.36),(s_*(x+.22),.36),(s_*(x*1.75+.12),.98-.14*i)]) for i,x in enumerate((.02,.24)) for s_ in (-1,1)]),W,bevel=.14),l(U(*[poly([(s_*.44,.16),(s_*.08,-.06),(s_*.12,-.24),(s_*.42,-.08)]) for s_ in (-1,1)],box(0,-.52,.035,.2)),"060606",o=0))
+    g("feed",l(skull(0,.10,1.42),W,bevel=.2)); g("nova",l(ring(0,0,.80,.08),M_),l(star(0,0,.74,.24,4),W,bevel=.06))
+    g("build",l(U(box(-.40,-.52,.42,.26,.03),box(.50,-.52,.36,.26,.03)),M_),l(U(box(.06,.10,.42,.26,.03)),W),l(plus(-.02,.74,.26,.38),W)); g("salvage",*[q for q in R["salvage"][1]])
+    g("miner",l(seg(-.60,-.70,.32,.40,.10),M_),l(poly([(-.44,.62),(.10,.86),(.62,.60),(.88,.06),(.78,-.10),(.44,.24),(.10,.48),(-.38,.46)],.03),W,bevel=.06))
+    g("shop",l(D(ell(0,.34,.36,.40),ell(0,.34,.20,.24)),M_),l(poly([(-.74,.30),(.74,.30),(.60,-.76),(-.60,-.76)],.04),W,bevel=.12),l(ngon(0,-.24,.24,4),"060606",o=0)); g("upgrade",l(poly([(0,.90),(.72,.14),(.30,.14),(.30,-.30),(-.30,-.30),(-.30,.14),(-.72,.14)],.03),W),l(box(0,-.66,.30,.13,.03),M_))
+def glyph(name,ls):
+    """White, tinted by the HUD: full cover everywhere, the form is told by grey tones and a lit bevel, not by see-through parts."""
+    a=np.zeros((N,N)); v=np.ones((N,N))
+    for d,c,b,gl,e,o in ls:
+        lum=float(hexc(c)@np.array([.35,.5,.15])); k=cover(d)
+        if o and a.max()>0: a=a*(1-cover(d-.075))
+        if lum<.14: a=a*(1-k); continue
+        t=.52+.48*min(1,lum*1.12) if name not in G else .44+.56*lum
+        h=np.sqrt(np.clip(1-(1-np.clip(-d/max(b,.05),0,1))**2,0,1))*max(b,.05); h=blur(h,2.); gy,gx=np.gradient(h,2/N); s=np.clip(1+.34*(gx*.55-gy*-.9)*-1,.62,1.25)
+        s=1+(-gx*-.0)+np.clip(-gy*1.0*-.24+gx*.12,-.30,.10); tone=np.clip(t*(.90+.10*np.clip(Y+.3,-1,1))*s,0,1)
+        a=a*(1-k)+k; v=np.where(k>.02,tone,v)
+    png(GLYPH/f"{name}.png",np.dstack([v,v,v,a]))
+PAINTED=set((pathlib.Path(__file__).resolve().parents[1]/"icons"/"painted.txt").read_text().split())     # rendered by ArtSource/icons, never drawn over
 def build(names=None):
-    ICON.mkdir(parents=True,exist_ok=True);GLYPH.mkdir(parents=True,exist_ok=True)
+    ICON.mkdir(parents=True,exist_ok=True);GLYPH.mkdir(parents=True,exist_ok=True);glyphs()
     for n,(h,ls,g) in R.items():
         if names and n not in names: continue
-        img=tile(h,seed=zlib.crc32(n.encode()))
-        glow(img,U(*[q[0] for q in ls]),h,.10,18)
-        for q in ls: layer(img,*q)
-        if not (GEAR/f"{n}.png").exists(): png(ICON/f"{n}.png",img)  # rendered gear from art-gear/gear.py wins
-        if g:
-            a=np.zeros((N,N))
-            for d,c,b,gl,e,o in ls:
-                lum=float(hexc(c)@np.array([.35,.5,.15])); k=cover(d)
-                if o and a.max()>0: a=a*(1-cover(d-.055))
-                a=a*(1-k)+k*(0 if lum<.14 else min(1,.62+lum*.45))
-            png(GLYPH/f"{n}.png",np.dstack([np.ones((N,N,3)),a]))
+        if not (GEAR/f"{n}.png").exists() and n not in PAINTED:
+            img=tile(h,seed=zlib.crc32(n.encode())); glow(img,U(*[q[0] for q in ls]),h,.10,18)
+            for q in ls: layer(img,*q)
+            png(ICON/f"{n}.png",img)
+        if g: glyph(n,G.get(n,ls))
 def rd(p):
     b=open(p,"rb").read(); w,h,_,ct=struct.unpack(">IIBB",b[16:26]); i=8;z=b""
     while i<len(b):

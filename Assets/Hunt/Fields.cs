@@ -58,20 +58,62 @@ public partial class Hunt {
         t.body=op==FieldProbe?"Moves the "+ProbeName+" beside this field.":op==FieldIdle?"Every miner without work digs here. When it is full they take the fields next to it.":"Every Depot sends its new miners to this field.";
     }
     readonly System.Collections.Generic.HashSet<int> marked=new();
-    // A ring on the selected field, and on every field the selected units dig at or are on their way to.
-    void DrawFields(){
-        if(Scene)return;
-        if(rockPicked>=0){
-            var p=Duel.Rock(rockPicked);
-            fx.Draw(Vfx.Mark.Disc,Pos(p),Lit(new Color(.2f,.8f,1,.28f)),1.5f,0,.4f);
-            fx.Draw(Vfx.Mark.Select,Pos(p),Lit(new Color(.45f,1,1)),1.5f,.15f);
+    // The crystals of a field light up and get a clean line around them. Nothing is painted on the ground.
+    // 3 selected, 2 under the pointer, 1 where the selected units dig or are heading.
+    readonly System.Collections.Generic.Dictionary<int,Renderer[]> crystals=new();
+    readonly System.Collections.Generic.Dictionary<int,int> litNow=new(),litBefore=new();
+    readonly System.Collections.Generic.Dictionary<Renderer,Material> stone=new();
+    static readonly System.Collections.Generic.Dictionary<(Material,int),Material> bright=new();
+    static readonly Material[] rims=new Material[4];
+    Transform orchard;
+    void LightField(int rock,int how){if(rock>=0&&(!litNow.TryGetValue(rock,out int now)||how>now))litNow[rock]=how;}
+    void ShowFields(){
+        if(!orchard){
+            crystals.Clear();litBefore.Clear();stone.Clear();
+            orchard=GameObject.Find("Minerals")?.transform;if(!orchard)return;
+            for(int i=0;i<orchard.childCount;i++){
+                var c=orchard.GetChild(i);int rock=d.FieldAt((int)c.position.x+256*(int)c.position.z);
+                if(rock>=0)crystals[rock]=c.GetComponentsInChildren<Renderer>();
+            }
         }
-        if(red)return;
+        foreach(var was in litBefore)if(!litNow.ContainsKey(was.Key))Dress(was.Key,0);
+        foreach(var now in litNow)if(!litBefore.TryGetValue(now.Key,out int before)||before!=now.Value)Dress(now.Key,now.Value);
+        litBefore.Clear();foreach(var now in litNow)litBefore[now.Key]=now.Value;
+        void Dress(int rock,int how){
+            if(!crystals.TryGetValue(rock,out var parts))return;
+            foreach(var part in parts){
+                if(!part)continue;
+                if(!stone.TryGetValue(part,out var own))stone[part]=own=part.sharedMaterial;
+                if(how==0){part.sharedMaterials=new[]{own};continue;}
+                if(!bright.TryGetValue((own,how),out var glow)||!glow){
+                    bright[(own,how)]=glow=new Material(own){name=own.name+" lit "+how};
+                    float gain=how==3?1.42f:how==2?1.15f:1.05f;
+                    foreach(var id in new[]{"_BaseColor","_EmissionColor","_Core","_Tip"})if(glow.HasProperty(id)){var c=glow.GetColor(id)*gain;c.a=1;glow.SetColor(id,c);}
+                }
+                if(!rims[how]){
+                    rims[how]=new Material(Resources.Load<Shader>("Outline")){name="Field line "+how};
+                    rims[how].SetColor("_Tint",how==3?new Color(.55f,1.05f,1.2f):how==2?new Color(.42f,.80f,.92f):new Color(.16f,.42f,.52f));
+                    rims[how].SetFloat("_Width",how==3?2.2f:how==2?1.7f:1.3f);
+                }
+                part.sharedMaterials=new[]{glow,rims[how]};
+            }
+        }
+    }
+    void DrawFields(){
+        litNow.Clear();
+        if(!Scene){
+            LightField(rockPicked,3);
+            if(rockHover!=rockPicked)LightField(rockHover,2);
+            if(!red)MarkWork();
+        }
+        ShowFields();
+    }
+    void MarkWork(){
         marked.Clear();
         foreach(var u in selection){
             if(!Own(u)||u.kind>=0)continue;
             int rock=u.kind==Duel.Miner?d.RockOf(u):u.path.Count>0&&u.goal>=0&&d.IsRock(u.goal)?d.FieldAt(u.goal):-1;
-            if(rock>=0&&marked.Add(rock)&&rock!=rockHover)Ring(Duel.Rock(rock),1.18f,new Color(.35f,.85f,1,.8f),.06f);
+            if(rock>=0&&marked.Add(rock))LightField(rock,1);
         }
     }
 }

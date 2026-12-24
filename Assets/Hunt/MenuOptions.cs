@@ -180,7 +180,7 @@ public partial class Hunt {
     /// <summary>Every key shown on the open page and how to repaint it.</summary>
     readonly List<(Keys.Act act,Action<Color?> paint)> capRows=new();
     static readonly string[][] cardFaces={
-        new[]{"learn","learn","repair","autorepair","","move","stop","hold","patrol","board","build","advanced","","salvage",""},
+        new[]{"learn_control","learn_mobility","repair","autorepair","","move","stop","hold","patrol","board","build","advanced","","salvage",""},
         new[]{"scan","recall","stealth","shadow","scan2","attack","stop","hold","patrol","move","","","","","shop"}};
     void Controls(VisualElement to,float w){
         const float tile=82,gap=7;float cardWide=5*tile+4*gap;

@@ -1,7 +1,8 @@
 """Nine-slice metal, glass and button art plus the title logo -> Assets/Hunt/Resources/Panels. 2 px per HUD unit."""
 from sdf import png,hexc,blur
 import numpy as np,pathlib
-OUT=pathlib.Path(__file__).resolve().parents[2]/"Assets/Hunt/Resources/Panels"; OUT.mkdir(parents=True,exist_ok=True)
+import os
+OUT=pathlib.Path(os.environ.get("NF_OUT") or pathlib.Path(__file__).resolve().parents[2]/"Assets/Hunt/Resources")/"Panels"; OUT.mkdir(parents=True,exist_ok=True)
 def G(w,h): return np.meshgrid(np.arange(w)+.5,np.arange(h)+.5)
 def cham(x,y,x0,y0,x1,y1,c):
     """distance (negative inside) of a box with cut corners c=(tl,tr,br,bl)"""
@@ -50,6 +51,22 @@ def frame(name,edge,glowc=None,w=96,h=96,cut=9,thick=3,ga=.0,tint=None):
     if glowc: put(im,hexc(glowc),cv(d)*np.exp((np.minimum(d,0)+thick)/9)*ga)
     put(im,np.clip(hexc(edge)[None,None,:]*(.62+.75*lit)[...,None],0,1),band(d,-thick,0))
     put(im,np.zeros(3),band(d,0,1.4)*.9)
+    png(OUT/f"{name}.png",im)
+def slot(name,metal,seam,sa=1.,glowc=None,ga=0.,tint=None,tabs=None,press=0,w=96,cut=11):
+    """Command button rim: a milled steel bezel, a groove, a seam of light and four corner clasps. Drawn over the picture."""
+    x,y=G(w,w); d=cham(x,y,1.5,1.5,w-1.5,w-1.5,(cut,)*4); im=comp(w,w); m=hexc(metal)
+    put(im,hexc("04070b"),cv(-d-.5)*cv(d-3)*.95)
+    if tint: put(im,hexc(tint[0]),cv(d)*tint[1])
+    put(im,np.zeros(3),cv(d)*np.exp(np.minimum(d+8,0)/5.5)*.55)                      # the picture lies deeper than the rim
+    if glowc: put(im,hexc(glowc),cv(d)*np.exp(np.minimum(d+7,0)/8)*ga)
+    gy,gx=np.gradient(d); lit=np.clip(-(gx*.45+gy*.89),-1,1)*(-1 if press else 1)       # light from above and a little left
+    prof=np.clip((-d)/5.5,0,1); bev=np.where(prof<.5,lit,-lit*.55)
+    put(im,np.clip(m[None,None,:]*(1.0+.75*bev+.18*(1-2*y/w))[...,None]+.05*np.clip(bev,0,1)[...,None],0,1),band(d,-5.5,-.6))
+    put(im,np.zeros(3),band(d,-.6,1)*.95); put(im,hexc("020407"),band(d,-7,-5.5)*.9)
+    put(im,hexc(seam),band(d,-8.4,-7)*sa)
+    for a,b in ((x,y),(w-x,y),(w-x,w-y),(x,w-y)):                                        # clasps
+        q=(a+b)*.7071-(cut+3)*.7071; t=abs((a-b)*.7071); k=cv(t-9)*cv(abs(q-4.6)-3.4)
+        put(im,np.clip(m*(1.5 if b is y and not press else 1.05)+.04,0,1),k); put(im,hexc(tabs or seam),cv(t-5.5)*cv(abs(q-5.2)-1.0)*(1 if tabs else sa))
     png(OUT/f"{name}.png",im)
 def button(name,fill,edge,accent,w=160,h=80,glowa=0,cut=18):
     x,y=G(w,h); d=cham(x,y,3,3,w-3,h-3,(0,cut,0,cut)); im=comp(w,h); f=hexc(fill)
@@ -100,9 +117,10 @@ if __name__=="__main__":
     glass("menu","070d15","2c4658",w=128,h=128,c=(0,28,0,28),a=.90,shade=.3,top=14)
     glass("tag","0c1722","3a5468",w=64,h=48,c=(8,0,8,0),a=.92); glass("tag_on","3a2408","ffb03c",w=64,h=48,c=(8,0,8,0),a=.95)
     glass("alert","2a0a08","ff5038",w=96,h=64,c=(0,14,0,14),a=.9)
-    frame("slot","2f7f80"); frame("slot_hover","9ff2ff","46efff",ga=.55); frame("slot_on","ffc14a","ff9a20",ga=.6)
-    frame("slot_off","22383c",tint=("05090c",.42)); frame("slot_empty","101a20",tint=("050a0e",.92)); frame("slot_down","ffffff","46efff",ga=.3,tint=("000000",.35))
+    slot("slot","4c6474","2fb4c8",.55); slot("slot_hover","86aabc","8ef0ff",1,"46dcff",.50,tabs="e0fcff"); slot("slot_on","c89030","ffd060",1,"ff9a20",.62,tabs="fff0b0")
+    slot("slot_off","2c363e","3a4a54",.6,tint=("06090d",.16)); slot("slot_empty","1c252c","101a20",.8,tint=("05080c",.94)); slot("slot_down","6a8c9c","ffffff",1,"46dcff",.38,tint=("000000",.28),press=1)
+    slot("slot_ready","d8f4ff","ffffff",1,"a0ecff",.85,tabs="ffffff")          # one flash when a power is back: fade it out over .4 s
     button("btn","14202c","3b5264","2fc4d8"); button("btn_hover","1d3a4a","7fe6f6","6ff4ff",glowa=.55); button("btn_down","0d1c26","7fe6f6","ffffff",glowa=.35)
     button("btn_on","3a2a12","ffbe50","ffb030",glowa=.45); button("btn_off","0e141b","25303a","2a3640")
     button("btn_red","2a1210","8a3a28","ff5a30"); button("btn_red_hover","4a1c14","ff9a78","ff7a48",glowa=.55)
-    simple(); logo()
+    if not os.environ.get('NF_OUT'): simple(); logo()

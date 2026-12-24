@@ -135,7 +135,7 @@ public partial class Hunt {
     }
     /// <summary>The ring of the clicked unit blinks.</summary>
     void Blinks(Duel.Unit u,bool attack){flashed=u;flashFrom=Time.unscaledTime;flashTone=attack?hitTone:goTone;}
-    static float Around(Duel.Unit u)=>u.kind>=0?.62f*Duel.Width(u.plan):u.kind==Duel.Hunter?1.1f:u.kind==Duel.Transport?1.35f:.78f;
+    static float Around(Duel.Unit u)=>u.kind>=0?.62f*Duel.Width(u.plan):u.kind==Duel.Hunter?.92f*Scale(u):u.kind==Duel.Transport?1.35f*Scale(u):u.kind==Duel.Runner?.66f:.52f*SizeOf(u);
     /// <summary>What lies under the pointer. Judged on screen by the size of the unit, so a big vehicle is easy to hit.</summary>
     Duel.Unit UnitAt(Vector2 cursor){
         Duel.Unit hit=null;float best=1,wide=Screen.height/(2*Mathf.Max(1,distance));

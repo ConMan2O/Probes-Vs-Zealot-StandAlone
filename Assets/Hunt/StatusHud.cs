@@ -393,7 +393,7 @@ public partial class Hunt {
     void TickPower(int i,Tile t,Txt name){
         int pick=i==0?d.primary:d.secondary;
         if(pick<0){
-            t.Put("Icons/learn",d.ride!=null?"":Keys.Slot(i),false,false);t.Wait(0,0);t.Pulse(.35f+.35f*Mathf.Sin(Time.unscaledTime*4));
+            t.Put(i==0?"Icons/learn_control":"Icons/learn_mobility",d.ride!=null?"":Keys.Slot(i),false,false);t.Wait(0,0);t.Pulse(.35f+.35f*Mathf.Sin(Time.unscaledTime*4));
             name?.Set(i==0?"Choose control":"Choose mobility",amber);return;
         }
         t.Pulse(0);

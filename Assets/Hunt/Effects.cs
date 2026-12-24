@@ -34,6 +34,17 @@ public partial class Hunt {
         // Projected onto the ground, so it follows decks and ramps without floating.
         fx.Draw(Vfx.Mark.Ring,Pos(p),Lit(color),radius,width,0,0,null,radius>2?5:.7f);
     }
+    /// <summary>A still, thin line that fits the model: a circle under heroes, a capsule under vehicles, the footprint of a building.</summary>
+    void Outline(Duel.Unit u,Color tone,float bold=1){
+        float line=.058f*bold*Mathf.Clamp(distance/16,.6f,1.25f);
+        if(u.kind>=0){float half=Duel.Width(u.plan)*.5f+.05f;fx.Draw(Vfx.Mark.Select,Pos(u.p),Lit(tone),half,line,1,half,null,.7f);return;}
+        float r=Around(u),wide=0;Vector2? way=null;
+        if(u.kind==Duel.Transport&&views.TryGetValue(u,out var v)){
+            float yaw=v.yaw*Mathf.Deg2Rad;way=new Vector2(Mathf.Sin(yaw),Mathf.Cos(yaw));
+            wide=(u.level==1?.62f:.76f)*Scale(u);r=(u.level==1?.98f:u.level==2?1.5f:1.7f)*Scale(u);
+        }
+        fx.Draw(Vfx.Mark.Select,Pos(RenderPoint(u)),Lit(tone),r,line,0,wide,way);
+    }
     // Overlay colours are chosen by eye; the projector works in linear light.
     static Color Lit(Color c){var l=c.linear*1.5f;l.a=c.a;return l;}
     void Trail(Vector2 a,Vector2 b,Color color,float width=.06f){
@@ -52,7 +63,7 @@ public partial class Hunt {
                 var u=picked==d.runner&&d.ride!=null?d.ride:picked;
                 if(u!=picked&&selection.Contains(u))continue;
                 if(!models.TryGetValue(u,out var obj)||!obj.activeSelf)continue;
-                fx.Draw(Vfx.Mark.Select,Pos(RenderPoint(u)),Lit(new Color(.11f,1,.33f)),Around(u),.075f);
+                Outline(u,new Color(.16f,.95f,.38f,.92f));
                 if(u.kind==2&&selected==u)fx.Draw(Vfx.Mark.Reach,Pos(u.p),Lit(new Color(.95f,.74f,.16f,.8f)),Rules.Reach(u.level),.07f,0,0,null,5);
                 if(Own(u)&&Duel.Rallies(u.kind))DrawRally(u);
                 if(!Own(u)||(u!=me&&u.kind!=Duel.Transport&&u.kind!=Duel.Miner&&u.kind!=Duel.Constructor))continue;
@@ -61,13 +72,12 @@ public partial class Hunt {
             // The pointer lights up what a click would take. A clicked target blinks.
             if(under!=null&&under.hp>0&&!selection.Contains(under)){
                 var tone=Enters(under)?amber:Own(under)?goTone:hitTone;tone.a=.5f;
-                Ring(RenderPoint(under),Around(under),tone,.05f);
+                Outline(under,tone);
             }
-            if(rockHover>=0&&rockHover!=rockPicked&&!Scene)Ring(Duel.Rock(rockHover),1.18f,new Color(.35f,.85f,1,rockUnder>=0?.95f:.5f),rockUnder>=0?.07f:.05f);
             DrawFields();
             float since=Time.unscaledTime-flashFrom;
             if(flashed!=null&&since<.6f&&flashed.hp>0&&since%.2f<.12f)
-                fx.Draw(Vfx.Mark.Ring,Pos(RenderPoint(flashed)),Lit(flashTone),Around(flashed)+.06f,.11f,0,0,null,1.2f);
+                Outline(flashed,flashTone,1.6f);
             DrawPlans();
             var mouse=Mouse.current;
             if(mode==71&&Blinking&&mouse!=null){
@@ -107,8 +117,7 @@ public partial class Hunt {
             foreach(var kv in models){
                 var u=kv.Key;
                 if(!kv.Value.activeSelf)continue;
-                if(u.kind<0&&u.boost>0||u==me&&(!red?d.hidden:d.stealth>0))
-                    Ring(RenderPoint(u),.89f,new Color(.5f,.37f,1),.085f);
+                if(u.kind<0&&u.boost>0)Ring(RenderPoint(u),.89f,new Color(.5f,.37f,1),.07f);
             }
         }
         StepVfx();

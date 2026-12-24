@@ -260,6 +260,8 @@ public sealed class Tile:VisualElement {
     public static Tile Hovered;
     public Tile(float size){
         style.width=style.height=size;
+        style.transitionProperty=new List<StylePropertyName>{new("scale")};style.transitionDuration=new List<TimeValue>{new(90,TimeUnit.Millisecond)};
+        style.transitionTimingFunction=new List<EasingFunction>{new(EasingMode.EaseOutCubic)};
         glow=new VisualElement().Ghost().Image("Panels/glow",new Color(1,.75f,.3f,0)).Pin(this,-size*.28f,-size*.28f,-size*.28f,-size*.28f);
         art=new VisualElement().Ghost().Pin(this,1,1,1,1);
         sweep=new Sweep().Pin(this,2,2,2,2);
@@ -285,21 +287,30 @@ public sealed class Tile:VisualElement {
     public void Fire(){if(!empty)click?.Invoke(this);}
     public void Empty(){
         if(empty&&icon==null)return;
-        empty=true;icon=null;locked=on=false;art.style.backgroundImage=StyleKeyword.None;
+        empty=true;icon=null;locked=on=false;cooling=false;art.style.backgroundImage=StyleKeyword.None;
         key.style.backgroundColor=Color.clear;
         key.Set("");count.Set("");wait.Set("");mark.Set("");sweep.Set(0);Pulse(0);Restyle();
     }
     /// <summary>path is relative to Resources.</summary>
     public void Put(string path,string hotkey="",bool isLocked=false,bool active=false,string badge="",string corner=""){
         bool fresh=icon!=path;
-        if(fresh){icon=path;art.Image(path);}
+        if(fresh){icon=path;cooling=false;art.Image(path);}
         key.Set(hotkey);count.Set(badge);mark.Set(corner);
         key.style.backgroundColor=hotkey==""?Color.clear:new Color(.01f,.03f,.04f,.78f);
         if(fresh||empty||locked!=isLocked||on!=active){empty=false;locked=isLocked;on=active;Restyle();}
     }
+    bool cooling;VisualElement shine;
     public void Wait(float left,float total){
+        if(left<=0&&cooling&&!empty){cooling=false;Shine();}
+        if(left>.4f)cooling=true;
         sweep.Set(total>0?left/total:0);
         wait.Set(left>0?left<1?(Mathf.Ceil(left*10)*.1f).ToString("0.0"):Kit.Int(Mathf.CeilToInt(left)):"");
+    }
+    /// <summary>A bright blink that dies away: the ability is back.</summary>
+    void Shine(){
+        if(shine==null){shine=new VisualElement().Ghost().Pin(this,0,0,0,0);shine.Skin("slot_ready",20);}
+        float born=Time.unscaledTime;shine.style.opacity=1;
+        shine.schedule.Execute(()=>{float k=1-(Time.unscaledTime-born)/.55f;shine.style.opacity=k<=0?0:k*k;}).Every(16).Until(()=>Time.unscaledTime-born>.6f);
     }
     VisualElement lifeBed,life;
     /// <summary>Thin life strip along the bottom edge.</summary>
@@ -321,6 +332,7 @@ public sealed class Tile:VisualElement {
         string want=empty?"slot_empty":down?"slot_down":on?"slot_on":locked?"slot_off":hot?"slot_hover":"slot";
         if(skin!=want)frame.Skin(skin=want,20);
         // What cannot be used now steps back as a grey picture.
+        style.scale=new Scale(Vector2.one*(empty?1:down?.93f:hot?1.05f:1));
         art.style.unityBackgroundImageTintColor=locked&&!empty?new Color(.64f,.67f,.70f):Color.white;
         key.Tone(locked&&!empty?new Color(.55f,.6f,.65f):on?new Color(1,.85f,.5f):Color.white);
     }
