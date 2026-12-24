@@ -125,8 +125,8 @@ Shader "Hunt/Deck"
                         float2 w=p+(Noise4(p*.16).xy-.5)*2.4;float id;float d=Joint(w*.55,id)/.55;
                         c*=1-.42*(1-smoothstep(.01,.05+px*.8,d))*smoothstep(.62,.74,big.g);
                     }
-                    // A narrow soft shade at the foot of the wall, never a dark band.
-                    c*=1-.34*smoothstep(-.26,0,wall-.5);
+                    // The border along the rim lies flush with the floor: only a hint of shade.
+                    c*=1-.08*smoothstep(-.26,0,wall-.5);
                     if(ramp)
                     {
                         float run=dot(p,v.info.xy),wl=dot(p,abs(v.info.yx))-v.kind.w,half1=v.kind.y;

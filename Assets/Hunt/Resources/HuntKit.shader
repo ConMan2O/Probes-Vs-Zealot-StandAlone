@@ -35,7 +35,7 @@ Shader "Hunt/Kit"
                     SurfaceData f=(SurfaceData)0;f.albedo=_HBlocked.rgb*(.55+.45*v.c.b);f.smoothness=.05;f.occlusion=1;f.emission=_HBlocked.rgb*(.35+.55*v.c.b); // never sinks to black
                     return HuntShade(f,v.pos,normalize(v.nrm),v.clip);
                 }
-                if(id>=12) // the wall round a base: plain face, light coping, calm top, lit slit
+                if(id>=12) // the edge of a base: plain face, dark rim, border slabs of the floor's own stone, lit slit
                 {
                     SurfaceData f=(SurfaceData)0;float x=v.pos.x;float2 along=v.pos.xz;
                     float px=max(length(ddx(along)),length(ddy(along)));
@@ -47,10 +47,25 @@ Shader "Hunt/Kit"
                     float at=v.c.b>.75?along.x:v.c.b<.25?along.y:2,gap=2-abs(frac(at/4)-.5)*4;
                     float clamp1=1-smoothstep(.20,.21+px,gap),seam=(1-smoothstep(.015,.03+px*.8,abs(gap-.22)))*saturate(.06/px);
                     if(id==12)f.albedo=lerp(HuntGround(2,x),HuntGround(3,x),.20);
-                    if(id==13)f.albedo=lerp(HuntGround(3,x),HuntGround(4,x),.22)*(1+.10*clamp1);
-                    if(id==14)f.albedo=lerp(HuntGround(2,x),HuntGround(3,x),.12+.45*clamp1)*.92;
-                    f.albedo*=grain*v.c.g*(1-.45*seam);f.smoothness=id==12?.12:.30;f.occlusion=v.c.g;
-                    f.emission=f.albedo*(id==13?.20:.08); // stays readable in shade and out of sight
+                    if(id==13)f.albedo=HuntGround(2,x)*float3(.34,.37,.41);
+                    f.albedo*=grain*v.c.g*(1-.45*seam);f.smoothness=id==12?.12:.26;f.occlusion=saturate(v.c.g);
+                    if(id==14)
+                    {
+                        // Exactly the colour of the floor beside it, in plain slabs two cells long with a small slot in every other one.
+                        float4 b=Noise4(along*.021),m=Noise4(along*.083+.37);float zone=x+(b.b-.5)*9+(m.r-.5)*3;
+                        float3 t=SAMPLE_TEXTURE2D_ARRAY(_DeckC,sampler_DeckC,along/7,4).rgb;float avg=max(.02,dot(SAMPLE_TEXTURE2D_ARRAY_LOD(_DeckC,sampler_DeckC,along/7,4,7).rgb,float3(.3,.59,.11)));
+                        float g=clamp(dot(t,float3(.3,.59,.11))/avg,.35,1.9);
+                        f.albedo=HuntGround(2,zone)*lerp(1,g,.42)*(.90+.2*b.r)*.97;
+                        if(v.c.b>.75||v.c.b<.25)
+                        {
+                            float2 q=v.c.b>.75?along:along.yx;float d=1-abs(frac(q.x*.5)-.5)*2;
+                            f.albedo*=1-.38*(1-smoothstep(.012,.03+px*.6,d))*saturate(.10/px);
+                            float2 s=abs(float2((frac(q.x*.25)-.5)*4-1,frac(q.y)-.5))-float2(.34,.045);
+                            f.albedo*=1-.45*(1-smoothstep(0,.02+px*.7,max(s.x,s.y)))*saturate(.10/px);
+                        }
+                        f.smoothness=.10;f.occlusion=1;
+                    }
+                    f.emission=f.albedo*(id==13?.12:id==14?0:.08); // stays readable in shade and out of sight
                     if(id==15){f.albedo=.02;f.emission=float3(.10,.50,1.0)*1.5;}
                     return HuntShade(f,v.pos,n,v.clip);
                 }
@@ -84,9 +99,17 @@ Shader "Hunt/Kit"
                     if(id==2||id==6){s.smoothness*=.6;}
                     s.occlusion=ao*M.g;
                     float flick=.82+.18*sin(_Time.y*1.3+v.c.a*40);
-                    if(id==7)s.emission=_HGlow1.rgb*(HUNT_CALM?.25:2.1)*flick;
-                    if(id==8)s.emission=_HGlow2.rgb*(HUNT_CALM?.2:2.0)*flick;
+                    if(id==7)s.emission=_HGlow1.rgb*(HUNT_CALM?.03:2.1)*flick;
+                    if(id==8)s.emission=_HGlow2.rgb*(HUNT_CALM?.03:2.0)*flick;
                 }
+                #if HUNT_CALM
+                if(id!=10)
+                {
+                    // Cliff faces are one quiet dark metal: the panels show by their relief, not by their colours.
+                    float tone=clamp(dot(s.albedo,float3(.3,.59,.11))/max(.01,dot(HuntGround(2,v.pos.x),float3(.3,.59,.11))),.25,1.1);
+                    s.albedo=lerp(s.albedo,HuntGround(2,v.pos.x)*float3(.62,.70,.80)*(.35+.55*tone),.82);s.metallic*=.3;s.smoothness*=.6;
+                }
+                #endif
                 if(v.pos.y<-2)s.emission*=.65;
                 return HuntShade(s,v.pos,N,v.clip);
             }

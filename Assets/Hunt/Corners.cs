@@ -88,6 +88,15 @@ public static partial class World
         if(CutsOf(x,z) is {} list)foreach(var cut in list){Clip(rest,clipped,cut,true);rest.Clear();rest.AddRange(clipped);}
         return rest;
     }
+    /// <summary>Does a deck of this height end here: lower ground, a ramp, rock or the border?</summary>
+    public static bool Falls(Vector2 p,float deck)
+    {
+        int x=Mathf.FloorToInt(p.x),z=Mathf.FloorToInt(p.y);
+        if(!Inside(x,z)||IsRock(x,z)||slopes[x+256*z]!=Vector2Int.zero)return true;
+        float floor=Sample(x+256*z,.5f,.5f);
+        if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.Past(p)<0){if(cut.isVoid)return true;floor=cut.other;}
+        return floor<deck-.5f;
+    }
     public static bool CutFree(int x,int z)=>CutsOf(x,z)==null;
     /// <summary>Does a cut open this cell to the land outside?</summary>
     public static bool CutToRock(int x,int z){if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.isVoid)return true;return false;}

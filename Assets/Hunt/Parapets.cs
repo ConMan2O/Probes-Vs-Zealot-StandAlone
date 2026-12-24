@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>The raised wall round every deck. Its shape is exactly the set of blocked cells, corners cut at 45 degrees, under one
-/// light coping. What it covers is closed and what it leaves free is floor.</summary>
+/// <summary>The edge of every deck: the floor runs out over the blocked cells as a border of plain slabs and ends in one thin dark rim
+/// at the drop, unbroken round every corner and cut at 45 degrees.</summary>
 static class Parapets
 {
-    public const float Tall=.62f;
+    const float Flush=.015f,Divider=.42f;
     const int Side=12,Coping=13,Top=14,Light=15;
     sealed class Batch{public readonly List<Vector3> p=new(),n=new();public readonly List<Color> c=new();public readonly List<int> t=new();}
     static readonly Dictionary<Vector2Int,Batch> batches=new();
@@ -48,7 +48,7 @@ static class Parapets
 
     static void Deck(int level)
     {
-        var area=World.Bounds;float y=((level>>6)-1)*2;
+        var area=World.Bounds;float y=((level>>6)-1)*2,top=Flush;
         bool Wall(int x,int z)=>World.IsWall(x,z)&&World.Level(x,z)==level;
         var edges=new HashSet<(Vector2Int a,Vector2Int b)>();
         // Outline with the wall on its left. Shared edges of neighbouring pieces cancel out.
@@ -63,9 +63,8 @@ static class Parapets
                 int n=Mathf.Max(Mathf.Abs(b.x-a.x),Mathf.Abs(b.y-a.y));var d=new Vector2Int((b.x-a.x)/n,(b.y-a.y)/n);
                 for(int k=0;k<n;k++){var p=a+d*k;var q=p+d;if(!edges.Remove((q,p)))edges.Add((p,q));}
             }
-            // The top lies a little below the coping.
             var mid=shape[0];var batch=At(mid.x,mid.y);int first=batch.p.Count;
-            foreach(var p in shape){batch.p.Add(new Vector3(p.x,y+Tall-.075f,p.y));batch.n.Add(Vector3.up);batch.c.Add(Paint(Top,1,run));}
+            foreach(var p in shape){batch.p.Add(new Vector3(p.x,y+top,p.y));batch.n.Add(Vector3.up);batch.c.Add(Paint(Top,1,run));}
             for(int i=2;i<shape.Count;i++){batch.t.Add(first);batch.t.Add(first+i);batch.t.Add(first+i-1);}
         }
         for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
@@ -107,6 +106,28 @@ static class Parapets
             if(walls>1)
                 Piece(new List<Vector2>{new(cut.x,cut.z),new(cut.x+cut.sx*cut.size,cut.z),new(cut.x,cut.z+cut.sz*cut.size)});
         }
+        Trace(edges,y,false);
+        // A wall between two halves on one level has no drop to show it, so it stands up as a low ridge from rim to rim.
+        edges.Clear();
+        bool Bare(int x,int z){if(!Wall(x,z))return false;for(int v=-1;v<2;v++)for(int u=-1;u<2;u++)if((u!=0||v!=0)&&World.Falls(new Vector2(x+u+.5f,z+v+.5f),y))return false;return Parts(x,z,1,0)||Parts(x,z,0,1);}
+        // Floor on both sides, at most three cells of wall between.
+        bool Parts(int x,int z,int u,int v){int a=1,b=1;while(a<4&&Wall(x+a*u,z+a*v))a++;while(b<4&&Wall(x-b*u,z-b*v))b++;return a+b<5&&Clear(x+a*u,z+a*v)&&Clear(x-b*u,z-b*v);}
+        bool Clear(int x,int z)=>World.Walkable(x,z)&&World.Level(x,z)==level;
+        top=Divider-.04f;
+        for(int z=area.yMin;z<area.yMax;z++)for(int x=area.xMin;x<area.xMax;x++)
+            if(Wall(x,z)&&(Bare(x,z)||Bare(x-1,z)||Bare(x+1,z)||Bare(x,z-1)||Bare(x,z+1)))Piece(World.Outline(x,z),Wall(x-1,z)||Wall(x+1,z)?1:0);
+        Trace(edges,y,true);
+    }
+
+    // Offset from the outline, height above the deck, paint and shade.
+    static readonly (float o,float h,int id,float s)[] rim=
+    {
+        (-.05f,-.24f,Coping,.55f),(-.05f,.15f,Coping,.95f),(.01f,.21f,Coping,1.45f),(.25f,.21f,Coping,1),(.31f,.15f,Coping,.8f),(.31f,0,Coping,.45f)
+    },
+    ridge={(.02f,-.02f,Side,.5f),(.02f,Divider-.10f,Side,.9f),(-.02f,Divider-.10f,Coping,.55f),(-.02f,Divider-.03f,Coping,.95f),(.04f,Divider,Coping,1.35f),(.22f,Divider,Coping,1),(.22f,Divider-.05f,Coping,.6f)};
+    /// <summary>Closes the outlines and lays the rim along every stretch that ends at a drop. Towards its own floor there is no edge to see.</summary>
+    static void Trace(HashSet<(Vector2Int a,Vector2Int b)> edges,float y,bool divider)
+    {
         var next=new Dictionary<Vector2Int,List<Vector2Int>>();
         foreach(var (a,b) in edges){if(!next.TryGetValue(a,out var list))next[a]=list=new();list.Add(b);}
         while(next.Count>0)
@@ -121,35 +142,65 @@ static class Parapets
                 var to=list[pick];list.RemoveAt(pick);if(list.Count==0)next.Remove(at);
                 loop.Add(at);way=to-at;at=to;
             }while(at!=start&&next.ContainsKey(at));
-            Sweep(loop,y);
+            int n=loop.Count;if(n<3)continue;
+            if(divider){Sweep(loop,true,y,ridge);continue;}
+            var outer=new bool[n];int first=-1;
+            for(int i=0;i<n;i++)
+            {
+                Vector2 a=loop[i],b=loop[(i+1)%n],d=(b-a).normalized;outer[i]=World.Falls((a+b)*.125f+new Vector2(d.y,-d.x)*.2f,y);
+            }
+            for(int i=0;i<n;i++)if(outer[i]&&!outer[(i+n-1)%n]){first=i;break;}
+            if(first<0){if(outer[0])Sweep(loop,true,y,rim);else Joint(loop,0,n,y);continue;}
+            for(int k=0;k<n;)
+            {
+                int s=(first+k)%n,m=1;while(k+m<n&&outer[(s+m)%n]==outer[s])m++;
+                if(outer[s]){var part=new List<Vector2Int>();for(int i=0;i<=m;i++)part.Add(loop[(s+i)%n]);Sweep(part,false,y,rim);}
+                else Joint(loop,s,m,y);
+                k+=m;
+            }
         }
     }
-
-    // Offset from the outline, height above the deck, paint and shade: a plain face under an overhanging light coping.
-    static readonly (float o,float h,int id,float s)[] profile=
+    static void Joint(List<Vector2Int> loop,int from,int count,float y)
     {
-        (0,-.13f,Side,.45f),(0,Tall-.17f,Side,1),
-        (-.05f,Tall-.17f,Coping,.5f),(-.05f,Tall-.04f,Coping,.85f),
-        (-.01f,Tall,Coping,1),(.19f,Tall,Coping,1),(.19f,Tall-.08f,Coping,.35f)
-    };
-    static void Sweep(List<Vector2Int> loop,float y)
+        for(int i=0;i<count;i++)
+        {
+            Vector2 a=(Vector2)loop[(from+i)%loop.Count]*.25f,b=(Vector2)loop[(from+i+1)%loop.Count]*.25f;
+            Quad(At(a.x,a.y),new Vector3(a.x,y-.02f,a.y),new Vector3(b.x,y-.02f,b.y),new Vector3(b.x,y+Flush,b.y),new Vector3(a.x,y+Flush,a.y),Paint(Top,1),Paint(Top,1));
+        }
+    }
+    static void Sweep(List<Vector2Int> path,bool closed,float y,(float o,float h,int id,float s)[] profile)
     {
         // Straight stretches become one piece.
-        var line=new List<Vector2>();int n=loop.Count;
-        for(int i=0;i<n;i++){var a=loop[(i+n-1)%n];var b=loop[i];var c=loop[(i+1)%n];if(b-a!=c-b)line.Add(new Vector2(b.x,b.y)*.25f);}
-        n=line.Count;if(n<3)return;
-        var side=new Vector2[n];var miter=new Vector2[n];
-        for(int i=0;i<n;i++){var d=(line[(i+1)%n]-line[i]).normalized;side[i]=new Vector2(-d.y,d.x);}
-        for(int i=0;i<n;i++){var p=side[(i+n-1)%n];var q=side[i];miter[i]=(p+q)/Mathf.Max(.35f,1+Vector2.Dot(p,q));}
+        var line=new List<Vector2>();int n=path.Count;
         for(int i=0;i<n;i++)
+        {
+            bool end=!closed&&(i==0||i==n-1);
+            if(end||path[i]-path[(i+n-1)%n]!=path[(i+1)%n]-path[i])line.Add((Vector2)path[i]*.25f);
+        }
+        n=line.Count;int spans=closed?n:n-1;if(closed?n<3:n<2)return;
+        var side=new Vector2[spans];var miter=new Vector2[n];
+        for(int i=0;i<spans;i++){var d=(line[(i+1)%n]-line[i]).normalized;side[i]=new Vector2(-d.y,d.x);}
+        for(int i=0;i<n;i++)
+        {
+            var p=side[closed?(i+n-1)%n:Mathf.Max(0,i-1)];var q=side[closed?i:Mathf.Min(spans-1,i)];miter[i]=(p+q)/Mathf.Max(.35f,1+Vector2.Dot(p,q));
+        }
+        Vector3 P(int v,float o,float h){var g=line[v]+miter[v]*o;return new Vector3(g.x,y+h,g.y);}
+        for(int i=0;i<spans;i++)
         {
             int j=(i+1)%n;var d=line[j]-line[i];float run=Mathf.Abs(d.y)<.01f?1:Mathf.Abs(d.x)<.01f?0:.5f;var batch=At((line[i].x+line[j].x)*.5f,(line[i].y+line[j].y)*.5f);
             for(int k=1;k<profile.Length;k++)
             {
-                var a=profile[k-1];var b=profile[k];if(a.id!=b.id&&k!=2)continue;
-                Vector3 P(int v,float o,float h){var g=line[v]+miter[v]*o;return new Vector3(g.x,y+h,g.y);}
+                var a=profile[k-1];var b=profile[k];
                 Quad(batch,P(i,a.o,a.h),P(j,a.o,a.h),P(j,b.o,b.h),P(i,b.o,b.h),Paint(b.id,a.s,run),Paint(b.id,b.s,run));
             }
+        }
+        if(closed)return;
+        // Ends beside a ramp are closed with a flat face.
+        for(int e=0;e<2;e++)
+        {
+            int v=e==0?0:n-1;var way=e==0?line[0]-line[1]:line[n-1]-line[n-2];var b=At(line[v].x,line[v].y);int first=b.p.Count;
+            foreach(var p in profile){b.p.Add(P(v,p.o,p.h));b.n.Add(new Vector3(way.x,0,way.y).normalized);b.c.Add(Paint(Coping,.8f));}
+            for(int i=2;i<profile.Length;i++){b.t.Add(first);b.t.Add(first+(e==0?i-1:i));b.t.Add(first+(e==0?i:i-1));}
         }
     }
 
