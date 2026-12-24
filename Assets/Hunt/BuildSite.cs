@@ -10,6 +10,25 @@ public partial class Hunt {
     static int small=-1;
     /// <summary>A blueprint of a single cell, used to ask about one cell at a time.</summary>
     static int Small{get{if(small<0)for(int i=0;i<Duel.Plans.Length&&small<0;i++)if(Duel.Width(i)==1)small=i;return small;}}
+    /// <summary>At the edge of a base a blueprint slides in until it stands flush with the rim, so every spot inside takes a building.
+    /// Minerals, other buildings and ground on another level are not dodged: there it stays where it is, in red.</summary>
+    int Settle(int plan,int cell){
+        int size=Duel.Width(plan);bool over=false;
+        int Start(int c)=>Duel.Corner(c,size);
+        for(int j=0;j<size;j++)for(int i=0;i<size;i++){
+            int c=Start(cell)+i+256*j;if(c<0||c>=65536)return cell;
+            if(d.FieldAt(c)>=0)return cell;
+            over|=!World.Buildable(c&255,c>>8)||World.Level(c&255,c>>8)!=World.Level(cell&255,cell>>8);
+        }
+        if(!over)return cell;
+        int reach=size/2+1,best=cell;float near=1e9f;
+        for(int y=-reach;y<=reach;y++)for(int x=-reach;x<=reach;x++){
+            int c=cell+x+256*y;float far=x*x+y*y;
+            if(far>=near||c<0||c>=65536||World.Level(c&255,c>>8)!=World.Level(cell&255,cell>>8)||!d.Footprint(plan,c)||!d.ClearSite(plan,c,true))continue;
+            near=far;best=c;
+        }
+        return best;
+    }
     void DrawSite(int id,Vector2 p,bool ok){
         if(!siteMap)siteMap=new Texture2D(SiteCells,SiteCells,TextureFormat.RGFloat,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,name="Build site"};
         int size=Duel.Width(id),x0=Mathf.FloorToInt(p.x)-SiteCells/2,z0=Mathf.FloorToInt(p.y)-SiteCells/2;

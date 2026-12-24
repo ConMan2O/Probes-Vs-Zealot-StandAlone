@@ -45,7 +45,7 @@ static class Parapets
     }
 
     // How far the rim stands inside the blocked strip, and how far beside a ramp, where it stays close to it. How deep corners are cut that point out and in, and the second, finer cut that rounds them.
-    const float Inset=.5f,Beside=.17f,Outer=.95f,Inner=.8f,Soft=.42f;
+    const float Inset=.68f,Beside=.17f,Outer=.85f,Inner=.8f,Soft=.42f;
     const int Rows=8;                 // the floor under the rim is laid in rows of an eighth of a cell
     static readonly Vector2Int[] around={new(1,0),new(0,1),new(-1,0),new(0,-1)};
 
@@ -216,8 +216,8 @@ static class Parapets
     ridge={(.02f,-.02f,Side,.5f),(.02f,Divider-.10f,Side,.9f),(-.02f,Divider-.10f,Coping,.55f),(-.02f,Divider-.03f,Coping,.95f),(.04f,Divider,Coping,2),(.22f,Divider,Coping,1),(.22f,Divider-.05f,Coping,.6f)};
     static (float,float,int,float)[] Face(float drop)=>new[]
     {
-        (-Inset,-drop,Side,.42f),(-Inset,-1.62f,Side,.55f),(-.44f,-1.55f,Side,.85f),(-.38f,-1.55f,Side,.45f),
-        (-.27f,-.86f,Side,.62f),(-.23f,-.81f,Side,.9f),(-.19f,-.81f,Side,.45f),
+        (-Inset,-drop,Side,.42f),(-Inset,-1.62f,Side,.55f),(-.61f,-1.55f,Side,.85f),(-.53f,-1.55f,Side,.45f),
+        (-.37f,-.86f,Side,.62f),(-.32f,-.81f,Side,.9f),(-.26f,-.81f,Side,.45f),
         (-.12f,-.22f,Side,.62f),(-.16f,-.22f,Coping,.5f),(-.16f,.11f,Coping,.95f),(-.10f,.17f,Coping,2.1f),(.14f,.17f,Coping,1),(.20f,.11f,Coping,.8f),(.20f,0,Coping,.45f)
     };
     static void Trace(HashSet<(Vector2Int a,Vector2Int b)> edges,float y,Dictionary<int,List<float>> rows)

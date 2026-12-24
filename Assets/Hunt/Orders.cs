@@ -481,6 +481,7 @@ public partial class Hunt {
         float snap=Duel.Planned(mode)&&Duel.Width(Duel.PlanIndex(mode))%2==0?.5f:0;
         hover=Route.Cell(new Vector2(hit.x+snap,hit.z+snap));
         if(rockUnder>=0)hover=rockUnder;
+        if(Duel.Planned(mode))hover=Settle(Duel.PlanIndex(mode),hover);
         if(dragging&&!m.leftButton.isPressed){
             dragging=false;
             if(m.leftButton.wasReleasedThisFrame)Pick(cursor);
