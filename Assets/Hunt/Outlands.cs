@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>The dark country around an arena. Presentation only: no colliders, nothing the simulation reads.
-/// One height field starts at the arena's lip, breaks into terraces, ravines and crags, and sinks into the haze that HuntFog draws.</summary>
+/// A dark rampart of broken rock rises round the arena and between its bases, always behind a ditch where it meets a base wall.
+/// Past the rampart the land breaks into terraces, ravines and crags, and sinks into the haze that HuntFog draws.</summary>
 public static class Outlands
 {
     const float Reach=125,Fine=14;    // how far the land goes, and how far it keeps small triangles
@@ -33,7 +34,7 @@ public static class Outlands
         {
             for(int x=1;x<w-1;x++)
             {
-                if(Away(xs[x],zs[z])<.6f)continue;
+                if(Away(xs[x],zs[z])<3)continue;
                 int i=x+w*z;land[i]=.7f*raw[i]+.075f*(raw[i-1]+raw[i+1]+raw[i-w]+raw[i+w]);
             }
         });
@@ -56,7 +57,7 @@ public static class Outlands
                 normals[x+w*z]=new Vector3(-(H(1,0)-H(-1,0))/(X(1)-X(-1)),1,-(H(0,1)-H(0,-1))/(Z(1)-Z(-1))).normalized;
                 // Worn, paler lips make the broken plates read from high up.
                 float lip=Mathf.Clamp01((y-.25f*(H(1,0)+H(-1,0)+H(0,1)+H(0,-1)))*1.3f);
-                tints[x+w*z]=Tint(xs[x],zs[z],.72f*(1-shade*.20f)+.28f*lip,false);
+                tints[x+w*z]=Tint(xs[x],zs[z],(.72f*(1-shade*.20f)+.28f*lip)*Ditch(xs[x],zs[z],y),false);
             }
         });
         var root=new GameObject("Outlands").transform;root.SetParent(parent,false);
@@ -98,18 +99,20 @@ public static class Outlands
         }
     }
     static int Slot(float[] lines,float v){int i=System.Array.BinarySearch(lines,v);return Mathf.Clamp(i<0?~i-1:i,0,lines.Length-2);}
-    // The arena hides its own rectangle, except under the four corners that are cut away.
+    // The arena hides its own floor and walls. The rock inside its rectangle and what lies under cut wall corners belongs to the land.
+    static bool Hidden(int x,int z)=>World.Inside(x,z)&&!World.IsRock(x,z)&&!World.CutToRock(x,z);
     static bool Covered(float x,float z,float slack)
     {
-        float a=Mathf.Min(x-area.xMin,area.xMax-x),b=Mathf.Min(z-area.yMin,area.yMax-z);
-        return a>slack&&b>slack&&(a>3||b>3);
+        if(slack<=0)return Hidden(Mathf.FloorToInt(x),Mathf.FloorToInt(z));
+        int a=Mathf.FloorToInt(x-slack),b=Mathf.FloorToInt(x+slack),c=Mathf.FloorToInt(z-slack),d=Mathf.FloorToInt(z+slack);
+        return Hidden(a,c)&&Hidden(b,c)&&Hidden(a,d)&&Hidden(b,d);
     }
     static float[] Lines(int from,int to)
     {
         var far=new List<float>();float step=.5f;
         for(float d=step;d<Reach;d+=step){far.Add(d);if(d>Fine)step*=1.06f;}
         far.Add(Reach);
-        int n=Mathf.RoundToInt((to-from)/.7f);var all=new List<float>(far.Count*2+n);
+        int n=(to-from)*2;var all=new List<float>(far.Count*2+n);
         for(int i=far.Count-1;i>=0;i--)all.Add(from-far[i]);
         for(int i=0;i<=n;i++)all.Add(from+(to-from)*(i/(float)n));
         foreach(float d in far)all.Add(to+d);
@@ -150,7 +153,53 @@ public static class Outlands
     static uint Hash(int a,int b,int c){uint h=(uint)(a*374761393+b*668265263+c*1274126177);h=(h^(h>>13))*1274126177;return h^(h>>16);}
     static float Rand(int a,int b,int c)=>(Hash(a,b,c)&0xffff)/65536f;
 
+    const int Look=6;
+    /// <summary>Distance to the nearest low ground and to the nearest deck, the height of that deck, and whether play lies on the far side from the camera.</summary>
+    static void Near(float x,float z,out float low,out float deck,out float top,out bool front)
+    {
+        low=deck=99;top=0;front=false;float ahead=0;int cx=Mathf.FloorToInt(x),cz=Mathf.FloorToInt(z);
+        for(int b=cz-Look;b<=cz+Look;b++)for(int a=cx-Look;a<=cx+Look;a++)
+        {
+            if(!World.Inside(a,b)||World.IsRock(a,b))continue;
+            float u=Mathf.Clamp(x,a,a+1)-x,v=Mathf.Clamp(z,b,b+1)-z,d=Mathf.Sqrt(u*u+v*v);
+            if(d<Mathf.Min(low,deck)-.001f)ahead=v/(d+.001f);
+            if(World.IsWall(a,b)){float h=World.Height(a+.5f,b+.5f);if(d<deck-.001f){deck=d;top=h;}else if(d<deck+.001f)top=Mathf.Min(top,h);}
+            else low=Mathf.Min(low,d);
+        }
+        front=ahead>.5f;
+    }
+    // The ditch in front of a base wall is dark, so the wall stands out.
+    static float Ditch(float x,float z,float y)
+    {
+        if(Away(x,z)>Look)return 1;Near(x,z,out float low,out float deck,out float top,out _);
+        float open=low<2&&deck>1?1.25f:1;               // ridges between lanes are plain grey rock, never a black strip
+        return deck>3?open:open*Mathf.Lerp(low<2?.75f:.30f,1,Mathf.Max(Step(.6f,2.2f,deck),Step(top-1.2f,top+.3f,y)));
+    }
     internal static float Height(float x,float z)
+    {
+        float away=Away(x,z);if(away>8)return Country(x,z);
+        Near(x,z,out float low,out float deck,out float top,out bool front);
+        float edge=Mathf.Min(Mathf.Min(x-area.xMin,area.xMax-x),Mathf.Min(z-area.yMin,area.yMax-z));
+        bool inner=edge>5;                                    // rock between two bases stays below their walls
+        float mid=Noise(x,z,.13f,17),grit=Noise(x,z,.9f,7);
+        Slab(x+(mid-.5f)*2,z+(grit-.5f)*.6f,2.3f,1,out float own,out _);Slab(x+(grit-.5f)*.5f,z+(mid-.5f)*2,5.5f,2,out float wide,out _);
+        float rough=(own-.5f)*1.1f+(wide-.5f)*1.3f+(grit-.5f)*.45f;
+        float crest=(inner?1.35f:front?1.7f:3.3f)+rough*(front&&!inner?.45f:1);
+        float y=99;
+        if(low<9)y=crest*Step(-.02f,.95f,low+(low>.1f&&inner?(grit-.5f)*.5f:0))-.03f;
+        if(deck<9)
+        {
+            float high=inner?Mathf.Min(crest,top-.7f):Mathf.Max(crest,top+(front?-.7f:1.1f)+rough*(front?.35f:1)),foot=top-1.55f;
+            // Beside low ground the ditch runs out level with it.
+            if(low<9)foot=Mathf.Max(foot,.2f);
+            y=Mathf.Min(y,Mathf.Lerp(foot+(grit-.5f)*.2f,high,Step(.9f,2.7f,deck)));
+        }
+        if(y>90)y=crest;
+        // Broken faces: every grid point of a slope is knocked about a little.
+        float free=Mathf.Min(low,deck);if(free>.3f)y+=(Rand(Mathf.RoundToInt(x*2),Mathf.RoundToInt(z*2),9)-.5f)*(inner?.75f:.45f)*Step(.3f,1,free);
+        return away<=3?y:Mathf.Lerp(y,Country(x,z),Step(3,8,away));
+    }
+    static float Country(float x,float z)
     {
         float d=Away(x,z),big=Noise(x,z,.031f,3),mid=Noise(x,z,.10f,17),small=Noise(x,z,.31f,41),grit=Noise(x,z,.9f,7);
         float start=Mathf.Lerp(Rim(x,z),level,Step(2,26,d));
@@ -263,7 +312,7 @@ public static class Outlands
         // Rubble in loose groups against the border, larger blocks further down.
         for(float s=0;s<round;s+=5+16*R())for(int k=0,m=2+(int)(R()*4);k<m;k++)
         {
-            float b=.22f+.60f*R()*R();var p=Spot(s+(R()-.5f)*4,.5f+b+3.5f*R()*R());
+            float b=.22f+.60f*R()*R();var p=Spot(s+(R()-.5f)*4,2.2f+b+3.5f*R()*R());
             Stone(p+Vector3.down*b*.15f,Quaternion.Euler(R()*40,R()*360,R()*40),new Vector3(b,b*(.55f+.4f*R()),b*(.7f+.5f*R())),0);
         }
         for(float s=0;s<round;s+=4+6*R())

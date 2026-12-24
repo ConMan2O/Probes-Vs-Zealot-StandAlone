@@ -35,6 +35,25 @@ Shader "Hunt/Kit"
                     SurfaceData f=(SurfaceData)0;f.albedo=_HBlocked.rgb*(.55+.45*v.c.b);f.smoothness=.05;f.occlusion=1;f.emission=_HBlocked.rgb*(.35+.55*v.c.b); // never sinks to black
                     return HuntShade(f,v.pos,normalize(v.nrm),v.clip);
                 }
+                if(id>=12) // the wall round a base: plain face, light coping, calm top, lit slit
+                {
+                    SurfaceData f=(SurfaceData)0;float x=v.pos.x;float2 along=v.pos.xz;
+                    float px=max(length(ddx(along)),length(ddy(along)));
+                    float4 big=Noise4(along*.043+v.pos.y*.05);float3 n=normalize(v.nrm);
+                    float2 uv=(n.y>.5?along:float2(along.x+along.y,v.pos.y))*.25;
+                    float3 tex=SAMPLE_TEXTURE2D_ARRAY(_DeckC,sampler_DeckC,uv,8).rgb;float mean=max(.02,dot(SAMPLE_TEXTURE2D_ARRAY_LOD(_DeckC,sampler_DeckC,uv,8,8).rgb,.333));
+                    float grain=lerp(1,clamp(dot(tex,.333)/mean,.5,1.6),.45)*(.88+.24*big.g);
+                    // A clamp holds the plates together every four cells of a straight wall.
+                    float at=v.c.b>.75?along.x:v.c.b<.25?along.y:2,gap=2-abs(frac(at/4)-.5)*4;
+                    float clamp1=1-smoothstep(.20,.21+px,gap),seam=(1-smoothstep(.015,.03+px*.8,abs(gap-.22)))*saturate(.06/px);
+                    if(id==12)f.albedo=lerp(HuntGround(2,x),HuntGround(3,x),.20);
+                    if(id==13)f.albedo=lerp(HuntGround(3,x),HuntGround(4,x),.22)*(1+.10*clamp1);
+                    if(id==14)f.albedo=lerp(HuntGround(2,x),HuntGround(3,x),.12+.45*clamp1)*.92;
+                    f.albedo*=grain*v.c.g*(1-.45*seam);f.smoothness=id==12?.12:.30;f.occlusion=v.c.g;
+                    f.emission=f.albedo*(id==13?.20:.08); // stays readable in shade and out of sight
+                    if(id==15){f.albedo=.02;f.emission=float3(.10,.50,1.0)*1.5;}
+                    return HuntShade(f,v.pos,n,v.clip);
+                }
                 #endif
                 float3 N=normalize(v.nrm),w=abs(N);w=pow(w,6);w/=w.x+w.y+w.z;
                 float layer=id==10?4:8;float k=id==10?.42:.25;

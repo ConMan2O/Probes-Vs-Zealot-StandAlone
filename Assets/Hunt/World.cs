@@ -69,7 +69,7 @@ public static partial class World
             single=minerals;minerals=(Vector3[])minerals.Clone();
             for(int i=0;i<minerals.Length;i++)if(Within(plain,minerals[i]))minerals[i].y=0;else if(Within(golden,minerals[i]))minerals[i].y=1;
         }
-        current=id;CutCorners();Route.ResetClearance();
+        current=id;Sort();CutCorners();Route.ResetClearance();
         if(root)Show();
     }
 
@@ -104,6 +104,7 @@ public static partial class World
                 }
             }
         }
+        Refine();
     }
     public static bool Walkable(int x, int z)
     {
@@ -167,9 +168,6 @@ public static partial class World
     public static int Level(int x,int z)=>grid[x+256*z];
     public static Vector2Int Slope(int x,int z)=>slopes[x+256*z];
     public static bool Solid(int x,int z)=>grid[x+256*z+Area]==255;
-    /// <summary>The thickness of a cliff wall. In the source map a wall stands on a strip one cell wide,
-    /// its corners cut at 45 degrees, and nothing walks or builds there.</summary>
-    public static bool Rim(int x,int z)=>Inside(x,z)&&grid[x+256*z+Area]==254;
     /// <summary>South-west cell of the statue beside the shop, three cells square, as in the source map.</summary>
     public static readonly Vector2Int Statue=new(117,209);
     public static bool HasStatue=>current==2||current==6;
@@ -198,6 +196,7 @@ public static partial class World
         for(int x=bounds.xMin&~31;x<bounds.xMax;x+=32)
             Chunk(place,ground,x,z);
         plating.Build();
+        Parapets.Build(place);
         Dressing.Build(place,theme);
         if(Stage.Calm&&current>0)Outlands.Build(place,current);
         if(current>0)Flora.Build(place);
@@ -256,6 +255,7 @@ public static partial class World
                 Walk(a,b,lowB,lowA);
             }
             Walk(Point(0,0),Point(0,1),Point(1,1),Point(1,0));
+            if(Stage.Calm&&IsRock(x,z))continue;       // the Outlands draw the rock
             var data=new Vector4(slopes[i].x,slopes[i].y,edges,occlusion+((Stage.Calm?Barred(x,z):Solid(x,z))?16:0));
             var family=new Vector4(kind,Stage.Seed(x,z),seams,0);
             if(kind==7)Span(x,z,out family.y,out family.w);

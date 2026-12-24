@@ -9,13 +9,15 @@ public static class Chart {
     /// <summary>Draws the grid as it is: every deck, ramp and lane at its true width. Nothing is smoothed away, so nothing can go missing.</summary>
     public static Texture2D Draw(Rect sector,int w,int h){
         int x0=(int)sector.x-1,z0=(int)sector.y-1,nx=(int)sector.width+2,nz=(int)sector.height+2;
-        var ground=new float[nx*nz];var free=new float[nx*nz];var steps=new float[3][];var ramp=new float[nx*nz];var tall=new float[nx*nz];
+        var ground=new float[nx*nz];var free=new float[nx*nz];var steps=new float[3][];var ramp=new float[nx*nz];var tall=new float[nx*nz];var wall=new float[nx*nz];
         for(int k=0;k<3;k++)steps[k]=new float[nx*nz];
         for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){
             // The rim of the picture repeats the outermost cells.
             int x=x0+Mathf.Clamp(i,1,nx-2),z=z0+Mathf.Clamp(j,1,nz-2),at=i+nx*j;
-            ground[at]=World.Level(x,z)>0?1:0;
-            free[at]=World.Walkable(x,z)?1:0;
+            // Rock is outside the game, a wall is part of its deck.
+            bool rockCell=World.IsRock(x,z);wall[at]=World.IsWall(x,z)?1:0;
+            ground[at]=World.Level(x,z)>0&&!rockCell?1:0;
+            free[at]=World.Walkable(x,z)||wall[at]>0||rockCell?1:0;
             float y=Mathf.Max(0,World.Height(x+.5f,z+.5f));tall[at]=y;
             ramp[at]=World.Slope(x,z)!=Vector2Int.zero?1:0;
             // A ramp counts as the ground above from its middle on, so its two ends join the decks.
@@ -52,7 +54,8 @@ public static class Chart {
             if(way<.4f)c=Color.Lerp(c,brink,.55f*Mathf.Clamp01(line+.5f-drop));
             // Trees and rocks stand on blocked ground: it keeps the tone of its deck, only darker.
             c=Color.Lerp(c*.62f,c,Mathf.Clamp01(Side(free,x,z)+.5f));
-            // Only a real pit is dark.
+            c=Color.Lerp(c,rim,.38f*Mathf.Clamp01(Side(wall,x,z)+.5f));
+            // Pits and rock are dark.
             float o=Side(ground,x,z);
             c=Color.Lerp(Color.Lerp(rock,rock*.74f,Mathf.Clamp01(1+o/(3.5f*grain))),c,Mathf.Clamp01(o+.5f));
             c=Color.Lerp(c,rim,.42f*Mathf.Clamp01(line+.5f-Mathf.Abs(o)));

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Cliffs meet at 45 degrees. Wherever one cell of four differs in height, the corner is cut:
-// two cells deep on long walls, one on short ones. Floor that the source map leaves open always stays open:
+// one cell deep on long walls, less on short ones. Floor that the source map leaves open always stays open:
 // there the cut only trims the tip of one cell, so every gap, lane and building site is as wide as in the source.
 public static partial class World
 {
@@ -30,7 +30,7 @@ public static partial class World
         cuts.Clear();cutCells.Clear();System.Array.Clear(closed,0,Area);
         if(SquareCorners)return;
         const int none=-1,ramp=-2;
-        int Floor(int x,int z)=>!Inside(x,z)?none:(grid[x+256*z]&63)!=0?ramp:grid[x+256*z];
+        int Floor(int x,int z)=>!Inside(x,z)||IsRock(x,z)?none:(grid[x+256*z]&63)!=0?ramp:grid[x+256*z];
         float High(int level)=>level<0?-2:((level>>6)-1)*2;
         var ore=new HashSet<int>();
         foreach(var m in minerals){int c=Mathf.FloorToInt(m.x)+256*Mathf.FloorToInt(m.z);ore.Add(c);ore.Add(c-1);}
@@ -45,6 +45,8 @@ public static partial class World
             else if(a==c&&c==d&&b!=a){sx=1;sz=-1;odd=b;other=a;}
             else if(b==c&&c==d&&a!=b){sx=-1;sz=-1;odd=a;other=b;}
             else continue;
+            // Rock shapes itself. Only walls are cut against it.
+            if(odd==none||other==none&&!IsWall(sx>0?x:x-1,sz>0?z:z-1))continue;
             int Cx(int i)=>x+(sx>0?i:-1-i);
             int Cz(int j)=>z+(sz>0?j:-1-j);
             // Straight wall on both sides of the corner.
@@ -53,7 +55,7 @@ public static partial class World
             while(rise<8&&Floor(Cx(0),Cz(rise))==odd&&Floor(Cx(-1),Cz(rise))==other)rise++;
             int room=Mathf.Min(run,rise);
             float size=room>=2?.75f:.5f;
-            for(int want=2;want>0;want--)
+            for(int want=1;want>0;want--)
             {
                 if(room<2*want)continue;
                 bool fits=true,used=false;
@@ -79,6 +81,16 @@ public static partial class World
         // Closed only now, so the result does not depend on the order of the scan.
         foreach(int at in open)closed[at]=true;
     }
+    /// <summary>What the cuts leave of a cell, as an outline.</summary>
+    public static List<Vector2> Outline(int x,int z)
+    {
+        var rest=new List<Vector2>{new(x,z),new(x,z+1),new(x+1,z+1),new(x+1,z)};
+        if(CutsOf(x,z) is {} list)foreach(var cut in list){Clip(rest,clipped,cut,true);rest.Clear();rest.AddRange(clipped);}
+        return rest;
+    }
+    public static bool CutFree(int x,int z)=>CutsOf(x,z)==null;
+    /// <summary>Does a cut open this cell to the land outside?</summary>
+    public static bool CutToRock(int x,int z){if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.isVoid)return true;return false;}
     /// <summary>Not walkable in the source map. Cells closed by a cut corner do not count.</summary>
     static bool Barred(int x,int z)=>!closed[x+256*z]&&!Walkable(x,z);
 

@@ -29,6 +29,7 @@ sealed class DeckDetails
     public static Mesh Module(string name)
     {
         if(kit.TryGetValue(name,out var found)&&found)return found;
+        if(name.StartsWith("Curb"))return kit[name]=Curb(name[4]-'0');
         using var r=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("DeckKit").bytes));
         int count=r.ReadInt32();
         for(int m=0;m<count;m++)
@@ -50,6 +51,21 @@ sealed class DeckDetails
         return kit[name];
     }
 
+    // A low kerb along an open edge, x to the right and z outwards like the other modules.
+    static Mesh Curb(float width)
+    {
+        var line=new[]{new Vector2(.12f,-.12f),new(.12f,.15f),new(.07f,.20f),new(-.16f,.20f),new(-.16f,0)};
+        var p=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
+        for(int i=1;i<line.Length;i++)
+        {
+            int k=p.Count;
+            foreach(var (v,x) in new[]{(line[i-1],0f),(line[i],0f),(line[i],width),(line[i-1],width)}){p.Add(new Vector3(x,v.y,v.x));c.Add(new Color(13/16f,i==1||i==4?.6f:1,0,.5f));}
+            t.AddRange(new[]{k,k+2,k+1,k,k+3,k+2});
+        }
+        var mesh=new Mesh{name="Kit Curb",hideFlags=HideFlags.DontSave};
+        mesh.SetVertices(p);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
+    }
+
     public void Put(string module,Matrix4x4 at)=>Put(Module(module),at);
     void Put(Mesh module,Matrix4x4 at)
     {
@@ -59,16 +75,17 @@ sealed class DeckDetails
     }
     static float Rand(int a,int b,int c){uint h=(uint)(a*374761393+b*668265263+c*1274126177);h=(h^(h>>13))*1274126177;return ((h^(h>>16))&0xffff)/65536f;}
 
-    struct Edge { public bool any,flat,isVoid; public float top,end,low; }
+    struct Edge { public bool any,flat,isVoid,bare; public float top,end,low; }
     static Edge Look(int x,int z,int j)
     {
         var e=new Edge();
-        if(!World.Inside(x,z))return e;
+        if(!World.Inside(x,z)||World.IsRock(x,z))return e;
         var d=World.Dir(j);int dx=d.x,dz=d.y;
         // a is the left lip corner and b the right one when looking outwards from the deck.
         int u=(1+dx+dz)/2,v=(1+dz-dx)/2;
         float b=World.Corner(x,z,u,v),a=World.Corner(x,z,u-dz,v+dx);
-        e.isVoid=!World.Inside(x+dx,z+dz);
+        e.isVoid=!World.Inside(x+dx,z+dz)||World.IsRock(x+dx,z+dz);e.bare=!World.IsWall(x,z);
+        if(e.isVoid&&e.bare)return e;       // rock rises straight from low ground
         float la=e.isVoid?-5:World.Corner(x+dx,z+dz,u-dx,v-dz),lb=e.isVoid?-5:World.Corner(x+dx,z+dz,u-dz-dx,v+dx-dz);
         if(a+b<=la+lb+.01f)return e;
         e.any=true;e.flat=Mathf.Abs(a-b)<.01f;e.top=a;e.end=b;e.low=Mathf.Min(la,lb);
@@ -97,7 +114,7 @@ sealed class DeckDetails
                 var c=Cell(i);var e=Look(c.x,c.y,j);
                 if(!e.any){i++;continue;}
                 int n=1;
-                if(e.flat)while(i+n<length){var q=Cell(i+n);var f=Look(q.x,q.y,j);if(!f.any||!f.flat||f.top!=e.top||f.isVoid!=e.isVoid)break;e.low=Mathf.Min(e.low,f.low);n++;}
+                if(e.flat)while(i+n<length){var q=Cell(i+n);var f=Look(q.x,q.y,j);if(!f.any||!f.flat||f.top!=e.top||f.isVoid!=e.isVoid||f.bare!=e.bare)break;e.low=Mathf.Min(e.low,f.low);n++;}
                 // Left end of the run at the lip.
                 var start=new Vector3(c.x+.5f+.5f*d.x-.5f*right.x,0,c.y+.5f+.5f*d.y-.5f*right.y);
                 Run(start,new Vector3(right.x,0,right.y),turn,e,n,j*1000+row,i);
@@ -112,7 +129,7 @@ sealed class DeckDetails
             var along=new Vector3(outward.z,0,-outward.x);
             if(Vector2.Dot(q-p,new Vector2(along.x,along.z))<0)(p,q)=(q,p);
             float bend=cut.Outward?Bend:-Bend;
-            Strip(new Vector3(p.x,0,p.y),along,Quaternion.LookRotation(outward),(q-p).magnitude,Mathf.Max(cut.odd,cut.other),cut.isVoid?Mathf.Min(-2,cut.odd-2):Mathf.Min(cut.odd,cut.other),cut.isVoid,bend,bend);
+            Strip(new Vector3(p.x,0,p.y),along,Quaternion.LookRotation(outward),(q-p).magnitude,Mathf.Max(cut.odd,cut.other),cut.isVoid?cut.odd-2:Mathf.Min(cut.odd,cut.other),!Walled(cut.x,cut.z),bend,bend);
         }
         foreach(var pair in chunks)
         {
@@ -132,12 +149,11 @@ sealed class DeckDetails
             // Ramp flank: shear the cap and a panel to follow the slope. The ground hides their lower part.
             var shear=Matrix4x4.identity;shear.m10=e.end-e.top;
             var m=Matrix4x4.TRS(start+Vector3.up*e.top,turn,Vector3.one)*shear;
-            Put("Cap1",m);Put("Panel1",m);
-            if(e.isVoid){var low=Matrix4x4.TRS(start,turn,Vector3.one);Put("Rib1",low);}
+            Put("Curb1",m);Put("Panel1",m);
             return;
         }
-        // The Outlands cover the foot of the border walls.
-        float bottom=e.isVoid?Mathf.Min(-2,e.top-2):e.low;
+        // The Outlands cover the foot of the walls that face rock.
+        float bottom=e.isVoid?e.top-2:e.low;
         if(Stage.Calm)
         {
             var end=start+along*n;float left=0,right=0,bendLeft=0,bendRight=0;
@@ -145,7 +161,7 @@ sealed class DeckDetails
             else Post(start,e.top,bottom);
             if(World.CutAt(Mathf.RoundToInt(end.x),Mathf.RoundToInt(end.z),out var b)){right=b.size;bendRight=b.Outward?Bend:-Bend;}
             else Post(end,e.top,bottom);
-            Strip(start+along*left,along,turn,n-left-right,e.top,bottom,e.isVoid,bendLeft,bendRight);
+            Strip(start+along*left,along,turn,n-left-right,e.top,bottom,e.bare,bendLeft,bendRight);
             // One lamp every nine cells or so, never close to a corner.
             var outward=turn*Vector3.forward;int count=n<5?0:Mathf.Max(1,Mathf.RoundToInt(n/9f));
             if(!e.isVoid&&outward.z<.5f&&e.top-bottom>1.5f)for(int i=0;i<count;i++)Lamps.Add((start+along*Mathf.Round((i+.5f)*n/count)+outward*.10f+Vector3.up*(e.top-1.0f),turn));
@@ -193,8 +209,9 @@ sealed class DeckDetails
         mesh.vertices=points;mesh.RecalculateBounds();
         return mitred[key]=mesh;
     }
-    /// <summary>One straight wall of any length: a parapet, a panel per storey and the hull at the arena's edge.</summary>
-    void Strip(Vector3 start,Vector3 along,Quaternion turn,float length,float top,float bottom,bool isVoid,float left,float right)
+    static bool Walled(int x,int z)=>World.IsWall(x,z)||World.IsWall(x-1,z)||World.IsWall(x,z-1)||World.IsWall(x-1,z-1);
+    /// <summary>One straight cliff of any length: a panel per storey, and a low kerb where no wall stands on it.</summary>
+    void Strip(Vector3 start,Vector3 along,Quaternion turn,float length,float top,float bottom,bool kerb,float left,float right)
     {
         if(length<.01f)return;
         int n=Mathf.Max(1,Mathf.RoundToInt(length/2));
@@ -203,19 +220,16 @@ sealed class DeckDetails
         {
             float a=i==0?left:0,b=i==n-1?right:0;
             void Piece(string name,float y)=>Put(Mitre(name+size,stretch,a,b),Matrix4x4.TRS(start+along*(i*width)+Vector3.up*y,turn,Vector3.one));
-            Piece("Cap",top);
+            if(kerb)Piece("Curb",top);
             for(float y=top;y>bottom+.05f;y-=2)Piece("Panel",y);
         }
-        if(!isVoid||Stage.Calm)return;
-        int parts=Mathf.Max(1,Mathf.RoundToInt(length/4));
-        for(int i=0;i<parts;i++)Put("Hull4",Matrix4x4.TRS(start+along*(i*length/parts),turn,new Vector3(length/parts/4,1,1)));
     }
     void Post(Vector3 p,float top,float bottom)
     {
         var key=new Vector3Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(top*4),Mathf.RoundToInt(p.z));
         if(!posts.Add(key))return;
         p.x=key.x;p.z=key.z;
-        Put("PostHead",Matrix4x4.TRS(p+Vector3.up*top,Quaternion.identity,Vector3.one));
+        if(!Walled(key.x,key.z))Put("PostHead",Matrix4x4.TRS(p+Vector3.up*top,Quaternion.identity,Vector3.one));
         for(float y=top;y>bottom+.05f;y-=2)Put("Post",Matrix4x4.TRS(p+Vector3.up*y,Quaternion.identity,Vector3.one));
         // A lit marker on both sides of every ramp mouth.
         for(int z=-1;z<=0;z++)for(int x=-1;x<=0;x++)

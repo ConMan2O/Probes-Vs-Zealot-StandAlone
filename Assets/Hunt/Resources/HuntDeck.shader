@@ -99,16 +99,10 @@ Shader "Hunt/Deck"
                 }
                 else
                 {
-                    // Wall tops: a paved walk along the parapet behind a pale kerb. Its corners run at 45 degrees like the wall.
-                    float wall=ramp?0:mask.a,top=smoothstep(.5-px*.25-.01,.5+px*.25+.01,wall);
+                    float wall=ramp?0:mask.a;
                     float3 base=HuntGround(ramp?3:2,zone);
                     c=base*lerp(1,grain,.42)*(.90+.2*big.r);
-                    if(top>.5)
-                    {
-                        float2 g=p*.5+.25*floor(p.yx);float2 f=abs(frac(g)-.5);float cut2=max(f.x,f.y);
-                        c*=.50*(.92+.16*cellAt(floor(g)).x)*(1-.30*smoothstep(.5-.03-px,.5,cut2));
-                    }
-                    else if(style.y<.5)
+                    if(style.y<.5)
                     {
                         // Broad slabs with dark open joints, and a few finer cracks inside some of them.
                         float2 w=p+(Noise4(p*.09).xy-.5)*2.6+(Noise4(p*.43).xy-.5)*.35;float id,id2;
@@ -131,10 +125,8 @@ Shader "Hunt/Deck"
                         float2 w=p+(Noise4(p*.16).xy-.5)*2.4;float id;float d=Joint(w*.55,id)/.55;
                         c*=1-.42*(1-smoothstep(.01,.05+px*.8,d))*smoothstep(.62,.74,big.g);
                     }
-                    // Kerb: one light stone edge, and the shade it throws on the deck.
-                    float rise=(wall-.5);
-                    c*=1+.62*band(rise-.10,.075,px*.6+.01)*(1-smoothstep(.2,.6,px));
-                    c*=1-.45*smoothstep(-.22,-.01,rise)*(1-top);
+                    // A narrow soft shade at the foot of the wall, never a dark band.
+                    c*=1-.34*smoothstep(-.26,0,wall-.5);
                     if(ramp)
                     {
                         float run=dot(p,v.info.xy),wl=dot(p,abs(v.info.yx))-v.kind.w,half1=v.kind.y;
@@ -144,7 +136,7 @@ Shader "Hunt/Deck"
                 }
                 // Contact shade under walls and buildings.
                 int foots1=(int)round(v.info.w)&15;
-                c*=1-.42*exp(-2.6*side(foots1,q));
+                c*=1-.30*exp(-2.6*side(foots1,q));
                 c*=1-.28*SAMPLE_TEXTURE2D(_HuntBlocks,sampler_HuntBlocks,p/256).r;
                 float3 T=normalize(float3(1,v.info.x*.6667,0)),B=normalize(float3(0,v.info.y*.6667,1));
                 float fade=lerp(.75,.35,smoothstep(.02,.10,px));N=normalize(float3(N.xy*fade,N.z));

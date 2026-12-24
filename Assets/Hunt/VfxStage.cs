@@ -56,7 +56,7 @@ public static class Stage
         new[]{"1a1d1c","2b3b1c","464641","6b6a62","8fa9ad","39352a"},   // turf under cracked stone
         new[]{"1f1b16","4b3f2b","5a5146","80766a","b79f82","3c3224"},   // sand under cracked sandstone
         new[]{"17181b","292a2e","34383c","5c6268","a39ea6","242325"},   // cinder under steel plates
-        new[]{"191d21","323b41","4a5258","78828a","a9c4dc","30363b"},   // frosted turf under steel plates
+        new[]{"191d21","262f35","4a5258","78828a","a9c4dc","30363b"},   // frosted turf under steel plates
         new[]{"18161d","2b2835","464450","6e6a7a","a39cb8","2c2833"}};  // violet turf under cracked stone
     // Low ground texture layer (6 turf, 5 soil), high ground pattern (0 cracked stone, 1 plates).
     static readonly Vector4[] Styles={new(6,0),new(5,0),new(5,1),new(6,1),new(6,0)};
@@ -111,13 +111,8 @@ public static class Stage
             f[i]=d;
         }
     }
-    /// <summary>Wall tops and everything outside them. The ground shader rounds the border between this and the deck to 45 degrees.</summary>
-    static bool Wall(int x,int z)=>!World.Inside(x,z)||World.Slope(x,z)==Vector2Int.zero&&(World.Rim(x,z)||World.Level(x,z)>=128&&!World.Walkable(x,z)||World.Level(x,z)==64&&Beside(x,z));
-    static bool Beside(int x,int z)
-    {
-        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)if(World.Rim(x+i,z+j)&&World.Level(x+i,z+j)>=128)return true;
-        return false;
-    }
+    /// <summary>Walls, for the shade they throw on the floor beside them.</summary>
+    static bool Wall(int x,int z)=>World.IsWall(x,z)||World.IsRock(x,z);
     // Centre and pointing direction along x.
     static readonly Vector4[] joinedSigns={new(84.6f,221.6f,1,0),new(84.4f,198,1,0),new(164.8f,219.1f,-1,0),new(164.2f,189.1f,-1,0)},signs=new Vector4[4];
     static void Survey()

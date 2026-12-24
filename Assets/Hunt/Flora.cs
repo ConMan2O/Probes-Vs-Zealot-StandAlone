@@ -91,15 +91,14 @@ public static class Flora
         var ore=new HashSet<int>();
         foreach(var m in World.Minerals){int c=(int)m.x+256*(int)m.z;ore.Add(c);ore.Add(c-1);}
         foreach(var l in World.Barriers)for(int z=l.y;z<=l.z;z++)ore.Add(l.x+256*z);
-        var statue=World.HasStatue?new RectInt(World.Statue.x,World.Statue.y,3,3):default;
-        bool Shut(int x,int z)=>World.Inside(x,z)&&World.Level(x,z)>0&&!World.Walkable(x,z)&&World.Slope(x,z)==Vector2Int.zero&&!World.Rim(x,z)&&!statue.Contains(new Vector2Int(x,z))&&!ore.Contains(x+256*z);
+        bool Shut(int x,int z)=>World.IsRock(x,z)&&World.Level(x,z)==64;
         // How far a blocked cell is from the nearest open one: trees may grow tall only where they cover nothing.
         float Room(int x,int z)
         {
             for(int r=1;r<4;r++)for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++)if(World.Walkable(x+i,z+j))return r;
             return 4;
         }
-        Vector3 On(float x,float z)=>new(x,World.Height(x,z)-.02f,z);
+        Vector3 On(float x,float z)=>new(x,(World.IsRock((int)x,(int)z)?Outlands.Height(x,z)-.08f:World.Height(x,z)-.02f),z);
         var trees=new List<Vector2>();
         bool Free(Vector2 p,float gap){foreach(var t in trees)if((t-p).sqrMagnitude<gap*gap)return false;return true;}
         // Wall tops keep their own spacing: what grows in the trench below them does not count.
