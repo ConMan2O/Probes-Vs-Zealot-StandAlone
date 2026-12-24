@@ -26,7 +26,7 @@ public partial class Hunt {
         alerts.Clear();
         for(int i=0;i<3;i++){
             var a=new Alert();
-            a.box=new VisualElement().Skin("alert",24).Pin(matchLayer,8,float.NaN,float.NaN,RadarSize+72+i*37,312,34);a.box.name=Dock;
+            a.box=new VisualElement().Skin("alert",24).Pin(matchLayer,8,float.NaN,float.NaN,radarHigh+84+i*37,312,34);a.box.name=Dock;
             a.icon=Kit.Icon(a.box,"Glyphs/alert",10,7,20,amber);
             a.text=Kit.Text(a.box,"",39,0,226,15,pale,TextAnchor.MiddleLeft,false,34);
             a.time=new Txt(13,slate,TextAnchor.MiddleRight,false).Pin(a.box,float.NaN,0,10,0,50);
@@ -62,7 +62,7 @@ public partial class Hunt {
         foreach(var a in alerts){
             float age=now-a.born;bool on=age<6&&a.key!="";
             a.box.Show(on);if(!on)continue;
-            a.box.style.bottom=RadarSize+72+row++*37;
+            a.box.style.bottom=radarHigh+84+row++*37;
             a.box.style.opacity=age>4.5f?(6-age)/1.5f:1;
             a.box.style.left=8;
         }

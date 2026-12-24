@@ -197,8 +197,8 @@ public static partial class World
         for(int z=bounds.yMin&~31;z<bounds.yMax;z+=32)
         for(int x=bounds.xMin&~31;x<bounds.xMax;x+=32)
             Chunk(place,ground,x,z);
+        Parapets.Build(place,plating);
         plating.Build();
-        Parapets.Build(place);
         Dressing.Build(place,theme);
         if(Stage.Calm&&current>0)Outlands.Build(place,current);
         if(current>0)Flora.Build(place);
@@ -273,11 +273,11 @@ public static partial class World
             for(int t=0;t<4;t++){detail.Add(data);kinds.Add(family);}
             triangles.Add(k);triangles.Add(k+1);triangles.Add(k+2);triangles.Add(k);triangles.Add(k+2);triangles.Add(k+3);
         }
-        // Under the leaning face of a wall lies the ground at its foot.
+        // Round the foot of a wall, and under every corner that is cut away, lies the ground below. A cut reaches two cells deep.
         void Foot(int x,int z)
         {
             int here=grid[x+256*z],best=0,bx=x,bz=z;bool drop=false;
-            for(int v=-1;v<2;v++)for(int u=-1;u<2;u++)
+            for(int far=1;far<3&&best==0;far++)for(int v=-far;v<=far;v++)for(int u=-far;u<=far;u++)
             {
                 int a=x+u,b=z+v;if(!Inside(a,b)||IsRock(a,b)){drop=true;continue;}
                 int level=grid[a+256*b];if((level&63)!=0){drop=true;continue;}

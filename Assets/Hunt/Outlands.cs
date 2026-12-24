@@ -189,10 +189,9 @@ public static class Outlands
         if(low<9)y=crest*Step(-.02f,.95f,low+(low>.1f&&inner?(grit-.5f)*.5f:0))-.03f;
         if(deck<9)
         {
-            float high=inner?Mathf.Min(crest,top-.7f):Mathf.Max(crest,top+(front?-.7f:1.1f)+rough*(front?.35f:1)),foot=top-1.55f;
-            // Beside low ground the ditch runs out level with it.
-            if(low<9)foot=Mathf.Max(foot,.2f);
-            y=Mathf.Min(y,Mathf.Lerp(foot+(grit-.5f)*.2f,high,Step(.9f,2.7f,deck)));
+            float high=inner?Mathf.Min(crest,top-.7f):Mathf.Max(crest,top+(front?-.7f:1.1f)+rough*(front?.35f:1)),foot=low<3.5f?-.03f:top-2.03f;
+            // The ditch starts level with the ground at the foot of the wall.
+            y=Mathf.Min(y,Mathf.Lerp(foot+(grit-.5f)*.2f*Step(.2f,.8f,deck),high,Step(.9f,2.7f,deck)));
         }
         if(y>90)y=crest;
         // Broken faces: every grid point of a slope is knocked about a little.

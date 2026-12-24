@@ -42,6 +42,10 @@ public partial class Duel {
     public bool Swept(Vector2 p)=>scanTime>0&&Vector2.Distance(sweep,p)<=rules.ScanRadius||
         scan2Time>0&&Vector2.Distance(sweep2,p)<=sweep2Radius;
     public float RunSpeed=>channel>0?0:(Rules.RunnerSpeed+(time<Rules.BurstTime?Rules.BurstBonus:0))*(secondary==3?1.6f:1)*(cloak>0?2.5f:1)*Rate(runner);
+    /// <summary>The same for a unit. A building is measured to its nearest side.</summary>
+    public bool HunterDetects(Unit u)=>HunterDetects(u.kind<0?u.p:Edge(hunter.p,u.p,Width(u.plan)*.5f-.01f));
+    /// <summary>Cloaked, but in plain sight of the Zealot: a faint shimmer shows where it is. It can not be attacked.</summary>
+    public bool Glimpsed(Unit u)=>active&&u.hp>0&&u.carrier==null&&(u==runner?ride==null&&(cloak>0||ninja):u!=hunter&&ninja)&&Seen(u.p,true)&&!Visible(u,true);
     public bool Detected(Vector2 p){
         if(stealth<=0)return true;
         foreach(var b in buildings.Values)if(b.kind==6&&b.build<=0&&Vector2.Distance(b.p,p)<=10)return true;

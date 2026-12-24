@@ -283,7 +283,7 @@ public partial class Hunt {
         // Nothing selected, nothing in the way.
         infoBox.Show(u!=null||field);singleBox.Show((u!=null||field)&&!group);manyBox.Show(group);portraitWell.Show(u!=null||field);
         if(field)SetPortrait(d.Rich(rockPicked)?"CrystalRich":"Crystal","Idle");
-        if(u!=null)SetPortrait(ModelName(u),VisualState(u));
+        if(u!=null)SetPortrait(ModelName(u),u.kind<0?"Idle":VisualState(u));
         TickCargo(group?null:u);
         if(u!=null&&!group){
             float max=MaxHealth(u),f=u.hp/max;

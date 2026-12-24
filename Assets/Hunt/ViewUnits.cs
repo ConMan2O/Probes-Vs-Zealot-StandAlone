@@ -47,6 +47,7 @@ public partial class Hunt {
         public float roomAt;public Vector2 room; // how far a vehicle is drawn from its true spot to clear a cliff
         public Vector2 scatter;    // survivors of a wreck share one spot in the rules; shown spread around it
         public (string model,int level,float build,int wear,bool known) seen; // how the hunter last saw a building
+        public bool glimpsed;public float glint;
         public bool visible,mover,upgrading,building,released;
     }
     // A passenger shown on a vehicle's seat. Capacity counts everyone; only as many as there are seats are drawn.
@@ -250,7 +251,9 @@ public partial class Hunt {
         if(dead&&v.died<0){v.died=Time.time;rig.Override(null);rig.Fire(Clip.Death);if(v.visible){Viewed?.Invoke(u,ViewEvent.Death);Shake(.6f,v.at.position);}}
         if(!dead&&v.died>=0){v.died=-1;rig.Revive();}
         v.visible=dead&&(u==d.hunter||u==d.runner)?v.visible||Sees(v):(!dead||Time.time<v.died+3)&&Sees(v);     // a fallen hero lies there to the end
-        if(v.root.activeSelf!=v.visible)v.root.SetActive(v.visible);
+        v.glimpsed=red&&playing&&!dead&&!v.visible&&d.Glimpsed(u);
+        bool shows=v.visible||v.glimpsed;
+        if(v.root.activeSelf!=shows)v.root.SetActive(shows);
         // The hunter drops onto the field when the head start ends.
         if(playing&&u==d.hunter&&d.active&&!v.released){
             v.released=true;
@@ -271,7 +274,7 @@ public partial class Hunt {
         // Ride ramps smoothly rather than snapping at cell borders.
         if(v.mover&&!jumped&&playing&&Time.time>v.hop+HopTime)place.y=Mathf.Lerp(v.at.position.y,place.y,1-Mathf.Exp(-dt*22));
         v.at.position=place;
-        if(!v.visible)return;
+        if(!shows)return;
 
         v.aimHold-=dt;
         if(v.mover&&playing){
@@ -311,7 +314,13 @@ public partial class Hunt {
         }
         // Own units under a cloak show refraction. The enemy never gets this far unless detected.
         bool cloaked=playing&&!dead&&(u==d.hunter?red&&d.stealth>0:!red&&(u==d.runner&&d.cloak>0||d.ninja));
-        rig.Override(cloaked?HuntArt.Cloak:null);
+        rig.Override(v.glimpsed?HuntArt.Glimmer:cloaked?HuntArt.Cloak:null,!v.glimpsed);
+        if(v.glimpsed){
+            // Standing still it is a trace in the air, moving it is plain enough to follow. The nearer the clearer.
+            float near=Mathf.InverseLerp(d.rules.Sight,d.rules.Detect,Vector2.Distance(d.hunter.p,u.p));
+            v.glint=Mathf.MoveTowards(v.glint,Mathf.Lerp(.24f,.42f,near)+(v.mover?.20f+.75f*Mathf.Clamp01(v.speed/3):0),dt*1.6f);
+            rig.Faint(v.glint);
+        }else v.glint=0;
         if(u.kind==Duel.Miner)rig.Look(0,MinerTones[Mathf.Clamp(u.level,1,9)-1]);
         if(u.kind==Duel.Miner)rig.cargo=Mathf.MoveTowards(rig.cargo,playing&&d.Digging(u)&&d.Dug(u)>.6f?1:0,dt*6);
         rig.Tick(dt);

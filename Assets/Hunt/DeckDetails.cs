@@ -208,7 +208,7 @@ sealed class DeckDetails
     }
     internal static bool Walled(int x,int z)=>World.IsWall(x,z)||World.IsWall(x-1,z)||World.IsWall(x,z-1)||World.IsWall(x-1,z-1);
     /// <summary>One straight cliff of any length: a panel per storey, and a low kerb where no wall stands on it.</summary>
-    void Strip(Vector3 start,Vector3 along,Quaternion turn,float length,float top,float bottom,bool kerb,float left,float right)
+    internal void Strip(Vector3 start,Vector3 along,Quaternion turn,float length,float top,float bottom,bool kerb,float left,float right)
     {
         if(length<.01f)return;
         int n=Mathf.Max(1,Mathf.RoundToInt(length/2));

@@ -55,12 +55,13 @@ public partial class Hunt {
             foreach(var t in portraitModel.GetComponentsInChildren<Transform>(true))t.gameObject.layer=PortraitLayer;
             foreach(var a in portraitModel.GetComponentsInChildren<Animation>())a.cullingType=AnimationCullingType.AlwaysAnimate;
             var b=Tight(portraitModel);
-            // Tall figures are framed on the upper body, structures whole.
+            // Tall figures are framed on head and shoulders, structures whole.
             bool figure=model.StartsWith("Hunter")||model.StartsWith("Merc")&&model!="MercCenter";
-            portraitSpan=figure?b.size.y*.47f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.70f:.80f);
+            portraitSpan=figure?b.size.y*.37f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.70f:.80f);
             portraitSince=Time.unscaledTime;
-            portraitCenter=figure?new Vector3(b.center.x,b.max.y-b.size.y*.235f,b.center.z):b.center;
-            if(portraitRig)portraitRig.Fire(Clip.Spawn,1.5f);
+            portraitCenter=figure?new Vector3(b.center.x,b.max.y-b.size.y*.180f,b.center.z):b.center;
+            if(portraitRig&&!Acts)portraitRig.Fire(Clip.Spawn,1.5f);
+            Cast();
             portraitNext=0;portraitState="";
         }
         if(state!=portraitState){
@@ -114,10 +115,11 @@ public partial class Hunt {
         if(!portraitModel||Time.unscaledTime<portraitNext)return;
         float dt=Mathf.Min(.1f,Time.unscaledTime-portraitNext+.033f);
         portraitNext=Time.unscaledTime+.02f;
-        if(portraitRig){portraitRig.Tick(dt);portraitRig.Pose();}
+        if(portraitRig){portraitRig.Tick(dt);portraitRig.Pose();Perform(dt);}
         // The camera breathes: a slow arc, a small rise and fall, and a short push in when the picture changes. A hit shakes it.
         float now=Time.unscaledTime,close=Mathf.Clamp01((now-portraitSince)/.45f);close=1-(1-close)*(1-close);
-        float yaw=24+13*Mathf.Sin(now*.42f)+3*Mathf.Sin(now*.97f),rise=13+3*Mathf.Sin(now*.31f+1);
+        // Living units are filmed by a camera that stands still, so that it is they who move. Buildings turn slowly.
+        float yaw=Acts?20+1.6f*Mathf.Sin(now*.23f):24+13*Mathf.Sin(now*.42f)+3*Mathf.Sin(now*.97f),rise=Acts?9+.7f*Mathf.Sin(now*.31f+1):13+3*Mathf.Sin(now*.31f+1);
         var shown=Shown;float life=shown==null?1:shown.hp/Mathf.Max(1,MaxHealth(shown));
         if(life<portraitLife-.002f)portraitJolt=1;portraitLife=life;
         portraitJolt=Mathf.MoveTowards(portraitJolt,0,dt*2.6f);

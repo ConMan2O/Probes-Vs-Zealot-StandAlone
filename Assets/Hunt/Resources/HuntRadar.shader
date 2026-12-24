@@ -27,8 +27,8 @@ Shader "Hunt/Radar"
                 half known=smoothstep(.35,.65,s.g);
                 // Out of sight the ground also loses its colour, so the lit part stands out without a border.
                 half l=dot(c,half3(.3,.6,.1));
-                half3 night=lerp(l.xxx*half3(.8,.95,1.1),c,.45)*lerp(.42,.56,known);
-                return half4(lerp(night,c*1.32,now),m.a);
+                half3 night=lerp(l.xxx*half3(.9,.96,1.04),c,.72)*lerp(.60,.70,known);
+                return half4(lerp(night,c*1.45,now),m.a);
             }
             ENDHLSL
         }

@@ -1028,6 +1028,20 @@ public static partial class SimTests
         d.runner.p += Vector2.zero;
         Build(d,1); Check("cloak field on",d.ninja); Same("ten percent faster",1.1,d.GasMultiplier,.001);
         d.hunter.p = d.home; Check("runner hidden",!d.Visible(d.runner,true));
+        // A cloak still shimmers in plain sight, can not be struck, and fails a step beyond the reach of the blades.
+        var wallOf = default(Duel.Unit); foreach (var b in d.buildings.Values) wallOf = b;
+        var side = Vector2.zero;
+        foreach (var way in new[]{Vector2.up,Vector2.down,Vector2.left,Vector2.right})
+        {
+            bool open = true; for (float s=.6f; s<=4; s+=.2f) open &= World.Walkable((int)(d.runner.p.x+way.x*s),(int)(d.runner.p.y+way.y*s));
+            if (open) { side = way; break; }
+        }
+        Check("room beside the runner",side != Vector2.zero);
+        d.hunter.p = d.runner.p+side*4; Check("shimmer in sight",d.Glimpsed(d.runner)&&!d.Visible(d.runner,true));
+        d.hunter.p = d.runner.p+side*2.7f; Check("still a shimmer",d.Glimpsed(d.runner)&&!d.Visible(d.runner,true));
+        d.hunter.p = d.runner.p+side*2.4f; Check("plain when close",!d.Glimpsed(d.runner)&&d.Visible(d.runner,true));
+        d.hunter.p = wallOf.p+new Vector2(0,Duel.Width(wallOf.plan)*.5f+2.4f); Check("building plain when close",d.HunterDetects(wallOf));
+        d.hunter.p = d.runner.p+side*(d.rules.Sight+2); Check("no shimmer out of sight",!d.Glimpsed(d.runner));
         Build(d,2); d.Step(); Check("a turret ends it",!d.ninja);
         d = Fresh(1000); Camp(d); d.Order(false,148,0); Until(d,61); Build(d,1); Check("toggle keeps it off",!d.ninja);
     }

@@ -165,6 +165,9 @@ public static class HuntArt
     }
     /// <summary>Marks a rig as cloaked. Each part then wears its own texture under the cyan sheen.</summary>
     public static Material Cloak => cloak ? cloak : cloak = new Material(Resources.Load<Shader>("Cloak")) { name = "Cloak" };
+    static Material glimmer;
+    /// <summary>What the Zealot sees of a cloaked enemy: bent air and a thin sheen on the edges.</summary>
+    public static Material Glimmer => glimmer ? glimmer : glimmer = new Material(Resources.Load<Shader>("Glimmer")) { name = "Glimmer" };
     static readonly Dictionary<Material, Material> Veiled = new();
     public static Material Veil(Material mat)
     {

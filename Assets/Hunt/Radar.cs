@@ -11,7 +11,9 @@ public partial class Hunt {
     VisualElement radarBox,radarMap;
     Quads radarMarks;
     Push heroButton,lockButton,idleButton,menuButton;
-    const float RadarSize=296;
+    // The frame fits the arena: wide maps get a wide frame.
+    const float RadarWide=540,RadarTall=352;
+    float radarHigh=RadarTall;
     bool OverRadar(Vector2 cursor)=>radarBox!=null&&radarBox.worldBound.Contains(new Vector2(cursor.x,Screen.height-cursor.y)/scale);
     static readonly System.Collections.Generic.List<Texture2D> thumbnails=new();
     static Texture2D Paint(Rect sector,int grain)=>Chart.Draw(sector,(int)sector.width*grain,(int)sector.height*grain);
@@ -41,7 +43,7 @@ public partial class Hunt {
         var held=RenderTexture.active;Graphics.Blit(radarImage,radarView,radarInk,0);RenderTexture.active=held;
     }
     void BuildRadar(){
-        radarBox=new VisualElement().Skin("console_"+Faction,76).Pin(matchLayer,-6,float.NaN,float.NaN,-6,RadarSize+28,RadarSize+28);
+        radarBox=new VisualElement().Skin("console_"+Faction,76).Pin(matchLayer,-6,float.NaN,float.NaN,-6,RadarTall+40,RadarTall+40);
         radarBox.name=Dock;
         var well=new VisualElement().Ghost().Skin("well",30).Pin(radarBox,14,14,14,14);
         radarMap=new VisualElement();well.Add(radarMap);radarMap.style.position=Position.Absolute;
@@ -56,13 +58,13 @@ public partial class Hunt {
         radarMap.RegisterCallback<PointerUpEvent>(e=>{if(!trackingMap)return;trackingMap=false;radarMap.ReleasePointer(e.pointerId);});
         radarMap.RegisterCallback<PointerCaptureOutEvent>(e=>trackingMap=false);
         // Three small keys above the map: your unit, the camera, and workers with nothing to do.
-        heroButton=new Push("",()=>SelectHero(true),16,red?"hunter":"runner").Pin(matchLayer,8,float.NaN,float.NaN,RadarSize+28,86,36);
+        heroButton=new Push("",()=>SelectHero(true),16,red?"hunter":"runner").Pin(matchLayer,8,float.NaN,float.NaN,radarHigh+40,86,36);
         heroButton.name=Dock;heroButton.Set("",Keys.Name("hero"));
         heroButton.tip=t=>{t.title="Select "+(red?HunterName:ProbeName);t.key=Keys.Name("hero");t.body="Selects your main unit and centres the camera on it.";};
-        lockButton=new Push("",()=>ToggleLock(),16,"camera").Pin(matchLayer,98,float.NaN,float.NaN,RadarSize+28,82,36);
+        lockButton=new Push("",()=>ToggleLock(),16,"camera").Pin(matchLayer,98,float.NaN,float.NaN,radarHigh+40,82,36);
         lockButton.name=Dock;lockButton.Set("",Keys.Name("follow"));
         lockButton.tip=t=>{t.title=follow?"Camera follows":"Camera free";t.key=Keys.Name("follow");t.body=chasing?"Riding along with the vehicle. Pan to look around, "+Keys.Name("center")+" comes back. Press to lock it on.":"Keeps the camera on your main unit.";};
-        idleButton=new Push("",()=>NextIdle(Ctrl),16,"miner").Pin(matchLayer,184,float.NaN,float.NaN,RadarSize+28,112,36);
+        idleButton=new Push("",()=>NextIdle(Ctrl),16,"miner").Pin(matchLayer,184,float.NaN,float.NaN,radarHigh+40,112,36);
         idleButton.name=Dock;idleButton.Set("",Keys.Name("idle"));idleButton.Show(false);
         idleButton.tip=t=>{
             int crews=0;foreach(var u in idlers)if(u.kind==Duel.Constructor)crews++;
@@ -73,12 +75,13 @@ public partial class Hunt {
     }
     void FitRadar(){
         if(radarMap==null||!playing)return;
-        const float inner=RadarSize-12;
-        float ratio=Mathf.Min(inner/Sector.width,inner/Sector.height);
+        float ratio=Mathf.Min(Mathf.Min(RadarWide,(Screen.width/scale-764)*.5f-36)/Sector.width,RadarTall/Sector.height);
         // Whole screen pixels, so that every line of the chart stays sharp.
         var dots=new Vector2Int(Mathf.Max(8,Mathf.RoundToInt(Sector.width*ratio*scale)),Mathf.Max(8,Mathf.RoundToInt(Sector.height*ratio*scale)));
         var size=(Vector2)dots/scale;
-        var s=radarMap.style;s.width=size.x;s.height=size.y;s.left=6+Mathf.Round((inner-size.x)/2*scale)/scale;s.top=6+Mathf.Round((inner-size.y)/2*scale)/scale;
+        var s=radarMap.style;s.width=size.x;s.height=size.y;s.left=6;s.top=6;
+        radarHigh=size.y;radarBox.style.width=size.x+40;radarBox.style.height=size.y+40;
+        heroButton.style.bottom=lockButton.style.bottom=idleButton.style.bottom=radarHigh+40;
         if(chartFor!=(Sector,dots)||!radarView||!radarImage){
             chartFor=(Sector,dots);
             if(radarImage)Destroy(radarImage);if(radarView){radarView.Release();Destroy(radarView);}
@@ -114,8 +117,8 @@ public partial class Hunt {
         void Arrow(float r,Color32 tone)=>radarMarks.Quad(p+way*r*1.25f,p+side*r-way*r*.85f,p-way*r*.4f,p-side*r-way*r*.85f,tone);
         Arrow(6.6f,new Color32(0,0,0,235));Arrow(4.5f,c);
     }
-    // One tone per task and one flat block per building. Walls are quiet lines, guns are amber, the Generator is the brightest.
-    static readonly Color32 heart=new(96,255,168,255),wallTone=new(150,176,186,255),gunTone=new(255,186,70,255),workTone=new(94,190,232,255),mineTone=new(56,150,120,255),hurtTone=new(255,60,36,255);
+    // One flat green block with a black edge per building. Walls are darker, guns amber, the Generator is the brightest.
+    static readonly Color32 heart=new(150,255,90,255),wallTone=new(34,128,30,255),gunTone=new(255,196,60,255),workTone=new(44,196,36,255),mineTone=new(30,150,44,255),hurtTone=new(255,60,36,255);
     /// <summary>Drawing order: mines, walls, other buildings, guns, then the Generator on top.</summary>
     static int Layer(int kind)=>kind switch{9=>0,1=>1,2=>3,0=>4,_=>2};
     void Plot(Duel.Unit u,Vector2 p,float cell,bool old=false){
@@ -184,8 +187,8 @@ public partial class Hunt {
         }
         float lo=CenterHeight*scale/Screen.height;
         var a=RadarCorner(0,lo);var b=RadarCorner(1,lo);var e=RadarCorner(1,1);var f=RadarCorner(0,1);
-        var white=new Color32(255,255,255,120);
-        c.Line(a,b,1.2f,white);c.Line(b,e,1.2f,white);c.Line(e,f,1.2f,white);c.Line(f,a,1.2f,white);
+        var white=new Color32(255,255,255,225);
+        c.Line(a,b,1.5f,white);c.Line(b,e,1.5f,white);c.Line(e,f,1.5f,white);c.Line(f,a,1.5f,white);
         // The two main units last, on top of everything.
         foreach(var v in views.Values){
             var u=v.unit;if(!v.visible||u.hp<=0||u!=d.runner&&u!=d.hunter)continue;

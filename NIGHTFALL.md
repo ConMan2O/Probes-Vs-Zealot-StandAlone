@@ -54,7 +54,7 @@ Look for mineral crates every 25 seconds. Move the runner next to a crate within
  Hover for cost and requirements. Salvage returns 75% of completed construction costs on eligible structures after a five second delay. Open Salvage again to cancel. Options changes local appearance and size.
 
 ## Match strategy
-* Hunter — Search ramps and high ground. Move adjacent to targets to attack automatically. Damaging structures pays credits. Return within six units of the shop to heal and buy gear using the bottom bar.
+* Hunter — Search ramps and high ground. Move adjacent to targets to attack automatically. Damaging structures pays credits. Return within six units of the shop to heal and buy gear using the bottom bar. Cloaked units and buildings in your sight leave a faint shimmer, clearer while they move. You can attack them only once you are a step beyond blade reach.
 * The first unit to die loses, even if its buildings survive.
 
 See Duel-source-notes.md for the source data and adjustments. Tools/extract_deck.py regenerates the terrain data. Ramps use linear slopes, platforms are planar, and partial movement masks collapse to one decision per tile. The units use static models and movement rotation. The rules, visibility, targeting and bots are standalone approximations.

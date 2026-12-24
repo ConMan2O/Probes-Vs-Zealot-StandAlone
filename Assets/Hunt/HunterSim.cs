@@ -23,7 +23,9 @@ public sealed partial class Rules
     public float Interval { get; private set; } = Arsenal.BasePeriod;
     public float Sight { get; private set; } = 10.5f;
     /// <summary>Cloaked units this close are visible.</summary>
-    public float Detect { get; private set; } = 2;
+    public float Detect { get; private set; } = NearSight;
+    /// <summary>Every Zealot sees through a cloak this close: a step beyond the reach of its blades.</summary>
+    public const float NearSight = 2.6f;
     /// <summary>Second scan granted by magic boots or the last ring. Radius 0: not owned.</summary>
     public float Scan2Radius { get; private set; }
     public float Scan2Delay { get; private set; } = 30;
@@ -81,7 +83,7 @@ public sealed partial class Rules
         Interval = (Final ? .3f : Arsenal.BasePeriod) / (swift ? 5 : hands?.power ?? 1);
         Speed = baseSpeed + (shoes?.power ?? 0) + (Final ? .25f : 0) + (pace == 1 ? .25f : pace == 2 ? .75f : 0);
         Sight = baseSight + (ring?.sight ?? 1) + (shoes?.sight ?? 0);
-        Detect = Math.Max(2,Math.Max(ring?.detect ?? 0,shoes?.detect ?? 0));
+        Detect = Math.Max(NearSight,Math.Max(ring?.detect ?? 0,shoes?.detect ?? 0));
         Scan2Radius = Math.Max(ring?.scan ?? 0,shoes?.scan ?? 0);
         Scan2Delay = shoes != null && shoes.scan > 0 ? shoes.scanWait : 30;
         int level = boots == 0 ? 0 : boots == 1 ? 1 : boots + 2;

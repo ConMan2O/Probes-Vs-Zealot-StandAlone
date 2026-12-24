@@ -275,6 +275,14 @@ public sealed class ModelRig : MonoBehaviour
         if (special == mat) return;
         special = mat; Apply(shadows);
     }
+    static readonly int faint = Shader.PropertyToID("_Faint");
+    MaterialPropertyBlock block;
+    /// <summary>How clearly a glimmer shows, 0..1.</summary>
+    public void Faint(float amount)
+    {
+        block ??= new MaterialPropertyBlock();block.SetFloat(faint, amount);
+        foreach (var part in parts) part.SetPropertyBlock(block);
+    }
     public void Look(int wear, Color tint)
     {
         if (wear == damage && tint == finish) return;

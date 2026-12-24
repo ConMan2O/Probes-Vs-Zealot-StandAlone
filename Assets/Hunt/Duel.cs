@@ -81,7 +81,7 @@ public partial class Duel
         if(u==hunter)return red||active&&Seen(u.p,false);
         if(!red)return true;
         if(u==runner&&(ride!=null||hidden))return false;
-        if(ninja&&!HunterDetects(u.p))return false;
+        if(ninja&&!HunterDetects(u))return false;
         return Seen(u.p,true)||active&&u.kind>=0&&Sight(hunter.p,Edge(hunter.p,u.p,Width(u.plan)*.5f-.01f),rules.Sight);
     }
     public bool CanBuild(int c)=>CanBuild(runner,c);

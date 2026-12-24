@@ -13,7 +13,7 @@ Walked and photographed in the running game on 2026-12-23, and checked against t
 | What | Where (cells) | In Nightfall |
 |---|---|---|
 | Statue, 3 x 3, blocks the way | centre 118.5, 210.5, beside the shop | Added: the Watcher, own model. Temple Ruins and CTC |
-| Four painted arrows to the shop | 84.6, 221.6 / 84.4, 198 / 164.8, 219.1 / 164.2, 189.1 | Raised platforms (`Parapets.Platforms`). They are speed regions 1-4 of the source: +1 speed for 5 s |
+| Four painted arrows to the shop | 84.6, 221.6 / 84.4, 198 / 164.8, 219.1 / 164.2, 189.1 | Raised plates, just as large as their arrows (`Parapets.Platforms`). They are speed regions 1-4 of the source: +1 speed for 5 s |
 | Broken paving under the shop | about 8 cells around it | Added on every map except Aetherfall |
 | Rows of trees | x 79.5 and 89.5 (z 163 to 178), x 78.5 (z 205 to 225) | Already there |
 | Paved tops along the cliff edge | every plateau | Added: kerb and paved walk |

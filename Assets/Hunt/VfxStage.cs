@@ -58,6 +58,8 @@ public static class Stage
         new[]{"17181b","292a2e","34383c","5c6268","a39ea6","242325"},   // cinder under steel plates
         new[]{"191d21","262f35","4a5258","78828a","a9c4dc","30363b"},   // frosted turf under steel plates
         new[]{"18161d","2b2835","464450","6e6a7a","a39cb8","2c2833"}};  // violet turf under cracked stone
+    /// <summary>Ground colours for the minimap: 0 rock, 1 low ground, 2 decks, 3 ramps.</summary>
+    public static Color Tone(int theme,int part){ColorUtility.TryParseHtmlString("#"+Flats[theme][part],out var c);return c;}
     // Low ground texture layer (6 turf, 5 soil), high ground pattern (0 cracked stone, 1 plates).
     static readonly Vector4[] Styles={new(6,0),new(5,0),new(5,1),new(6,1),new(6,0)};
     // Walls share one dark steel with a hint of the arena's own metal.
