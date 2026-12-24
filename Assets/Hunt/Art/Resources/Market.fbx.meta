@@ -65,7 +65,7 @@ ModelImporter:
       takeName: MarketRig|Idle
       internalID: 2228964138480513969
       firstFrame: 0
-      lastFrame: 239
+      lastFrame: 299
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -123,7 +123,7 @@ ModelImporter:
       takeName: MarketRig|Work
       internalID: -4571955712816223780
       firstFrame: 0
-      lastFrame: 179
+      lastFrame: 239
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

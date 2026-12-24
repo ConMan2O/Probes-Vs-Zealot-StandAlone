@@ -43,16 +43,24 @@ def A(s):
 def S(tier):
     """a black sun: tier 0 S, 1 S1, 2 S10, 3 S50, 4 S100"""
     white = metal('white','efe2c4',wear='ffffff',rough=.16,grime=.25,tint2='c79a52'); gold = metal('gold','e0a440',wear='fff4cc',rough=.18,grime=.3,tint2='8a4e12'); dark = metal('dk','140e0a',wear='4a3b26',rough=.30,lit=.6); fire = metal('fire','ffb84a',glow=7); core = metal('core','fff0c8',glow=9)
-    up = .10 if tier else .02
-    halo('ff9a2a',1.5,1.14,inner=.50,z=up,fall=1.8)
-    n = (12,12,16,20,24)[tier]
+    up = .10 if tier else .02; red = metal('red','a01420',wear='ff9a70',rough=.22,grime=.4,tint2='3a040c',met=.85); hot = metal('hot','ff3a14',glow=5)
+    # Every step adds a layer: lower laurel, wings, a second pair with a crown, then all of it burning.
+    halo(('ff9a2a','ff9a2a','ffa63a','ffa63a','ff5a24')[tier],(1.5,1.5,1.9,2.2,3.0)[tier],1.14,inner=.50,z=up,fall=(1.8,1.8,1.7,1.6,1.4)[tier])
+    n = (12,12,12,10,10)[tier]
     for i in range(n):
-        a = pi/2+2*pi*i/n; big = i%2 == 0; r1 = (.98 if big else .80)+(.0,.0,.03,.05,.07)[tier]*(1 if big else .6); r1 = min(r1, 1.06)
-        blade((.50*cos(a),up+.50*sin(a)), (r1*cos(a),up+r1*sin(a)), (.20 if big else .13)*(12/n)**.55, white if big else gold, y=.14 if big else .18, h=.09, base=.7)
-    if tier >= 2: ring(circle(.80,96,z=up), .035, gold, y=.02, h=.03, cut=.01)
-    if tier >= 3: mirror(lambda k: (blade((k*.44,up-.34),(k*1.10,up+.62),.26,white,y=.02,h=.12,bow=-k*.16), blade((k*.40,up-.50),(k*1.08,up+.16),.22,gold,y=-.01,h=.11,bow=-k*.13)))
+        a = pi/2+2*pi*i/n; big = i%2 == 0; r1 = (1.02 if big else .84)-(.06 if tier >= 2 else 0)
+        blade((.50*cos(a),up+.50*sin(a)), (r1*cos(a),up+r1*sin(a)), .22 if big else .15, white if big else gold, y=.16 if big else .20, h=.09, base=.7)
+    if tier == 0 or tier == 1: mirror(lambda k: (blade((k*.30,up-.62),(k*.98,up-.12),.24,gold,y=.02,h=.10,bow=-k*.20),))
+    if tier >= 2:
+        ring(circle(.80,96,z=up), .040, gold, y=.04, h=.03, cut=.01)
+        mirror(lambda k: (blade((k*.46,up-.20),(k*1.12,up+.74),.28,white,y=.03,h=.12,bow=-k*.15), blade((k*.42,up-.46),(k*1.10,up+.24),.25,red if tier == 4 else gold,y=0,h=.11,bow=-k*.14)))
+    if tier >= 3:
+        mirror(lambda k: (blade((k*.38,up-.58),(k*1.02,up-.14),.22,white,y=-.03,h=.11,bow=-k*.13),))
+        for i,(x,t) in enumerate(((0,1.13),(-.27,1.02),(.27,1.02))): blade((x*.75,.60),(x,t),.20,(hot if tier == 4 else gold) if i == 0 else white,y=-.05,h=.11,base=.6)
     if tier >= 4:
-        for i,(x,t) in enumerate(((0,1.14),(-.26,1.04),(.26,1.04),(-.48,.88),(.48,.88))): blade((x*.72,.58),(x,t),.17,core if i == 0 else white,y=-.05,h=.10,base=.6)
+        for x,t in ((-.50,.92),(.50,.92)): blade((x*.78,.52),(x,t),.17,red,y=-.03,h=.10,base=.6)
+        for x,t in ((-.13,.90),(.13,.90)): blade((x*.8,.60),(x,t),.11,gold,y=-.08,h=.09,base=.6)
+        ring(circle(.735,96,z=up), .040, hot, y=-.02, h=.03, cut=.012)
     ring(circle(.665,96,z=up), .055, core, y=-.03, h=.03, cut=.015); ring(circle(.62,96,z=up), .10, gold, y=-.05, h=.10, cut=.035); disc(.53, dark, y=-.06, h=.04, cut=.05, dome=.05, z=up)
     text('S',1.06,metal('sl','ffd27a',wear='fff6dc',rough=.14,grime=.2,tint2='f0b850',bump=.02,lit=1.1),z=up,y=-.22,bevel=.022)
     if tier:

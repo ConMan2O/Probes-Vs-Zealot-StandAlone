@@ -16,8 +16,15 @@ def back(u,v):       # upper shell: u 0..1 left to right over the top, v 0..1 fr
 def keel(u,v):       # lower hull
     a=(u-.5)*2*radians(94); y=-.225+.500*v; w=mixk(v,[(0,.105),(.45,.178),(1,.105)]); d=mixk(v,[(0,.400),(.4,.300),(1,.385)]); s,c=sin(a),cos(a); p=2.5; q=(abs(s)**p+abs(c)**p)**(-1/p)
     return (w*s*q,y,.462-(.462-d)*c*q)
-def geo():
-    k=grim.Kit("Runner",seed=11,groove=.0040,scale=.62,wear=.55); M=dict(mirror=True); N=dict(detail=False); MN=dict(mirror=True,detail=False)
+class Lite(grim.Kit):      # skins: same shapes, half the triangles
+    fine=1
+    def _put(s,bm,role,bone,loc,rot,bevel,segs,mirror,detail,angle=25): return ac.Kit._put(s,bm,role,bone,loc,rot,bevel,1,mirror,detail,angle)
+    def surface(s,*a,res=.028,**k): return super().surface(*a,res=max(res,.042),**k)
+def geo(skin=None):
+    import runner_skins as RS
+    SK=RS.SK.get(skin,{}); skip=SK.get('skip',()); has=lambda n:n not in skip
+    if skin: RS.dye(skin)
+    k=(Lite if skin else grim.Kit)("Runner"+("_"+skin if skin else ""),seed=11,groove=.0040,scale=.62,wear=.55); k.back=back; M=dict(mirror=True); N=dict(detail=False); MN=dict(mirror=True,detail=False)
     with k.group(scale=S0):
         k.centre=Vector((0,.02,.47))
         # ---- inner machine: a dark hull that shows in every gap
@@ -27,8 +34,8 @@ def geo():
         # ---- carapace: overlapping plates on one curved surface, parted along the spine
         k.surface('bone','Shell_L',back,[(.560,.745,.045,.330,None,.010,.16),(.560,.770,.345,.655,None,.016,.10),(.560,.735,.670,.930,None,.008,.20)],th=.020,gap=.007,**M)
         k.surface('bone_dark','Shell_L',back,[(.752,.905,.120,.330,None,.006,.18),(.778,.930,.345,.640,None,.012,.14),(.742,.880,.655,.860,None,.004,.22)],th=.018,gap=.007,**M)
-        k.surface('mark_teal','Shell_L',back,[(.602,.626,.385,.610,None,.0185,.05),(.602,.626,.095,.290,None,.0125,.05)],th=.006,gap=.002,res=.02,**MN)                       # painted band
-        k.surface('bone','Shell_L',back,[(.655,.735,.385,.500,None,.0195,.10),(.655,.735,.515,.610,None,.0195,.10),(.650,.715,.095,.200,None,.0135,.12),(.650,.710,.735,.850,None,.0115,.12),(.800,.900,.385,.470,'bone_dark',.0150,.12),(.800,.890,.200,.290,'bone_dark',.0090,.12)],th=.008,gap=.004,res=.03,**MN)
+        if has('bands'): k.surface('mark_teal','Shell_L',back,[(.602,.626,.385,.610,None,.0185,.05),(.602,.626,.095,.290,None,.0125,.05)],th=.006,gap=.002,res=.02,**MN)                       # painted band
+        if has('pads'): k.surface('bone','Shell_L',back,[(.655,.735,.385,.500,None,.0195,.10),(.655,.735,.515,.610,None,.0195,.10),(.650,.715,.095,.200,None,.0135,.12),(.650,.710,.735,.850,None,.0115,.12),(.800,.900,.385,.470,'bone_dark',.0150,.12),(.800,.890,.200,.290,'bone_dark',.0090,.12)],th=.008,gap=.004,res=.03,**MN)
         for i in range(4): k.surface('black_steel','Shell_L',back,[(.815,.900,.510+.026*i,.524+.026*i,None,.0145,.2)],th=.006,gap=0,res=.04,**MN)          # side vents
         k.louvre('Shell_L',(.050,.030,.012),(.148,.190,.590),(52,0,30),3,mirror=True)
         k.surface('slate_dark','Body',keel,[(.10,.355,.06,.48,None,.006,.14),(.10,.355,.52,.94,None,.004,.14),(.375,.625,.10,.90,'gunmetal',.002,.10),(.645,.90,.06,.48,None,.006,.14),(.645,.90,.52,.94,None,.004,.14)],th=.018,gap=.010)
@@ -47,7 +54,8 @@ def geo():
         for q,z,r in((1,.497,-24),(-1,.427,20)): k.shell('gunmetal','Eye',[(-.020*q,.066,.050,-78,78),(.0,.069,.054,-80,80),(.020*q,.060,.044,-76,76)],.010,10,loc=(0,-.318,z),rot=(r,0,0),bevel=.003,detail=False)      # heavy lids
         brow=lambda u,v:((u-.5)*.255*(1-.16*v)*(1+.0*v),-.392+.215*v-.030*(1-abs(u-.5)*2)*(1-v)+.050*(abs(u-.5)*2)**2*(1-v),.556+.064*v**.8-.040*(abs(u-.5)*2)**2.0-.014*(1-v)-.030*(1-abs(u-.5)*2)*(1-v)-.010)
         k.surface('bone','Eye',brow,[(.02,.98,.02,.62,None,0,.22),(.10,.90,.64,.98,'slate',-.002,.20)],th=.024,gap=.006)
-        k.surface('mark_teal','Eye',brow,[(.455,.545,.10,.58,None,.003,.05)],th=.005,gap=0,**N); k.bolts('steel_worn','Eye',[(x*.070,-.300,.584) for x in(-1,1)],.0058,(0,-.3,1))
+        if has('bands'): k.surface('mark_teal','Eye',brow,[(.455,.545,.10,.58,None,.003,.05)],th=.005,gap=0,**N)
+        k.bolts('steel_worn','Eye',[(x*.070,-.300,.584) for x in(-1,1)],.0058,(0,-.3,1))
         cheek=lambda u,v:(.086+.030*sin(pi*min(1,u*.9+.1))-.030*v,-.372+.190*u+.030*v,.525-.120*v)
         k.surface('bone_dark','Eye',cheek,[(.02,.98,.04,.60,None,.004,.20),(.10,.90,.64,.98,'slate_dark',.002,.20)],th=.018,gap=.006,**M)
         k.prism('gunmetal','Eye',[(-.060,-.055),(.060,-.055),(.045,.0),(-.045,.0)],.060,(0,-.300,.405),(14,0,0),.006,axis='Y')          # jaw
@@ -69,7 +77,8 @@ def geo():
             k.surface('bone','Pod_L',cap,[(.30,.70,.03,.30,None,.004,.18),(.22,.485,.315,.70,None,.009,.12),(.515,.78,.315,.70,None,.009,.12),(.30,.70,.80,.98,None,.003,.22)],th=.016,gap=.006,**M)
             k.surface('slate','Pod_L',cap,[(.02,.20,.20,.74,None,.005,.16),(.80,.98,.20,.74,None,.005,.16),(.30,.70,.71,.79,'gunmetal',.0,.05)],th=.014,gap=.006,**M)
             for i in range(4): k.surface('black_steel','Pod_L',cap,[(.56,.72,.40+.055*i,.425+.055*i,None,.0115,.2)],th=.006,gap=.0,res=.03,**MN)
-            k.surface('mark_teal','Pod_L',cap,[(.32,.36,.36,.66,None,.0115,.05)],th=.005,gap=0,**MN); k.bolts('steel_worn','Pod_L',[(x,y,.080) for x,y in((-.030,-.030),(.030,-.030),(-.030,.080),(.030,.080))],.0050,**M)
+            if has('bands'): k.surface('mark_teal','Pod_L',cap,[(.32,.36,.36,.66,None,.0115,.05)],th=.005,gap=0,**MN)
+            if has('wraps'): k.bolts('steel_worn','Pod_L',[(x,y,.080) for x,y in((-.030,-.030),(.030,-.030),(-.030,.080),(.030,.080))],.0050,**M)
             k.box('lens_cyan','Pod_L',(.005,.060,.006),(.114,.020,-.020),bevel=.001,**MN); k.louvre('Pod_L',(.070,.030,.020),(0,-.150,.002),(-20,0,0),3,mirror=True)
             for i in range(4): k.box('black_steel','Pod_L',(.010,.016,.050),(.085-.02*i,.150-.004*i*i,-.012),(8,0,20+8*i),.002,**MN) if False else None
             k.centre=Vector((0,.02,.47))
@@ -79,12 +88,13 @@ def geo():
             k.lathe('burnt','Body',[(.030,-.035),(.036,-.02),(.038,.02),(.046,.050),(.040,.050),(.030,.020)],(x*.043,.350,.516),(0,0,0),20,axis='Y',**N) if False else None
             with k.group(loc=(x*.043,.338,.518),rot=(-90,0,0)): k.lathe('burnt','Body',[(.024,-.02),(.034,-.012),(.036,.018),(.043,.048),(.037,.048),(.028,.012)],verts=20,**N); k.cyl('lens_cyan','Body',.023,.004,(0,0,.012),bevel=0,verts=18,**N)
         for i in range(6): k.box('black_steel','Body',(.118,.006,.050),(0,.262+.012*i,.572-.004*i),(-8,0,0),.0015,**N)
-        with k.group(loc=(.112,.165,.612),rot=(0,-30,0)):
+        if has('fins'):
+         with k.group(loc=(.112,.165,.612),rot=(0,-30,0)):
             k.cyl('gunmetal','Fin_L',.024,.115,(.0,.02,0),axis='Y',bevel=.005,verts=16,**MN); k.bolts('steel_worn','Fin_L',[(.0,-.040,.0)],.010,(0,-1,0),**M)
             k.prism('gunmetal','Fin_L',[(-.010,-.030),(.045,-.030),(.150,.160),(.250,.420),(.170,.300),(.060,.120),(-.010,.075)],.016,axis='Z',bevel=.005,**M)
             k.prism('bone','Fin_L',[(.030,-.045),(.062,-.040),(.168,.140),(.292,.470),(.205,.310),(.085,.095)],.024,(0,0,.002),axis='Z',bevel=.006,**M)
             k.prism('mark_teal','Fin_L',[(.150,.150),(.180,.200),(.205,.262),(.172,.212)],.027,(0,0,.002),axis='Z',bevel=.002,**MN); k.piston('Body','Fin_L',(-.045,.045,-.045),(.060,.085,-.006),.0085,**M)
-        k.tube('black_steel','Antenna',[(-.062,.215,.620),(-.070,.255,.720),(-.078,.330,.850)],lambda t:.0052*(1-t*.6)); k.cyl('gunmetal','Antenna',.012,.040,(-.063,.220,.638),bevel=.003,verts=12,**N); k.sphere('lamp_amber','Antenna',.0055,(-.078,.331,.853),seg=8)
+        if has('antenna'): k.tube('black_steel','Antenna',[(-.062,.215,.620),(-.070,.255,.720),(-.078,.330,.850)],lambda t:.0052*(1-t*.6)); k.cyl('gunmetal','Antenna',.012,.040,(-.063,.220,.638),bevel=.003,verts=12,**N); k.sphere('lamp_amber','Antenna',.0055,(-.078,.331,.853),seg=8)
         # ---- belly: tool rack and skid
         k.box('gunmetal','Body',(.110,.230,.040),(0,.02,.305),bevel=.010,taper=(1.2,1.1)); k.cyl('black_steel','Body',.048,.030,(0,.03,.280),bevel=.006,verts=22,**N); k.cyl('lens_cyan','Body',.026,.006,(0,.03,.263),bevel=0,verts=18,**N)
         k.tube('steel_worn','Body',[(.070,-.130,.335),(.085,-.110,.268),(.085,.130,.268),(.070,.160,.335)],.0085,**M)
@@ -106,4 +116,5 @@ def geo():
                 with k.group(rot=(0,a,0)):
                     n=f'Claw{i+1}_L'; k.cyl('black_steel',n,.013,.034,(0,-.022,.030),axis='X',bevel=.003,verts=14,**MN)
                     k.prism('steel_worn',n,[(-.012,.022),(-.050,.052),(-.092,.046),(-.140,.004),(-.096,.026),(-.056,.032),(-.018,.012)],.022,axis='X',bevel=.004,**M); k.prism('bone_dark',n,[(-.018,.038),(-.050,.060),(-.088,.054),(-.080,.044),(-.050,.046)],.028,axis='X',bevel=.004,**MN)
+        if skin: k.centre=Vector((0,.02,.47)); SK['fn'](k)
     return k.build()

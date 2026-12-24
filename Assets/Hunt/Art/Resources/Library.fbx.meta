@@ -65,7 +65,7 @@ ModelImporter:
       takeName: LibraryRig|Idle
       internalID: 7077351619842506410
       firstFrame: 0
-      lastFrame: 269
+      lastFrame: 329
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -123,7 +123,7 @@ ModelImporter:
       takeName: LibraryRig|Work
       internalID: -2699885518511206266
       firstFrame: 0
-      lastFrame: 201
+      lastFrame: 179
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

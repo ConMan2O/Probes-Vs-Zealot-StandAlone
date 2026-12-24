@@ -1,5 +1,5 @@
 """shared driver for the unit scripts: blender -b -P <unit>.py -- geo|bake|anim|export"""
-import sys; sys.path.insert(0,"C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common"); import ac, bpy
+import sys; sys.path.insert(0,"C:/Users/maker/Desktop/PvZStandAlone/ArtSource/art-common"); import ac, bpy, grim, nightout
 from math import *
 SC="C:/Users/maker/AppData/Local/Temp/claude/s/287424207824/scratchpad/art-units/"
 def _crystal(N,c):      # faceted raw crystal: value per facet, bright tips, not a flat glow
@@ -11,8 +11,16 @@ ac.CUSTOM['crystal']=_crystal
 ac.ROLES['worker']=('6f7873',.20,.52,'3c4448',.95,.95,.12,None); ac.ROLES['drab']=('3f4a4c',.35,.50,'8a969a',.90,.90,.14,None); ac.GLOWS['glow_dim']=('0f7f9c','5fc4d8')
 def sym(P,b,x=0,y=0,z=0): P.rot(b+'_L',x,y,z); P.rot(b+'_R',x,-y,-z)
 def symloc(P,b,x=0,y=0,z=0): P.loc(b+'_L',x,y,z); P.loc(b+'_R',-x,y,z)
+# workers and hired guns are small: their paint is lifted so they stand off the dark deck at the furthest zoom
+LIFT={'Miner':1.75,'MinerElite':1.75,'Constructor':1.45,'MercLight':1.45,'MercHeavy':1.45,'MercMech':1.45}
+def lift(name):
+    k=LIFT.get(name)
+    if not k: return
+    up=lambda h,k:''.join('%02x'%min(235,round(int(h[i:i+2],16)*k)) for i in(0,2,4))
+    for r,p in grim.PAINT.items():
+        if r not in('char','slate_dark','rig_dark'): grim.PAINT[r]=(up(p[0],k if r not in('mark_teal','tier','deep_teal') else 1.7),*p[1:])
 def run(name,geo,bones,clips,c,d,size=2048,close=None,sheets=(),qa=None,check=True):
-    mode=sys.argv[-1]; low=name.lower()
+    mode=sys.argv[-1]; low=name.lower(); lift(name)
     views=[(c,d,a,14) for a in(25,90,180)]+[(c,d,-35,53)]; close=close or [(c,d*.5,35,25),(c,d*.5,150,30)]
     if mode=='geo':
         o=geo(); r=ac.rig(o,bones,name); ac.tiles(SC+low+"_geo.png",views+close,600,560,3)

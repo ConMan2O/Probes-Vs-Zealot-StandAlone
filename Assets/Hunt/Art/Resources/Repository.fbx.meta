@@ -65,7 +65,7 @@ ModelImporter:
       takeName: RepositoryRig|Idle
       internalID: 5348204858784515004
       firstFrame: 0
-      lastFrame: 239
+      lastFrame: 299
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -123,7 +123,7 @@ ModelImporter:
       takeName: RepositoryRig|Work
       internalID: 1552684655866592366
       firstFrame: 0
-      lastFrame: 179
+      lastFrame: 199
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

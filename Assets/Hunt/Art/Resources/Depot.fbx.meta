@@ -65,7 +65,7 @@ ModelImporter:
       takeName: DepotRig|Idle
       internalID: -1573305187354673398
       firstFrame: 0
-      lastFrame: 239
+      lastFrame: 269
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -123,7 +123,7 @@ ModelImporter:
       takeName: DepotRig|Work
       internalID: -8969830950006195861
       firstFrame: 0
-      lastFrame: 179
+      lastFrame: 209
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

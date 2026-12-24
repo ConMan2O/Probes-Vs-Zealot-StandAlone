@@ -16,6 +16,8 @@ public partial class Hunt {
     static string PlanIcon(int id){
         var plan=Duel.Plans[id];
         string path=ModelIcon(PlanModel(id),plan.kind);
+        // Tiers that share a model have a picture of their own.
+        if(Kit.Tex(path+"_"+plan.tier))path+="_"+plan.tier;
         return path;
     }
     void PlanSlot(int slot,int id)=>

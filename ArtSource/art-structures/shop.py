@@ -7,6 +7,8 @@ class KIT(grim.Kit):
     def _put(self,bm,role,bone,loc,rot,bevel,segs,mirror,detail,angle=25): return ac.Kit._put(self,bm,role,bone,loc,rot,bevel,(3 if bevel>.045 else 2 if bevel>.021 else 1),mirror,detail,angle)
 KW=dict(scale=1.55,wear=.55,groove=.011)
 X_=dict(gap=.035,bevel=.016)
+# brighter paint than the other calm sets: the forge must stand out from dark ground
+grim.PAINT.update(blood=('7a1a13',.48,'2c1512',.8,.60,.5),blood_dark=('541511',.50,'200e0c',.8,.60,.5),char=('24272c',.60,'121315',.8,.5,.4)); grim.METAL.update(gunmetal=('444a52',.42,'a4adb5',.6),black_steel=('20242a',.48,'747c84',.5))
 def build(k):
     def pl(role,q,shape=(0,1,0,1),th=.06,cuts=.06,bone=R,**kw): panel(k,role,bone,q,shape,th=th,cuts=cuts,**{**X_,**kw})
     V=lambda *p:[Vector(q) for q in p]
@@ -82,11 +84,11 @@ def build(k):
     with on(k,tq,.30,.5,.06): pbolts(k,"Vent",[(-.19,-.17),(-.19,.17),(.20,-.17),(.20,.17)],.026)
     k.hose(R,[(.50,.42,1.38),(.64,.36,1.42),(.80,.42,1.34),(.92,.52,1.16)],.040); k.hose(R,[(.48,.62,1.38),(.62,.62,1.44),(.82,.66,1.34),(.96,.68,1.14)],.030)
     # ---- stacks: burnt pipe in a braced jacket, the left one cut shorter
-    for s,h in((1,1.60),(-1,1.48)):
+    for s,h in((1,2.45),(-1,2.10)):
         with k.group(loc=(.78*s,1.42,0)):
             mass(k,"black_steel",R,.44,.44,.24,.95,ch=.09,top=.92,bevel=.025); W=faces(.44,.44,.24,.95,.09,.92)
             for c in("R","L","B","F"): pl("blood_dark" if c!="B" else "blood",W[c],(0,1,.30 if c!="B" else .04,.96),th=.045,cuts=.03)
-            k.lathe("burnt",R,[(0,.90),(.165,.90),(.165,h-.10),(.195,h-.06),(.195,h),(.135,h),(.130,h-.25),(0,h-.25)],verts=18,detail=False); k.cyl("c_void",R,.13,.01,(0,0,h-.20),bevel=0,verts=16,detail=False)
-            for z in(1.06,1.26): k.ring("gunmetal",R,.185,.155,.050,(0,0,z),bevel=.010,verts=18,detail=False)
+            k.lathe("burnt",R,[(0,.90),(.165,.90),(.165,h-.10),(.195,h-.06),(.195,h),(.135,h),(.130,h-.25),(0,h-.25)],verts=18,detail=False); k.cyl("l_ember",R,.13,.01,(0,0,h-.14),bevel=0,verts=16,detail=False)
+            for z in(1.06,1.26,h-.45): k.ring("gunmetal",R,.185,.155,.050,(0,0,z),bevel=.010,verts=18,detail=False)
             k.box("gunmetal",R,(.055,.32,.055),(0,-.22,1.18),(-16,0,0),bevel=.012,detail=False)
 def anims(ac,arm): ac.action(arm,"Idle",240,lambda P,t,f:P.loc("Vent",0,0,.075*breathe(t)),loop=True)

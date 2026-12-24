@@ -7,7 +7,6 @@ using System.Reflection;
 public static class HudIcons
 {
     const string Icons="Assets/Hunt/Resources/Icons/";
-    static readonly string[] structures={"Generator","Generator2","Generator3","Wall","Wall2","Wall3","Wall4","Turret","Turret2","Turret3","Turret4","Market","Depot","Library","Detector","MercCenter","Repository","Mine","Mine2"};
 
     [MenuItem("Nightfall/Bake command portraits")]
     public static void Bake()
@@ -17,13 +16,7 @@ public static class HudIcons
             Shoot(name,"Assets/Hunt/Resources/Portraits/"+name+".png",256);
         AssetDatabase.Refresh();
     }
-    /// <summary>Build menu tiles, one for every tier model.</summary>
-    [MenuItem("Nightfall/Bake structure icons")]
-    public static void BakeStructures()
-    {
-        foreach (string name in structures) if (HuntArt.Exists(name)) Shoot(name,Icons+"b_"+name+".png",192);
-        AssetDatabase.Refresh();
-    }
+    // Build menu tiles (b_*.png) are rendered in Blender: ArtSource/art-structures/icons_clear.py
     /// <summary>Match setup thumbnails, painted exactly like the minimap.</summary>
     [MenuItem("Nightfall/Bake arena thumbnails")]
     public static void BakeArenas()

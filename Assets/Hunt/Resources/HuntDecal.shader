@@ -70,13 +70,10 @@ Shader "Hunt/Decal"
                 }
                 else if(k==5)
                 {
-                    // Scan: a thin rim on the exact radius, two broken inner rings and one slow ray. The ground stays clear.
-                    float in1=saturate((R-d)/px+.5);
-                    float r1=R*.66,r2=R*.34,ray=frac((ang-t*.8)/6.2832);
+                    // Scan: a thin rim on the exact radius, a tint that fades inwards and one soft pulse running out. Nothing turns.
+                    float in1=saturate((R-d)/px+.5),run=frac(t*.28),wave=(d-R*run)/(R*.16);
                     a=LINE(d-R,L*.5);
-                    a=max(a,LINE(d-r1,L*.4)*smoothstep(-.35,.25,cos(ang*2+t*.35))*.42);
-                    a=max(a,LINE(d-r2,L*.4)*smoothstep(-.1,.5,cos(ang*3-t*.5))*.5);
-                    glow=exp(-abs(d-R)*5)*.13+in1*(.006+.045*pow(saturate(d/R),9)+(.10*pow(ray,60)+.030*pow(ray,9))*smoothstep(0,R*.12,d));
+                    glow=exp(-abs(d-R)*5)*.13+in1*(.012+.06*pow(saturate(d/R),7)+.05*exp(-wave*wave)*(1-run)*step(d,R*run+.4));
                 }
                 else if(k==6)
                 {
@@ -104,7 +101,7 @@ Shader "Hunt/Decal"
                 else if(k==11)
                 {
                     // Weapon reach: dashed rim with a soft inner falloff.
-                    float dash=smoothstep(0,.15,abs(frac(ang*R*.35+t*.15)-.5)-.13);
+                    float dash=smoothstep(0,.15,abs(frac(ang*round(R*2.2)/6.2832)-.5)-.13);
                     a=LINE(d-R,L*.5)*lerp(.35,1,dash);glow=saturate((R-d)/px+.5)*(.018+.16*exp((d-R)*1.6));
                 }
                 else if(k==12)

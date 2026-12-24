@@ -394,8 +394,8 @@ public partial class Hunt {
             if(b.build>0){
                 // Assembly: a scan plane climbs with progress and welders work along it.
                 float k=1-b.build/Mathf.Max(.01f,b.buildTime);var c=b.kind==9?mintHot:plasma;
-                fx.Draw(Mark.Cell,p,Fade(c,.55f+.25f*Pulse(5)),w*.5f+.06f,.05f,0,0,null,.4f);
-                fx.Draw(Mark.Progress,p,c,w*.72f+.1f,.08f,k);
+                // The bar above it shows how far it is. On the ground only its plot is marked, dim and still.
+                fx.Draw(Mark.Cell,p,Fade(c,.34f),w*.5f+.03f,.045f,0,0,null,.4f);
                 float y=.1f+h*k;
                 if(fx.R()<dt*(9+w*4)){
                     var q=p+new Vector3(fx.S()*w*.45f,y,fx.S()*w*.45f);
@@ -411,8 +411,7 @@ public partial class Hunt {
                 if(hurt==2){fx.Fire(q,Vector3.up*.6f,new Color(1.1f,.95f,.8f),.3f,.65f+.12f*w,.7f);if(fx.R()<.25f)fx.Sparks(q,Vector3.up*.5f,1,5,amberHot,3,.07f,.5f);}
             }
             if(b.upgrade>0){
-                float k=1-b.upgrade/Mathf.Max(.01f,b.upgradeTime);
-                fx.Draw(Mark.Progress,p,plasma,w*.72f+.12f,.07f,k);
+                fx.Draw(Mark.Cell,p,Fade(plasma,.34f),w*.5f+.03f,.045f,0,0,null,.4f);
                 if(fx.R()<dt*8)Rise(p,w*.55f,1,plasma,2);
             }
             if(b.boost>0){
@@ -422,7 +421,7 @@ public partial class Hunt {
             if(b.kind==0){
                 // Plasma heart, stronger with every tier.
                 Bone(b,"Core",out var core);float s=(0.55f+.09f*b.level)*Mathf.Sqrt(w),beat=.85f+.15f*Pulse(.8f,b.id);
-                var c=b.level>=6?new Color(2.6f,2.2f,4):b.level>=4?new Color(1,2,3.8f):plasma;
+                var c=new Color(.5f,2.6f,1.1f);
                 fx.Glowing(Vfx.Glow,core,Fade(Dim(c,.07f),beat),s);
                 if(b.upgrade<=0)Vapour(p+Vector3.up*(h+.25f),b,dt,1.5f);
                 if(!calm&&b.upgrade>0&&fx.R()<dt*2)fx.Flash(Vfx.Crackle,core+fx.Ball()*.15f*w,c,s*.8f,s*1.5f,.16f);
