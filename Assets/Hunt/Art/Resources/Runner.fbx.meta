@@ -36,7 +36,7 @@ ModelImporter:
       takeName: RunnerRig|Build
       internalID: 296417093178905943
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 40
       wrapMode: 8
       orientationOffsetY: 0
       level: 0
@@ -152,7 +152,7 @@ ModelImporter:
       takeName: RunnerRig|Idle
       internalID: -1373121351358649735
       firstFrame: 0
-      lastFrame: 89
+      lastFrame: 119
       wrapMode: 2
       orientationOffsetY: 0
       level: 0
@@ -181,7 +181,7 @@ ModelImporter:
       takeName: RunnerRig|Move
       internalID: -344487077514039188
       firstFrame: 0
-      lastFrame: 23
+      lastFrame: 29
       wrapMode: 2
       orientationOffsetY: 0
       level: 0

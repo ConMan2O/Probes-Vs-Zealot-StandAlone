@@ -81,7 +81,7 @@ public partial class Hunt {
     public event System.Action<Duel.Unit,ViewEvent> Viewed;
 
     // Ground speed in metres per second at which each Move clip was authored.
-    static float Stride(string model)=>Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>5.6f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
+    static float Stride(string model)=>Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>5.1f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
     static bool Hovers(string model)=>model.StartsWith("Runner")||model=="Constructor";
 
     /// <summary>Call right before every simulation step so frames can blend between steps.</summary>
@@ -96,7 +96,7 @@ public partial class Hunt {
         return Vector2.Lerp(v.prev,u.p,elapsed/Duel.dt)+v.scatter;
     }
     /// <summary>The Zealot towers over everything and vehicles look their weight. Only looks: the rules keep their own radius.</summary>
-    static float Scale(Duel.Unit u)=>u.kind==Duel.Hunter?1.36f:u.kind==Duel.Transport?1.17f:1;
+    static float Scale(Duel.Unit u)=>u.kind==Duel.Hunter?1.44f:u.kind==Duel.Transport?1.18f:1;
     // Smaller machines share a model with a larger sibling.
     static float SizeOf(Duel.Unit u)=>u.kind==Duel.Hunter?.87f*Scale(u):u.kind==Duel.Transport?Scale(u):u.kind==-3?.9f+.02f*u.level:u.kind==-4&&u.level==1?.88f:1;
     public bool Visible(Duel.Unit u)=>views.TryGetValue(u,out var v)&&v.visible;
@@ -381,7 +381,7 @@ public partial class Hunt {
             string model=who==null?(index==0?HeroModel(false):"Miner"):own!=null?own.model:"Miner";
             r=new Rider{unit=who,root=HuntArt.Spawn(model,spot),time=-9};
             r.rig=r.root.GetComponent<ModelRig>();
-            r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:SizeOf(who));
+            r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:SizeOf(who))*(who==null||v.unit==null?1:1.1f);
             r.root.transform.SetParent(v.at,true);
             if(own!=null&&own.aboard==null){r.from=own.at.position;r.time=Time.time;}
             v.riders.Add(r);
@@ -458,7 +458,7 @@ public partial class Hunt {
         float bump=(Mathf.PerlinNoise(v.rough*.9f,v.unit.id*.37f)-.5f)*go,sway=(Mathf.PerlinNoise(v.rough*.55f,3.1f+v.unit.id)-.5f)*go;
         v.rig.lean=Quaternion.Slerp(v.rig.lean,Quaternion.Euler(pitch+bump*2.4f,0,roll+sway*2.6f),1-Mathf.Exp(-dt*12));
         v.rig.offset=new Vector3(0,bump*.05f,0);
-        v.rig.Roll(v.speed*dt);
+        v.rig.Roll(v.speed*dt/v.rig.size);
         // Each wagon follows the one ahead of it, like a trailer on a hitch.
         // Let the hitch settle after braking, even on a short turn from rest.
         float pull=1-Mathf.Exp(-Mathf.Max(v.speed/1.15f,3f)*dt);
