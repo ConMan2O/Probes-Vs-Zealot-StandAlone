@@ -8,6 +8,14 @@ sys.path[:0]=[os.path.join(ART,'art-gear'),os.path.join(ART,'art-common')]
 from mathutils import Vector as V,Matrix as M
 _a=sys.argv;sys.argv=['x'];import gear,ac;sys.argv=_a                 # gear.py empties the scene and brings the mesh helpers
 from gear import mat,gem,obj,slab,ridge,lathe,pipe,cut,spike,turn,bez,lin,helm
+sys.path.append(os.path.join(ART,'art-units'))
+def helm(main,dark,light,kind='kettle'):
+    """the Zealot's own helm, straight from the game model: main plates, dark parts, burning visor"""
+    import knight_geo as kg;k=kg.Kit('helm',clear=False);T=M.Rotation(math.radians(7),4,'X')@M.Scale(3.75,4)@M.Translation((0,0,-1.925));trim=mat('c8b8a0',1,.24,wear=.5)
+    kg.helm(k,kind);use={'zA':main,'zB':main,'zT':trim,'zE':light,'zM':light}
+    for q in k.parts:
+        me=bpy.data.meshes.new('helm');me.from_pydata([T@V(w) for _,w in q['v']],[],q['f']);o=bpy.data.objects.new('helm',me);bpy.context.collection.objects.link(o);me.materials.append(use.get(q['role'],dark))
+        for f in me.polygons:f.use_smooth=q['role']!='zC'
 sc=bpy.context.scene;R=math.radians;pi=math.pi
 CYAN,GOLD,VIOLET,GREEN,EMBER,ICE,RED,STEEL='1cc8ff','ffb020','8a3cff','2cff7a','ff4a14','6cb8ff','ff1e12','8fb4c8'
 SIDE,SS=256,2

@@ -32,7 +32,7 @@ public static class HuntArt
     };
     public static readonly Quaternion Facing = Quaternion.Euler(0, 180, 0);
     public const float Glow = 1.4f; // higher clips cyan and orange lamps to white
-    const float Molten = 3.3f;      // the hunter's blades and eyes burn: they are what one sees first in the dark
+    const float Molten = 2.4f;      // the hunter's blades and eyes burn: they are what one sees first in the dark
     static Material cloak, planned, queued, blocked;
 
     /// <summary>Model for a building kind and level. Unknown kinds use the plan's own name.</summary>
