@@ -314,7 +314,7 @@ public sealed class Vfx
 
     // ---- compound effects ----
     public void Shock(Vector3 p,Color c,float radius,float life)
-        =>Leave(Mark.Wave,p,c,.2f,life,radius*(Stage.Calm?.06f:.10f),0,0,null,1.2f,life,radius/life);
+        =>Leave(Mark.Wave,p,new Color(c.r*.7f,c.g*.7f,c.b*.7f,c.a),.2f,life,radius*(Stage.Calm?.045f:.06f),0,0,null,1.2f,life,radius/life);
     /// <summary>Fireball with smoke, sparks, chunks, scorch and light. Size 1 suits a miner, 3 a fortress block.</summary>
     public void Explode(Vector3 p,float size,Color tint,int pieces=6)
     {

@@ -66,7 +66,7 @@ using UnityEngine;
             if(folder!=null)return folder;
             folder=Application.persistentDataPath;
 #if NIGHTFALL_PAIR_TESTS
-            folder=Path.Combine(folder,"tests"+Environment.GetEnvironmentVariable("NF_PAIR"));
+            folder=Path.Combine(folder,"tests"+Environment.GetEnvironmentVariable("NF_PAIR")+(uint)Animator.StringToHash(Application.dataPath));
             if(Environment.GetEnvironmentVariable("NF_KEEP")!="1"&&Directory.Exists(folder))Directory.Delete(folder,true);
 #endif
             return folder;

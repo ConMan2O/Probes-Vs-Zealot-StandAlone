@@ -205,6 +205,8 @@ public class Pick:VisualElement {
         Motion.Play(this,2,.20f,p=>{lit=Mathf.Lerp(from,to,p);Paint();});
     }
     public void Off(bool value){if(off!=value){off=value;if(value)heat=0;Paint();}}
+    /// <summary>A flash and a sweep of light, for something that just arrived.</summary>
+    public void Shine(){Flash();Sweep();}
     void Sweep(){
         if(sheen==null)sheen=new Grad(false,.45f,(0,Color.clear),(.5f,Color.Lerp(tone,Color.white,.55f).Fade(.20f)),(1,Color.clear)).Pin(gate,0,0,float.NaN,0,110);
         float w=layout.width;if(!(w>0))return;
@@ -220,6 +222,8 @@ public class Pick:VisualElement {
         edge.style.unityBackgroundImageTintColor=Color.Lerp(new Color(.55f,.72f,.80f),tone,glow).Fade(off?line*.5f:Mathf.Lerp(line,.95f,glow));
         rim.style.unityBackgroundImageTintColor=tone.Fade(off?0:Mathf.Clamp01(.34f*lit+.20f*heat+.4f*flash));
         halo.style.unityBackgroundImageTintColor=tone.Fade(off?0:Mathf.Clamp01(.30f*lit+.13f*heat+.35f*flash));
+        // It leans towards the pointer and gives way under a press, by the same few pixels at any width.
+        float wide=layout.width;if(wide>40&&click!=null)style.scale=new Scale(Vector2.one*(1+(off?0:(heat*5-(down?9:0))/Mathf.Max(wide,150))));
         Restyle(heat,lit,off);
     }
     protected virtual void Restyle(float heat,float lit,bool off){}
@@ -246,7 +250,7 @@ public sealed class Btn:Pick {
         if(main&&!off){fill.style.unityBackgroundImageTintColor=Color.Lerp(new Color(.93f,.51f,.10f),new Color(1,.73f,.28f),.12f*beat+.8f*heat);rim.style.unityBackgroundImageTintColor=tone.Fade(.22f+.10f*beat+.30f*heat);halo.style.unityBackgroundImageTintColor=tone.Fade(.10f+.10f*beat+.22f*heat);}
         var c=off?new Color(.38f,.46f,.51f):Color.Lerp(main?new Color(1,.93f,.78f):Ink.text,Color.white,heat);
         if(main&&!off){c=new Color(.06f,.044f,.022f);label.style.textShadow=StyleKeyword.None;}
-        label.Tone(c);if(mark!=null)mark.style.unityBackgroundImageTintColor=Color.Lerp(c,tone,.45f);
+        label.Tone(c);if(mark!=null){mark.style.unityBackgroundImageTintColor=Color.Lerp(c,tone,.45f+.55f*heat*(main?0:1));mark.style.translate=new Translate(4*heat,0);}
     }
 }
 

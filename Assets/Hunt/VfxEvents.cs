@@ -85,14 +85,14 @@ public partial class Hunt {
             case Fx.UpgradeStarted:if(Shows(e.p,false))Rise(High(e.p,.1f),Span(u)*.55f,14,plasma,2.2f);break;
             case Fx.UpgradeDone:if(u!=null&&Shows(e.p,false)){
                 float w=Span(u);var p=Pos(u.p);
-                fx.Shock(p,plasma,w*1.5f,.55f);fx.Flash(Vfx.Star,p+Vector3.up*w*.5f,Dim(plasma,1.6f),w*.6f,w*2.2f,.4f);
+                fx.Leave(Mark.Wave,p,Dim(plasma,.45f),w*.45f,.45f,.12f,0,0,null,1,.4f,w*1.1f);fx.Flash(Vfx.Star,p+Vector3.up*w*.5f,plasma,w*.5f,w*1.5f,.4f);
                 Rise(p,w*.6f,22,Color.Lerp(plasma,Color.white,.3f),3.4f);fx.Light(p+Vector3.up,new Color(.4f,.95f,1),20,4+w*2,.6f);
             }break;
             case Fx.Destroyed:if(Shows(e.p,false))Ruin(u);break;
             case Fx.Killed:if(u!=null&&Shows(e.p,u==d.hunter))Slain(u);break;
             case Fx.Salvaged:if(u!=null&&Shows(e.p,false)){
                 float w=Span(u);var p=Pos(u.p);
-                fx.Leave(Mark.Wave,p,mintHot,w*1.3f,.5f,w*.14f,0,0,null,1,.3f,-w*2.2f);
+                fx.Leave(Mark.Wave,p,Dim(mintHot,.45f),w*1.1f,.45f,.12f,0,0,null,1,.3f,-w*2);
                 Rise(p,w*.6f,26,mintHot,4);fx.Light(p+Vector3.up,new Color(.4f,1,.7f),14,4+w,.5f);
                 for(int i=0;i<4;i++)fx.Smoke(p+fx.Ball()*w*.3f,Vector3.up*.6f,new Color(.35f,.42f,.42f,.35f),w*.5f,w*1.1f,1.1f);
             }break;
@@ -228,16 +228,17 @@ public partial class Hunt {
         Dust(p,6+(int)w*3,w*.8f);
         if(u.kind==9){
             // Mine planting: the constructor unfolds into the building.
-            fx.Shock(p,mintHot,w+1.6f,.55f);fx.Beam(p+Vector3.up*4.5f,p,mintHot,.3f,.5f);
+            fx.Leave(Mark.Wave,p,Dim(mintHot,.4f),w*.4f,.45f,.10f,0,0,null,1,.4f,w*1.1f);
             fx.Sparks(p,Vector3.up,.7f,8,mintHot,4,.07f,.7f);fx.Leave(Mark.Scorch,p,new Color(.3f,1.4f,.8f,.5f),w*.9f+.4f,40,0,1.6f,0,null,.35f,10);
             fx.Light(p+Vector3.up*.6f,new Color(.45f,1,.65f),18,5,.6f);
         }else fx.Leave(Mark.Cell,p,Fade(plasma,.7f),w*.5f,.6f,.05f,0,0,null,.5f,.5f);
     }
     void Finished(Duel.Unit u){
         float w=Span(u);var p=Pos(u.p);var c=u.kind==9?mintHot:plasma;
-        fx.Shock(p,c,w*1.5f,.5f);fx.Flash(Vfx.Star,p+Vector3.up*w*.45f,c,w*.5f,w*1.8f,.35f);fx.Light(p+Vector3.up,Color.Lerp(c/c.maxColorComponent,Color.white,.2f),18,4+w*2,.5f);
+        // A finished building lights up itself; the ground round it only answers with one thin, short ring.
+        fx.Leave(Mark.Wave,p,Dim(c,.45f),w*.45f,.45f,.12f,0,0,null,1,.4f,w*1.1f);fx.Flash(Vfx.Star,p+Vector3.up*w*.45f,c,w*.4f,w*1.3f,.35f);fx.Light(p+Vector3.up,Color.Lerp(c/c.maxColorComponent,Color.white,.2f),18,4+w*2,.5f);
         // The network answers: a pulse out to the edge of the new sight.
-        if(u.kind==9)fx.Leave(Mark.Wave,p,Dim(mintHot,.55f),.5f,1.5f,.45f,0,0,null,5,1.2f,d.Vision(u)/1.5f);
+        if(u.kind==9)fx.Leave(Mark.Wave,p,Dim(mintHot,.22f),.5f,1.5f,.14f,0,0,null,5,1.2f,d.Vision(u)/1.5f);
     }
     void Ruin(Duel.Unit u){
         if(u==null)return;

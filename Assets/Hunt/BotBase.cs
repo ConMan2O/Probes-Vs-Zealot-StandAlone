@@ -223,6 +223,9 @@ public sealed partial class Bot
         return best;
     }
 
+    /// <summary>The miners can pay for Doom within the next half hour.</summary>
+    static bool Saving(Duel d) => d.ore+1800*OreRate(d) > Duel.DoomPrice;
+
     // One purchase. True when something was bought.
     bool Grow(Duel d, bool working)
     {
@@ -242,6 +245,7 @@ public sealed partial class Bot
         foreach (var w in d.workers) if (w.carrier == null) { crew++; if (w.level < 5) cheap++; }
         // A new base needs its first miner before anything dear.
         if (ready && crew == 0 && gas < 512 && depot.queue.Count == 0) return false;
+        if (d.ore > Duel.DoomPrice*.8 && Cell(d,5) < 0 && !working) return Put(d,5,Route.At(Post));
         // Coin in the bank calls for turrets, and those for a better market.
         int stall = Cell(d,3);
         if (level > 0 && gas > 900 && stall < 0 && !working && d.Count(1) > 0) return Put(d,3,Route.At(Post));
@@ -273,12 +277,12 @@ public sealed partial class Bot
         if (crew == 0) return Mathf.Min(pick,3);
         // Cheap crews cover the generator's minerals and the first mines.
         if (cheap < (tier < 3 ? 1 : tier < 4 ? 2 : 3) && pick < 4) return pick;
-        if (level > 0 && tier >= 4 && screens < (level == 1 ? 4 : 6)) return 0;
+        if (level > 0 && tier >= 4 && screens < (pick >= 7 ? 0 : Screens)) return 0;
         // Seats are few: keep some for the best.
         int low = 0, mid = 0;
         foreach (var w in d.workers) if (w.level == 5) low++; else if (w.level == 6) mid++;
         if (pick == 4 && low >= 3 || pick == 5 && mid >= 3) return -1;
-        if (pick >= 4 && (tier >= 5 || gas > 1.3*Duel.Wages[pick]) && crew < 13)
+        if (pick >= 4 && (tier >= 5 || gas > 1.3*Duel.Wages[pick]) && crew < (pick >= 7 ? 99 : 13))
         {
             // Rather save for the next tier when it is close.
             if (pick < 7 && Duel.Wages[pick+1] < gas+income*(level == 2 ? 60 : 25) && rate > Duel.Yields[pick]) return -1;
@@ -286,6 +290,28 @@ public sealed partial class Bot
         }
         return -1;
     }
+
+    // All places taken and gas to spare: the weakest miner makes room for one that brings far more.
+    void Promote(Duel d, double gas)
+    {
+        if (d.Supply > d.Used) return;
+        int best = -1;
+        bool star = false;
+        foreach (var w in d.workers) star |= w.level == 9;
+        for (int i=5; i<9; i++) if (Duel.Wages[i] <= gas*.4 && (i < 8 || !star)) best = i;
+        if (best < 0) return;
+        Duel.Unit weak = null;
+        int low = 0;
+        foreach (var w in d.workers)
+        {
+            if (w.level < 5) low++;
+            if (w.level <= best && (weak == null || w.level < weak.level)) weak = w;
+        }
+        // A few cheap ones stay as a shield until the best are affordable.
+        if (weak == null || best < 7 && weak.level < 5 && low <= Screens) return;
+        Say(false,186,weak.id);
+    }
+    int Screens => level == 0 ? 0 : level == 1 ? 4 : 6;
 
     // Orders that need no runner: constructors, mines, vehicles.
     void Produce(Duel d)
@@ -296,6 +322,7 @@ public sealed partial class Bot
         double gas = d.rules.minerals;
         if (depot.queue.Count == 0)
         {
+            Promote(d,gas);
             int pick = Hiring(d,gas,Income(d));
             if (pick >= 0) { Say(false,82+pick,cell); return; }
         }
@@ -317,6 +344,8 @@ public sealed partial class Bot
         int mines = 0;
         foreach (var b in d.buildings.Values) if (b.kind == 9) mines++;
         if (mines < (level == 0 ? 1 : 2)) keep = 0;     // the first ones are for the eyes
+        // Doom in sight: every mineral counts, and gas is plenty.
+        if (Saving(d) && mines >= 4) return;
         double most = mines < 2 ? ore : (ore-keep)*(OreRate(d) > 12 && ore < 14000 ? .25 : .55);
         int plan = -1;
         foreach (int id in Duel.MinePlans) if (Duel.Plans[id].ore <= most && Duel.Plans[id].ore >= ore*.04) plan = id;
@@ -529,8 +558,7 @@ public sealed partial class Bot
             }
             else if (guns >= most) idle[2] = d.time+5;
             int plan = d.ore > 45000 && d.Requirement(19) == "" ? 19 : d.Requirement(18) == "" ? 18 : 2;
-            if (d.ore > 45000000 && d.Requirement(21) == "") plan = 21;
-            else if (d.ore > 2000000 && d.Requirement(20) == "") plan = 20;
+            if (d.ore > (Saving(d) ? 6000000 : 2000000) && d.Count(2,13) < (Saving(d) ? 3 : 99) && d.Requirement(20) == "") plan = 20;
             if ((guns < most || plan > 17 && guns < most+6) && !working && gas > Duel.Plans[plan].gas)
             {
                 int at = GunSpot(d,plan);

@@ -27,10 +27,10 @@ public partial class Hunt {
         "join"=>hunter?new(-4.0f,.50f,-8.3f,8,7.4f,33,5.0f):new(-3.18f,.36f,-8.8f,6,7.4f,31,2.6f),
         "options"=>hunter?new(-2.6f,1.45f,-9.0f,-14.5f,3.8f,32,5.3f):new(-2.62f,1.05f,-9.3f,-14.5f,4.0f,30,3.0f),
         "help"=>hunter?new(-4.4f,2.2f,-5.6f,-3,-1.0f,31,9):new(-2.86f,1.45f,-8.9f,-3,-2.0f,31,2.7f),
-        "hangar"=>hunter?new(-3.35f,1.18f,-8.3f,-5.0f,1.6f,31,4.8f):new(-3.15f,1.02f,-10.6f,-5.5f,-3.5f,30,4.3f),
+        "hangar"=>hunter?new(-3.15f,1.30f,-9.7f,-4.2f,1.4f,31,5.6f):new(-3.15f,1.02f,-10.7f,-4.4f,-3.5f,30,4.4f),
         "career"=>hunter?new(-2.9f,1.35f,-9.6f,-13.5f,2.6f,31,6):new(-2.9f,1.05f,-9.9f,-13.5f,1.0f,30,3.6f),
         "quit"=>hunter?new(-3.4f,2.4f,-12.8f,-6.6f,3.0f,33,9.2f):new(-3.24f,2.0f,-12.6f,-7,2.6f,31,6.3f),
-        _=>hunter?new(-3.05f,1.05f,-9.85f,-5.5f,2.1f,30,6.4f):new(-3.0f,1.66f,-9.8f,-6.4f,-2.3f,29,3.9f)
+        _=>hunter?new(-3.05f,1.12f,-11.1f,-7.0f,1.5f,30,7.6f):new(-3.0f,1.66f,-9.8f,-6.4f,-2.3f,29,3.9f)
     };
     // Marks on the deck: position, facing.
     static readonly Vector4 zealotFront=new(-2.07f,0,-3.65f,-153),zealotBack=new(-2.0f,0,-3.0f,194);
@@ -111,7 +111,7 @@ public partial class Hunt {
     /// <summary>Brings one of the rivals to the front.</summary>
     void StageSide(bool hunter){
         if(hunter==stageHunter)return;
-        stageHunter=hunter;
+        stageHunter=hunter;stageSpin=stageSpinGoal=0;
         if(!stageOn)return;
         sideTime=0;flourish=9;StageGlide(1.9f);
         landing=landed=false;impact=9;quake=0;

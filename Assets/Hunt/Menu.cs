@@ -13,7 +13,7 @@ public partial class Hunt {
     VisualElement titleFoot;
     bool pickHunter;int level=1,speed;
     static readonly string[] levels={"Easy","Normal","Hard"},speeds={"x1","x1.5","x2"},speedNotes={"Original pace.","Faster. The hunter hits 25% harder.","Fastest. The hunter hits 50% harder."};
-    static readonly string[] levelNotes={"Slow to react and spends poorly.","Plays a sound plan.","Quick and efficient."};
+    static readonly string[] levelNotes={"Slow to react. Counts up to rank C+.","Plays a sound plan. Counts up to rank A+.","Quick and efficient. Counts for every rank."};
     static readonly string[] arenaNotes={"Compact, three levels","Ruins with long sight lines","Tight corridors","Largest arena. Gold fields and speed pads","Mirrored station around a lake","Camping Trip, Temple Ruins and Close Quarters in one"};
     static string ArenaNote(int i)=>i<arenaNotes.Length?arenaNotes[i]:"";
     /// <summary>The opening waits for a key once per start of the game.</summary>
@@ -103,6 +103,9 @@ public partial class Hunt {
         if(!playing){
             var glass=new Grad(false,(0,new Color(.014f,.033f,.048f,.77f)),(.74f,new Color(.018f,.045f,.066f,.62f)),(1,Ink.deep.Fade(0))).Pin(box,-34,-28,-72,-23);
             glass.SendToBack();
+            var pane=new VisualElement().Ghost().Pin(box,-34,-28,-72,-23);pane.style.overflow=Overflow.Hidden;pane.SendToBack();
+            var beam=new Grad(false,.35f,(0,Ink.teal.Fade(0)),(.7f,Ink.teal.Fade(.10f)),(.98f,Color.Lerp(Ink.teal,Color.white,.4f).Fade(.22f)),(1,Ink.teal.Fade(0))).Pin(pane,0,0,float.NaN,0,300);beam.style.translate=new Translate(-460,0);
+            Motion.Play(beam,3,.55f,p=>{beam.style.translate=new Translate(-460+(w+560)*p,0);beam.style.opacity=1-p*p;},.02f,beam.RemoveFromHierarchy);
             new Grad(true,(0,Ink.gold),(.085f,Ink.gold),(.086f,Ink.dim.Fade(.35f)),(1,Ink.dim.Fade(0))).Pin(box,-34,-28,float.NaN,-23,2);
             new Grad(false,(0,Ink.gold),(.06f,Ink.gold),(.061f,Ink.dim.Fade(.35f)),(1,Ink.dim.Fade(0))).Pin(box,-34,-28,0,float.NaN,float.NaN,2);
         }

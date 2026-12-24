@@ -25,12 +25,14 @@ public partial class Hunt {
     void CareerBegin(){counted=cheated=gainShown=false;gain=null;beganAt=0;}
     void CareerTick(){
         if(!playing||counted)return;
-        if(Revealed||DebugRate>1)cheated=true;
+        if(Revealed||DebugRate!=1)cheated=true;
         if(d.winner!=0)Book(d.winner==1!=red,false);
     }
     /// <summary>Walking out of a running match loses it. Called before anything is torn down.</summary>
     void CareerLeave(){
         CareerTick();
+        // The other side went silent first: nobody's loss.
+        if(playing&&!counted&&link!=null&&link.Silence>3){counted=true;return;}
         if(playing&&!counted)Book(false,true);
     }
     void Book(bool won,bool left){
@@ -116,10 +118,10 @@ public partial class Hunt {
         Face(Skins.Model(hunter,c.Skin(hunter)),c.frame,96).At(box,8,8,96,96);
         int rank=Ladder.Rank(c.points);string title=Reward.Find(c.title)?.name;
         var head=Ink.Caps(box,who,120,12,w-240,20,Color.white,TextAnchor.MiddleLeft,28,.08f);
-        Ink.Say(box,title??(hunter?HunterName:ProbeName),120,40,w-236,15,title!=null?Ink.gold:Color.Lerp(SideTone(hunter),Color.white,.3f),TextAnchor.MiddleLeft,20);
-        Ink.Say(box,"Level",120,64,60,15,Ink.text,TextAnchor.MiddleLeft,40);new LevelPlate(c.level,42).At(box,160,63,42,42);
+        Ink.Say(box,title??(hunter?HunterName:ProbeName),120,40,w-236,17,title!=null?Ink.gold:Color.Lerp(SideTone(hunter),Color.white,.3f),TextAnchor.MiddleLeft,20);
+        Ink.Say(box,"Level",120,64,60,17,Ink.text,TextAnchor.MiddleLeft,40);new LevelPlate(c.level,42).At(box,160,63,42,42);
         new Emblem(rank,84).At(box,w-104,4,84,84);
-        Ink.Caps(box,"Rank "+Ladder.Name(rank),w-122,87,120,14,GradeTone(rank),TextAnchor.MiddleCenter,20,.06f);
+        Ink.Caps(box,"Rank "+Ladder.Name(rank),w-122,87,120,16,GradeTone(rank),TextAnchor.MiddleCenter,20,.06f);
         return box;
     }
     /// <summary>Who plays whom, over the first seconds of a match.</summary>
@@ -127,7 +129,7 @@ public partial class Hunt {
         for(int i=0;i<2;i++){
             bool mine=i==0;var p=Plate(mine?Card.Of(Profile.Mine):RivalCard,mine?red:!red,mine?"You":bot!=null||link==null?"Computer":"Opponent",430);
             p.Pin(cineBox,mine?56:float.NaN,float.NaN,mine?float.NaN:56,float.NaN);p.style.top=Length.Percent(14);p.Enter(.35f+.12f*i,mine?-70:70,0,.4f);
-            Motion.Play(p,18,.01f,_=>Motion.Play(p,0,.3f,q=>{p.style.opacity=1-q;p.style.translate=new Translate((mine?-50:50)*q,0);}),2.3f);
+            Motion.Play(p,18,.01f,_=>{},2.3f,()=>Motion.Play(p,0,.3f,q=>{p.style.opacity=1-q;p.style.translate=new Translate((mine?-50:50)*q,0);}));
         }
     }
     static void PlateBed(VisualElement box,string banner,float dark=-1){
@@ -161,54 +163,54 @@ public partial class Hunt {
             new Grad(false,(0,Ink.dim.Fade(.30f)),(1,Ink.dim.Fade(0))).At(p,24,y-10,half-48,1);
             if(next==null){Ink.Say(p,"Every reward here is yours.",24,y,half-48,16,Ink.text,TextAnchor.MiddleLeft,56);return;}
             Thumb(next,56,false).At(p,24,y,56,56);
-            Ink.Say(p,"Next reward at "+(byRank?"rank "+Ladder.Name(next.rank):"level "+next.level),94,y+3,300,14,Ink.dim,TextAnchor.MiddleLeft,22);
+            Ink.Say(p,"Next reward at "+(byRank?"rank "+Ladder.Name(next.rank):"level "+next.level),94,y+3,300,16,Ink.dim,TextAnchor.MiddleLeft,22);
             var t=Ink.Say(p,next.name,94,y+24,300,19,Color.white,TextAnchor.MiddleLeft,30);t.style.unityFontDefinition=Kit.Head;
-            Ink.Say(p,next.Sort,half-224,y+24,200,15,Ink.text,TextAnchor.MiddleRight,30);
+            Ink.Say(p,next.Sort,half-224,y+24,200,17,Ink.text,TextAnchor.MiddleRight,30);
         }
         // Level on the left, rank on the right. Different shapes, different colours, different words.
         int level=Ladder.Level(me.experience,out int into),cost=Ladder.Cost(level);
         var a=Panel(0,96,half,296,xpTone);
         new LevelPlate(level,156).At(a,22,24,156,156);
         Ink.Caps(a,"Level "+level,200,24,360,34,Color.white,TextAnchor.MiddleLeft,44,.06f);
-        Ink.Say(a,"Every match brings you closer. Levels never drop.",200,70,370,15,Ink.text,TextAnchor.MiddleLeft,24);
+        Ink.Say(a,"Every match brings you closer. Levels never drop.",200,70,370,17,Ink.text,TextAnchor.MiddleLeft,24);
         var ga=new Meter(xpTone,10).At(a,200,112,356,14);ga.Put(0).Run((float)into/cost,.9f,.25f);
-        Ink.Say(a,into.ToString("N0")+" / "+cost.ToString("N0")+" experience",200,132,260,15,xpTone,TextAnchor.MiddleLeft,24);Ink.Say(a,"Level "+(level+1),456,132,100,15,Ink.dim,TextAnchor.MiddleRight,24);
+        Ink.Say(a,into.ToString("N0")+" / "+cost.ToString("N0")+" experience",200,132,260,17,xpTone,TextAnchor.MiddleLeft,24);Ink.Say(a,"Level "+(level+1),456,132,100,17,Ink.dim,TextAnchor.MiddleRight,24);
         NextGift(a,false,222);
         int rank=me.Rank,inRank=Ladder.Into(me.points);var tone=GradeTone(rank);
         var b=Panel(w-half,96,half,296,tone);
         new Emblem(rank,172).At(b,14,14,172,172);
         Ink.Caps(b,"Rank "+Ladder.Name(rank),200,24,360,34,Color.white,TextAnchor.MiddleLeft,44,.06f);
-        Ink.Say(b,rank<3?"Win to climb. A D rank cannot be lost.":rank<Ladder.StepS?"Win to climb. Losing costs points.":"S has no end. Every 100 points raise the number.",200,70,370,15,Ink.text,TextAnchor.MiddleLeft,24);
+        Ink.Say(b,rank<3?"Win to climb. A D rank cannot be lost.":rank<Ladder.StepS?"Win to climb. Losing costs points.":"S has no end. Every 100 points raise the number.",200,70,370,17,Ink.text,TextAnchor.MiddleLeft,24);
         var gb=new Meter(tone,10).At(b,200,112,356,14);gb.Put(0).Run(inRank/100f,.9f,.35f);
-        Ink.Say(b,inRank+" / 100 points",200,132,260,15,tone,TextAnchor.MiddleLeft,24);Ink.Say(b,"Rank "+Ladder.Name(rank+1),456,132,100,15,Ink.dim,TextAnchor.MiddleRight,24);
+        Ink.Say(b,inRank+" / 100 points",200,132,260,17,tone,TextAnchor.MiddleLeft,24);Ink.Say(b,"Rank "+Ladder.Name(rank+1),456,132,100,17,Ink.dim,TextAnchor.MiddleRight,24);
         NextGift(b,true,222);
 
         // The whole ladder at a glance.
         var road=Panel(0,410,w,124,Ink.dim);
-        Ink.Caps(road,"All ranks",24,10,300,13,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
-        if(me.peak>me.points&&Ladder.Rank(me.peak)>rank)Ink.Say(road,"Your best: "+Ladder.Name(Ladder.Rank(me.peak)),w-324,10,300,14,Ink.text,TextAnchor.MiddleRight,20);
+        Ink.Caps(road,"All ranks",24,10,300,16,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
+        if(me.peak>me.points&&Ladder.Rank(me.peak)>rank)Ink.Say(road,"Your best: "+Ladder.Name(Ladder.Rank(me.peak)),w-324,10,300,16,Ink.text,TextAnchor.MiddleRight,20);
         int cells=14;float cell=(w-40)/cells;
         for(int i=0;i<cells;i++){
             int r=i<13?i:Mathf.Max(13,rank);bool here=r==rank,had=r<=rank;
             var spot=new VisualElement().Ghost().At(road,20+i*cell,30,cell,90);
             if(here){new Orb(tone.Fade(.42f)).At(spot,cell/2-52,-18,104,96);}
             float s=here?66:54;new Emblem(r,s).Dim(!had).At(spot,(cell-s)/2,here?-4:4,s,s);
-            Ink.Say(spot,i==13&&rank<13?"S1 ...":Ladder.Name(r),0,64,cell,15,here?Color.white:had?Ink.text:Ink.dim,TextAnchor.MiddleCenter,22).style.unityFontDefinition=Kit.Head;
+            Ink.Say(spot,i==13&&rank<13?"S1 ...":Ladder.Name(r),0,63,cell,19,here?Color.white:had?Ink.text:Ink.dim,TextAnchor.MiddleCenter,22).style.unityFontDefinition=Kit.Head;
         }
         // What the coming levels give.
         var gifts=Panel(0,552,w*.62f,176,Ink.dim);
-        Ink.Caps(gifts,"Level rewards",24,10,300,13,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
+        Ink.Caps(gifts,"Level rewards",24,10,300,16,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
         var path=new List<Reward>();foreach(var r in Reward.All)if(r.level>0&&r.Ready)path.Add(r);path.Sort((x,y)=>x.level-y.level);
         int first=path.FindIndex(r=>!me.Has(r.id));first=first<0?path.Count-6:Mathf.Clamp(first-2,0,Mathf.Max(0,path.Count-6));
         float gap=(w*.62f-48)/6;
         for(int i=0;i<6&&first+i<path.Count;i++){
             var r=path[first+i];bool has=me.Has(r.id);var spot=new VisualElement().Ghost().At(gifts,24+i*gap,36,gap,134);
             Thumb(r,72,!has).At(spot,(gap-72)/2,0,72,72);
-            Ink.Say(spot,r.name,-6,76,gap+12,14,has?Color.white:Ink.text,TextAnchor.MiddleCenter,22);
-            Ink.Say(spot,has?"Earned":r.Price,0,98,gap,14,has?xpTone:Ink.dim,TextAnchor.MiddleCenter,22);
+            Ink.Say(spot,r.name,-6,76,gap+12,16,has?Color.white:Ink.text,TextAnchor.MiddleCenter,22);
+            Ink.Say(spot,has?"Earned":r.Price,0,98,gap,16,has?xpTone:Ink.dim,TextAnchor.MiddleCenter,22);
         }
         var book=Panel(w*.62f+16,552,w*.38f-16,176,Ink.dim);float bw=w*.38f-16;
-        Ink.Caps(book,"Record",24,10,200,13,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
+        Ink.Caps(book,"Record",24,10,200,16,Ink.dim,TextAnchor.MiddleLeft,20,.18f);
         void Row(float y,string name,string value,Color c){Ink.Say(book,name,24,y,220,17,c,TextAnchor.MiddleLeft,28);var t=Ink.Say(book,value,bw-244,y,220,17,Color.white,TextAnchor.MiddleRight,28);t.style.unityFontDefinition=Kit.Head;}
         string Wins(int i)=>me.wins[i]+" won   "+me.losses[i]+" lost";
         Row(38,"As the "+ProbeName,Wins(0),Color.Lerp(Ink.teal,Color.white,.2f));Row(70,"As the "+HunterName,Wins(1),Color.Lerp(Ink.ember,Color.white,.2f));

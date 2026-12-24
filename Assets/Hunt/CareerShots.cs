@@ -33,13 +33,22 @@ public partial class Hunt{
   IEnumerator End(string n,long xp,int points,bool hunter,bool win,float sec,params string[] wear){
    Fake(xp,points,wear);yield return Play(hunter,win,sec);for(float t=0;endBox==null&&t<9;t+=Time.unscaledDeltaTime)yield return null;
    yield return Cs(n+"_a"+post,1.35f);yield return Cs(n+"_b"+post,1.0f);yield return Cs(n+"_c"+post,2.6f);Exit();yield return new WaitForSecondsRealtime(.3f);}
+  if(W1("promo")){level=2;foreach(var (n,p) in new[]{("S",1192),("B",595),("Dp",95)}){promoted=null;Fake(Ladder.Start(20)+60,p);yield return Play(true,true,700);for(float t=0;promoted==null&&t<12;t+=Time.unscaledDeltaTime)yield return null;for(int i=0;i<6;i++)yield return Cs("k_promo_"+n+i+post,i==0?.55f:.38f);yield return Cs("k_gift_"+n+post,3.2f);Exit();yield return null;}
+   Fake(Ladder.Start(3)-60,20);yield return Play(false,true,700);yield return Cs("k_gift_level"+post,9);Exit();yield return null;}
+  if(W1("skins")){Fake(5000000,12000);foreach(var r in Reward.All)if(r.Skin&&r.Ready){hangarTab=r.kind==Reward.Kind.Hunter?0:1;Wear(r.kind,r.id);Show(Form.Hangar);yield return new WaitForSecondsRealtime(.4f);StageSide(hangarTab==0);yield return Cs("k_skin_"+r.id.Replace('.','_')+post,2.3f);Show(Form.Home);yield return null;}Fake(Ladder.Start(4),150);Show(Form.Hangar);yield return Cs("k_skin_lock"+post,2.6f);Show(Form.Home);}
+  if(W1("wear")){Fake(5000000,12000);var rs=new List<Reward>(Reward.Of(Reward.Kind.Runner));var hs=new List<Reward>(Reward.Of(Reward.Kind.Hunter));
+   for(int i=0;i<8;i++){Wear(Reward.Kind.Runner,rs[i].id);rival=null;Practice(false);bot=null;rival=new Card{level=3,points=60,runner="",hunter=hs[i].id};introAt=-99;Steps(40);
+    d.runner.p=d.home+new Vector2(6,2.5f);d.runner.path.Clear();if(d.forces.Count>0)d.forces[0].p=d.home+new Vector2(6,5.5f);d.hunter.p=d.runner.p+new Vector2(3.2f,.4f);yield return null;Debug.Log("CAREER wear "+HeroModel(false)+" "+HeroModel(true));
+    for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.runner.p+new Vector2(1.5f,0);yield return null;}
+    yield return Cs("w"+i+"_a",.05f);d.cloak=60;for(float t=0;t<.7f;t+=Time.unscaledDeltaTime){zoom=5f;yield return null;}yield return Cs("w"+i+"_b",.02f);
+    d.cloak=0;if(d.forces.Count>0)d.ride=d.forces[0];for(float t=0;t<.8f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.ride!=null?d.ride.p:d.runner.p;yield return null;}yield return Cs("w"+i+"_c",.02f);counted=true;Exit();yield return null;}}
   if(W1("end")){level=2;
    yield return End("k_end_level",Ladder.Start(3)-60,95,false,true,700);
    yield return End("k_end_loss",Ladder.Start(12)+60,640,true,false,500);
    yield return End("k_end_S",Ladder.Start(30)-60,1192,true,true,900,"f.ember");
    yield return End("k_end_short",500,95,false,true,20);}
   if(W1("skip")){Fake(Ladder.Start(3)-60,95);yield return Play(false,true,700);for(float t=0;endBox==null&&t<9;t+=Time.unscaledDeltaTime)yield return null;yield return new WaitForSecondsRealtime(.8f);foreach(var e in gainEnds)e();gainRuns=false;yield return Cs("k_skip"+post,.5f);Exit();}
-  if(W1("game")){Fake(Ladder.Start(31),2300,"h.Frost","r.Rust");foreach(bool z in new[]{true,false}){Practice(z);rival=new Card{level=3,points=60,runner="r.Nova",hunter="h.Eclipse"};yield return Cs("k_game_"+z+post,4.5f);Debug.Log("CAREER models "+HeroModel(false)+" "+HeroModel(true));Exit();yield return null;}}
+  if(W1("game")){Fake(Ladder.Start(31),2300,"h.Frost","r.Rust");foreach(bool z in new[]{true,false}){Practice(z);rival=new Card{level=3,points=60,runner="r.Nova",hunter="h.Eclipse"};yield return new WaitForSecondsRealtime(3.5f);if(z)Steps(46*20);d.runner.p=d.hunter.p+new Vector2(3,-1);distance=11;yield return Cs("k_game_"+z+post,1.2f);Debug.Log("CAREER models "+HeroModel(false)+" "+HeroModel(true));Exit();yield return null;}}
   PlayerPrefs.SetInt("Nightfall.Arena",a0);Debug.Log("CAREER done");Application.Quit();
  }
 }

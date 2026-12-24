@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 // runs on underneath, and any key or click ends the opening at once.
 public partial class Hunt {
     const float OpenTime=3.4f,OutroTime=3.6f;
-    float introAt=-99,outroAt=-99,cineLead,cineReach;
+    float introAt=-99,outroAt=-99,cineLead,cineTilt,cineReach,clearTilt;
     VisualElement cineBox,cineTop,cineLow,cineCard;
     Wordmark cineWord;Txt cineTitle,cineLine;VisualElement cineRule;
 #if NIGHTFALL_PAIR_TESTS
@@ -20,7 +20,7 @@ public partial class Hunt {
     bool Scene=>playing&&(CineNow-introAt<OpenTime-1.1f||outroAt>0&&d.winner!=0);
     static float Ease(float t){t=Mathf.Clamp01(t);return t*t*t*(t*(t*6-15)+10);}
     void StartIntro(){
-        cineReach=0;outroAt=-99;introAt=noCinema?-99:CineNow;cineLead=Clearest(me.p,red?38:-42,13,7);
+        cineReach=0;outroAt=-99;introAt=noCinema?-99:CineNow;cineLead=Clearest(me.p,red?38:-42,13,red?10:8);cineTilt=clearTilt;
         BuildCinema();
         cineTitle.Set(arenas[arena].ToUpperInvariant());cineTitle.Tone(Color.white);
         cineLine.Set(red?"Find the "+ProbeName+". Destroy it.":"Stay alive. Grow. Strike back.");cineLine.Tone(red?fire:ice);
@@ -28,30 +28,47 @@ public partial class Hunt {
         IntroPlates();
     }
     Duel.Unit Fallen=>d.runner.hp<=0?d.runner:d.hunter.hp<=0?d.hunter:me;
+    /// <summary>Top of what stands on a place. Walls and tree lines rise well above their ground.</summary>
+    static float Cover(float x,float z){
+        int a=Mathf.Clamp(Mathf.FloorToInt(x),0,255),b=Mathf.Clamp(Mathf.FloorToInt(z),0,255);
+        return World.Height(a+.5f,b+.5f)+(World.IsWall(a,b)?.8f:!World.Inside(a,b)||World.Solid(a,b)||World.IsRock(a,b)?3:0);
+    }
     /// <summary>How far the view is free behind a unit: ground, crystals and buildings all count.</summary>
     float Free(Vector3 aim,Quaternion look,float reach){
         for(float r=1.2f;r<reach;r+=.4f){
             var q=aim-look*Vector3.forward*r;var flat=new Vector2(q.x,q.z);
-            if(World.Height(Mathf.Clamp(q.x,0,255),Mathf.Clamp(q.z,0,255))>q.y-.35f)return r;
+            if(Cover(q.x,q.z)>q.y-.35f)return r;
             foreach(var m in World.Minerals)if((new Vector2(m.x,m.z)-flat).sqrMagnitude<3.6f&&World.Height(m.x,m.z)+2.6f>q.y)return r;
             foreach(var b in d.buildings.Values)if((b.p-flat).sqrMagnitude<2.6f&&Duel.H(b.p)+2.6f>q.y)return r;
             if((d.home-flat).sqrMagnitude<14&&Duel.H(d.home)+4>q.y)return r;
         }
         return reach;
     }
+    /// <summary>How much of a unit is hidden from a camera at this place, from the feet to the horns: 0 is all in view.</summary>
+    static float Hidden(Vector3 eye,Vector2 p,float tall){
+        float ground=Duel.H(p);int hit=0;
+        for(int k=0;k<4;k++){
+            var to=new Vector3(p.x,ground+.2f+tall*k/3,p.y);float far=(eye-to).magnitude;
+            for(float r=.8f;r<=far;r+=.25f){var q=Vector3.Lerp(to,eye,r/far);if(Cover(q.x,q.z)>q.y-.1f){hit++;break;}}
+        }
+        return hit/4f;
+    }
     /// <summary>The angle nearest to the wanted one from which nothing stands in front of the unit.</summary>
     float Clearest(Vector2 p,float wish,float pitch,float reach){
-        var aim=new Vector3(p.x,Duel.H(p)+.75f,p.y);float best=wish,most=-1;
-        for(int i=0;i<18;i++){
+        var aim=new Vector3(p.x,Duel.H(p)+.75f,p.y);float best=wish,most=-99,low=pitch;
+        // Low if there is room for it. In a narrow place the camera climbs until it sees over the walls.
+        for(int step=0;step<4&&most<reach-1;step++,pitch+=11)for(int i=0;i<18;i++){
             float turn=(i+1)/2*20*(i%2==0?1:-1)*(wish<0?-1:1),room=9999;
             for(int k=-1;k<=1;k++)room=Mathf.Min(room,Free(aim,Quaternion.Euler(pitch,heading+wish+turn+k*17,0),reach));
-            room-=Mathf.Abs(turn)*.012f;
-            if(room>most){most=room;best=wish+turn;}
+            // The camera never comes closer than this, so look from there.
+            bool big=p==d.hunter.p;var look=Quaternion.Euler(pitch,heading+wish+turn,0);var from=aim+Vector3.up*(big?.7f:0);
+            room-=Mathf.Abs(turn)*.004f+step*.3f+20*Hidden(from-look*Vector3.forward*Mathf.Max(big?6.2f:4.4f,Free(from,look,reach)-.4f),p,big?2.4f:1.1f);
+            if(room>most){most=room;best=wish+turn;low=pitch;}
         }
-        return best;
+        clearTilt=low;return best;
     }
     void StartOutro(){
-        cineReach=0;outroAt=CineNow;introAt=-99;cineLead=Clearest(Fallen.p,14,21,11);
+        cineReach=0;outroAt=CineNow;introAt=-99;cineLead=Clearest(Fallen.p,14,21,11);cineTilt=clearTilt;
         BuildCinema();
         bool won=d.winner==1!=red;
         cineTitle.Set("");
@@ -86,23 +103,23 @@ public partial class Hunt {
             if(cut&&t<OpenTime-.45f)introAt=now-(OpenTime-.45f);
             // Hold low beside the hero, then rise and turn into the game view.
             float rise=Ease((t-.7f)/(OpenTime-.7f));
-            Stand(me,heading+cineLead*(1-t*.05f),13,2.7f+t*.2f,1-rise);
+            Stand(me,heading+cineLead*(1-t*.05f),cineTilt,2.7f+t*.2f,1-rise);
             cam.fieldOfView=Mathf.Lerp(30,40,rise);
         }else if(outroAt>0&&d.winner!=0){
             float t=now-outroAt;
-            Stand(Fallen,heading+cineLead+t*3.2f,21,4.4f-Mathf.Min(t,6)*.12f,Ease(t/1.7f));
+            Stand(Fallen,heading+cineLead+t*3.2f,cineTilt,4.4f-Mathf.Min(t,6)*.12f,Ease(t/1.7f));
             cam.fieldOfView=Mathf.Lerp(40,34,Ease(t/1.7f));
         }
         void Stand(Duel.Unit u,float yaw,float pitch,float far,float weight){
-            var p=Smooth(u);var look=Quaternion.Euler(pitch,yaw,0);var aim=new Vector3(p.x,Duel.H(p)+(u==d.hunter?1.15f:.75f),p.y);if(u==d.hunter)far*=1.3f;
+            var p=Smooth(u);var look=Quaternion.Euler(pitch,yaw,0);var aim=new Vector3(p.x,Duel.H(p)+(u==d.hunter?1.45f:.75f),p.y);if(u==d.hunter)far*=1.45f;
             // Stay in front of cliffs and tall buildings: come closer rather than look through them.
-            float reach=Mathf.Max(u==d.hunter?6:4,Free(aim,look,far*2.4f)-.4f);
+            float reach=Mathf.Max(u==d.hunter?6.2f:4.4f,Free(aim,look,far*2.4f)-.4f);
             cineReach=reach=cineReach<=0?reach:Mathf.Lerp(cineReach,reach,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
             // First up, then away, so the way out passes over crystals and cliffs. Turn around a point that slides from the unit to what the game camera looks at.
             float back=distance*2.74f;var goal=c.position+c.forward*back;
             var turn=Quaternion.Slerp(c.rotation,look,weight*weight);
             // The unit stands above the words.
-            aim-=look*Vector3.up*(reach*.075f);
+            aim-=look*Vector3.up*(reach*(u==d.hunter?.045f:.075f));
             c.position=Vector3.Lerp(goal,aim,weight)-turn*Vector3.forward*Mathf.Lerp(reach,back,Mathf.Pow(1-weight,2.6f));
             c.rotation=turn;
         }

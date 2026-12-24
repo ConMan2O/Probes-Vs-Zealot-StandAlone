@@ -32,7 +32,7 @@ public partial class Hunt {
             bool hero=kind is Reward.Kind.Hunter or Reward.Kind.Runner;
             if(hero){StageSide(n==0);RefreshPlate();}
             var all=new List<(string id,Reward r)>{("",null)};foreach(var r in Reward.Of(kind))if(r.Ready)all.Add((r.id,r));
-            int across=kind==Reward.Kind.Banner?3:4;float gap=10,cell=(w-gap*(across-1))/across,tall=kind switch{Reward.Kind.Hunter or Reward.Kind.Runner=>150,Reward.Kind.Frame=>150,Reward.Kind.Banner=>116,_=>58};
+            int across=kind==Reward.Kind.Banner?3:4;float gap=10,cell=(w-gap*(across-1))/across,tall=kind switch{Reward.Kind.Hunter or Reward.Kind.Runner=>140,Reward.Kind.Frame=>150,Reward.Kind.Banner=>116,_=>58};
             var cards=new Pick[all.Count];int chosen=Mathf.Max(0,all.FindIndex(x=>x.id==Worn(Profile.Mine,kind)));
             float foot=h-154-190;
             var name=Ink.Caps(at,"",0,foot,440,28,Color.white,TextAnchor.MiddleLeft,38,.08f);
@@ -51,25 +51,25 @@ public partial class Hunt {
                 int k=i;var (id,r)=all[i];bool has=id==""||Profile.Mine.Has(id);
                 var card=cards[i]=new Pick(kind==Reward.Kind.Hunter?Ink.ember:Ink.teal,()=>{if(chosen!=k)Choose(k);}).At(at,i%across*(cell+gap),i/across*(tall+gap),cell,tall);
                 if(kind==Reward.Kind.Title){
-                    Ink.Say(card,r?.name??PlainName(kind),14,has?0:4,cell-28,16,has?Color.white:Ink.dim,TextAnchor.MiddleLeft,has?tall:30);
-                    if(!has)Ink.Say(card,r.Price,14,30,cell-28,13,Ink.dim,TextAnchor.MiddleLeft,20);
+                    Ink.Say(card,r?.name??PlainName(kind),16,has?0:4,cell-28,16,has?Color.white:Ink.dim,TextAnchor.MiddleLeft,has?tall:30);
+                    if(!has)Ink.Say(card,r.Price,14,30,cell-28,16,Ink.dim,TextAnchor.MiddleLeft,20);
                 }else{
-                    float art=104;
+                    float art=hero?90:104;
                     VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):hero?Face(n==0?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
                     if(kind==Reward.Kind.Banner){var strip=new VisualElement().Ghost().At(card,10,10,cell-20,(cell-20)*.29f);PlateBed(strip,id,has?0:.72f);}
                     pic?.At(card,(cell-art)/2,10,art,art);
-                    Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:38),cell-8,14,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);
+                    Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:42),cell-8,16,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);
                     if(!has){
-                        Ink.Say(card,r.Price,4,tall-21,cell-8,13,Ink.gold.Fade(.8f),TextAnchor.MiddleCenter,18);
+                        Ink.Say(card,r.Price,4,tall-23,cell-8,16,Ink.gold.Fade(.8f),TextAnchor.MiddleCenter,18);
                         Kit.Icon(card,"Glyphs/locked",cell-30,10,18,Ink.dim);
                     }
                 }
-                if(r!=null&&Fresh(r)){var tag=Ink.Caps(card,"New",cell-54,kind==Reward.Kind.Title?20:8,46,12,Ink.gold,TextAnchor.MiddleRight,18,.1f);tag.style.color=Ink.gold;}
+                if(r!=null&&Fresh(r)){var tag=Ink.Caps(card,"New",cell-54,kind==Reward.Kind.Title?20:8,46,14,Ink.gold,TextAnchor.MiddleRight,18,.1f);tag.style.color=Ink.gold;}
                 Rise(card,.012f);
             }
             Rise(name,0);Rise(about);
             wear=Rise(new Btn("Equip",()=>{
-                Wear(kind,all[chosen].id);Sound.Learn();Choose(chosen,true);
+                Wear(kind,all[chosen].id);Sound.Learn();Choose(chosen,true);cards[chosen].Shine();
                 if(hero)StageCheer(n==0);
                 RefreshPlate();
             },true,null,20).At(at,w-240,foot+4,240,58));
@@ -104,7 +104,7 @@ public partial class Hunt {
             pick.RegisterCallback<PointerEnterEvent>(_=>plateGo?.Tone(Color.white));pick.RegisterCallback<PointerLeaveEvent>(_=>plateGo?.Tone(Ink.dim));
         }
         Plate(me,stageHunter,"You",430).Fill(plateBox);
-        if(home){int n=FreshCount();plateGo=Ink.Say(plateBox,n==0?"Open your career":n==1?"1 new reward in the hangar":n+" new rewards in the hangar",0,118,430,15,n==0?Ink.dim:Ink.gold,TextAnchor.MiddleRight,24);if(n>0)plateGo=null;}
+        if(home){int n=FreshCount();plateGo=Ink.Say(plateBox,n==0?"Open your career":n==1?"1 new reward in the hangar":n+" new rewards in the hangar",0,118,430,17,n==0?Ink.dim:Ink.gold,TextAnchor.MiddleRight,24);if(n>0)plateGo=null;}
     }
     Txt plateGo;
 
@@ -136,8 +136,8 @@ public partial class Hunt {
             if(m.leftButton.wasPressedThisFrame&&m.position.ReadValue().x>Screen.width*.52f)stageHeld=true;
             if(!m.leftButton.isPressed)stageHeld=false;
         }else stageHeld=false;
-        if(show)stageSpinGoal+=stageHeld?-m.delta.ReadValue().x*.45f:dt*16;
-        else stageSpinGoal=Mathf.Round(stageSpinGoal/360)*360;
+        if(show&&sideTime>2)stageSpinGoal+=stageHeld?-m.delta.ReadValue().x*.45f:dt*16;
+        else if(!show)stageSpinGoal=Mathf.Round(stageSpinGoal/360)*360;
         stageSpin=Mathf.Lerp(stageSpin,stageSpinGoal,1-Mathf.Exp(-dt*(show?14:3)));
         if(!show)stageDimGoal=0;
         stageDim=Mathf.MoveTowards(stageDim,stageDimGoal,dt*3);

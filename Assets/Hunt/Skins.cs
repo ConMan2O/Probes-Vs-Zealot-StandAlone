@@ -10,8 +10,8 @@ public sealed class Reward {
     public bool Skin=>kind is Kind.Runner or Kind.Hunter;
     public string Model=>(kind==Kind.Hunter?"Hunter_":"Runner_")+id.Substring(2);
     public string Art=>kind==Kind.Frame?"Career/frame_"+id.Substring(2):kind==Kind.Banner?"Career/banner_"+id.Substring(2):Skin?"Portraits/"+Model:"";
-    /// <summary>False while its art is not in this build. Such a reward is neither shown nor announced.</summary>
-    public bool Ready=>kind==Kind.Title||(Skin?HuntArt.Exists(Model):Kit.Tex(Art));
+    /// <summary>False while its art is not in this build. Such a reward is neither shown nor announced. A skin is told by its small portrait: only worn models are loaded.</summary>
+    public bool Ready=>kind==Kind.Title||Kit.Tex(Art);
     /// <summary>How to earn it, "Level 10" or "Rank B-".</summary>
     public string Price=>level>0?"Level "+level:"Rank "+Ladder.Name(rank);
     /// <summary>The same inside a sentence.</summary>
@@ -52,9 +52,12 @@ public static class Skins {
     public static string Model(bool hunter,string id){
         string plain=hunter?"Hunter":"Runner";
         if(string.IsNullOrEmpty(id)||id.Length<3)return plain;
+        if(known.TryGetValue((hunter,id),out var model))return model;
         string name=plain+"_"+id.Substring(2);
-        return HuntArt.Exists(name)?name:plain;
+        return known[(hunter,id)]=HuntArt.Exists(name)?name:plain;
     }
+    // Asked every frame for both heroes.
+    static readonly Dictionary<(bool,string),string> known=new();
     /// <summary>"Hunter" for "Hunter_Frost". Other models keep their name.</summary>
     public static string Plain(string model)=>model.StartsWith("Hunter")?"Hunter":model.StartsWith("Runner")?"Runner":model;
 }
