@@ -116,15 +116,28 @@ public static class Route
         int x=Mathf.Abs((a&255)-(b&255)),y=Mathf.Abs((a>>8)-(b>>8));
         return 10*(x+y)-6*Mathf.Min(x,y);
     }
-    static bool Step(int a,int b,HashSet<int> blocked,bool wide){
-        if((uint)b>=65536||Mathf.Abs((a&255)-(b&255))>1||blocked.Contains(b)&&!wide)return false;
-        if(wide)return WideStep(a,b,blocked);
+    // The occupied cells as a plain table while a search runs: it asks for them millions of times.
+    static readonly bool[] shut=new bool[65536];
+    static void Mark(HashSet<int> blocked,bool on){foreach(int c in blocked)if((uint)c<65536)shut[c]=on;}
+    static bool Roomy(int c){
+        if((uint)c>=65536||(c&255)==0||c<256||shut[c]||shut[c-1]||shut[c-256]||shut[c-257])return false;
+        if(vertices[c]==0)vertices[c]=(byte)(World.CanStep((c&255)-1,(c>>8)-1,c&255,c>>8)?1:2);
+        return vertices[c]==1;
+    }
+    /// <summary>One step of a running search, by the table above. Same answers as WideStep for wide units.</summary>
+    static bool Step(int a,int b,bool wide){
+        if((uint)b>=65536||Mathf.Abs((a&255)-(b&255))>1||shut[b]&&!wide)return false;
+        if(wide)return Roomy(b)&&((a&255)==(b&255)||(a>>8)==(b>>8)||Roomy((a&255)|(b&~255))&&Roomy((b&255)|(a&~255)));
         int x=a&255,z=a>>8,u=b&255,v=b>>8;
-        if(x!=u&&z!=v&&(blocked.Contains(x+256*v)||blocked.Contains(u+256*z)||!World.CanStep(x,z,x,v)||!World.CanStep(x,z,u,z)))return false;
+        if(x!=u&&z!=v&&(shut[x+256*v]||shut[u+256*z]||!World.CanStep(x,z,x,v)||!World.CanStep(x,z,u,z)))return false;
         return World.CanStep(x,z,u,v);
     }
     /// <summary>Searches from start until within reach (squared) of the goal and returns the last cell, or the closest one that can be reached.</summary>
     static int Search(int start,int end,float reach,HashSet<int> blocked,bool wide){
+        Mark(blocked,true);
+        try{return Search(start,end,reach,wide);}finally{Mark(blocked,false);}
+    }
+    static int Search(int start,int end,float reach,bool wide){
         Vector2 goal=At(end);int slack=reach>0?14:0,best=start;float nearest=float.MaxValue;
         System.Array.Fill(previous,-1);System.Array.Fill(cost,int.MaxValue);
         heaped=0;previous[start]=start;cost[start]=0;Push(start);
@@ -139,7 +152,7 @@ public static class Route
                 int b=a+offset;
                 if((uint)b>=65536)continue;
                 int n=g+(offset is 1 or -1 or 256 or -256?10:14);
-                if(n>=cost[b]||!Step(a,b,blocked,wide))continue;
+                if(n>=cost[b]||!Step(a,b,wide))continue;
                 cost[b]=n;previous[b]=a;
                 int left=Mathf.Max(0,Octile(b,end)-slack);
                 Push((long)(n+left)<<34|(long)left<<17|(long)b);
@@ -159,7 +172,8 @@ public static class Route
         System.Array.Fill(cost,int.MaxValue);
         heaped=0;cost[start]=0;Push(start);
         int found=-1;long limit=long.MaxValue;float near=0;
-        while(heaped>0){
+        Mark(blocked,true);
+        try{while(heaped>0){
             long key=Pop();int a=(int)(key&65535);int g=(int)(key>>34);
             if(g>limit)break;
             if(g!=cost[a])continue;
@@ -171,10 +185,10 @@ public static class Route
             foreach(int offset in offsets){
                 int b=a+offset;if((uint)b>=65536)continue;
                 int next=g+(offset is 1 or -1 or 256 or -256?10:14);
-                if(next>=cost[b]||!Step(a,b,blocked,wide))continue;
+                if(next>=cost[b]||!Step(a,b,wide))continue;
                 cost[b]=next;Push((long)next<<34|(long)b);
             }
-        }
+        }}finally{Mark(blocked,false);}
         return found<0?first:found;
     }
     public static Stack<int> WidePath(Vector2 from,int end,HashSet<int> blocked){

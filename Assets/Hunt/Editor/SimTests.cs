@@ -1269,12 +1269,20 @@ public static partial class SimTests
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var d = BotMatch(arena,round == 0 ? 2 : round%3,round == 0 ? 2 : round/3%3,7+arena+round*31,out var runner,out var chaser);
             var still = new Dictionary<Duel.Unit,(Vector2 at,float since)>();
-            string inside = null, stuck = null, fault = null; int built = 0, guns = 0; float firstGun = 0, harm = 0, life = 0, armed = 0;
+            string inside = null, stuck = null, fault = null; int built = 0, guns = 0; double slowP = 0, slowZ = 0; int slows = 0; string slowNote = ""; float firstGun = 0, harm = 0, life = 0, armed = 0;
             try
             {
                 for (int step=0; step<20*(rounds > 1 ? longest : 360) && d.winner == 0; step++)
                 {
-                    if (step%6 == 0) { runner.Think(d,false); chaser.Think(d,true); }
+                    if (step%6 == 0)
+                    {
+                        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); runner.Think(d,false);
+                        long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); chaser.Think(d,true);
+                        long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
+                        double one1 = (t1-t0)*1000.0/System.Diagnostics.Stopwatch.Frequency, two = (t2-t1)*1000.0/System.Diagnostics.Stopwatch.Frequency;
+                        if (one1 > slowP) { slowP = one1; slowNote = runner.note+"@"+(int)d.time; }
+                        slowZ = Math.Max(slowZ,two); if (one1 > 8 || two > 8) slows++;
+                    }
                     d.Step();
                     built = Math.Max(built,d.buildings.Count);
                     if (d.hunter.hp < life) harm += life-d.hunter.hp;
@@ -1297,7 +1305,7 @@ public static partial class SimTests
                 }
             }
             catch (Exception e) { fault = e.ToString(); }
-            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, forts {runner.forts} moves {runner.moves} wrecks {runner.wrecks} guns {guns} first {firstGun:0} armed {armed:0} harm {harm:0} end '{runner.note}' library {d.Count(5)} tries {runner.uses[Duel.PlanBase+5]} sold {runner.uses[150]}, {watch.ElapsedMilliseconds} ms");
+            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, forts {runner.forts} moves {runner.moves} wrecks {runner.wrecks} guns {guns} first {firstGun:0} armed {armed:0} harm {harm:0} end '{runner.note}' library {d.Count(5)} tries {runner.uses[Duel.PlanBase+5]} sold {runner.uses[150]} think probe {slowP:0.0} ({slowNote}) zealot {slowZ:0.0} slow {slows}, {watch.ElapsedMilliseconds} ms");
             Check("arena "+(arena+1)+" match runs without a fault",fault == null,fault);
             Check("arena "+(arena+1)+" nobody inside a wall",inside == null,inside);
             Check("arena "+(arena+1)+" nobody stuck",stuck == null,stuck);
