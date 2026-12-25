@@ -254,7 +254,7 @@ public partial class Hunt {
             root=new GameObject("Hero studio").transform;root.SetParent(parent);root.position=at;
             eye=new GameObject("Hero camera").AddComponent<Camera>();eye.transform.SetParent(root,false);eye.enabled=false;eye.targetTexture=view;
             eye.clearFlags=CameraClearFlags.SolidColor;eye.backgroundColor=Color.clear;eye.cullingMask=1<<PortraitLayer;eye.fieldOfView=22;eye.nearClipPlane=.1f;eye.farClipPlane=60;eye.allowHDR=false;
-            var data=eye.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;
+            var data=eye.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;Plainly(data);
             var model=HuntArt.Spawn(Skins.Model(hunter,hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin),at);model.transform.SetParent(root,true);rig=model.GetComponent<ModelRig>();
             foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=PortraitLayer;
             foreach(var a in model.GetComponentsInChildren<Animation>())a.cullingType=AnimationCullingType.AlwaysAnimate;

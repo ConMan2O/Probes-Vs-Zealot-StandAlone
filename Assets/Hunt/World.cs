@@ -314,13 +314,14 @@ public static partial class World
         if(vertices.Count==0)return;
         var mesh=new Mesh{name=$"~Ground {x0}/{z0}"};
         mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetUVs(1,detail);mesh.SetUVs(2,kinds);mesh.SetTriangles(triangles,0);
-        mesh.RecalculateBounds();
+        mesh.RecalculateBounds();mesh.UploadMeshData(true);
         var surface=new Mesh{name=$"~Walk {x0}/{z0}"};
         surface.SetVertices(walk);surface.SetTriangles(walkTriangles,0);
         var tile=new GameObject($"Ground {x0}/{z0}");
         tile.transform.SetParent(parent,false);
+        // The collider comes first: beside a filter it would start by cooking the drawn mesh.
+        tile.AddComponent<MeshCollider>().sharedMesh=surface;
         tile.AddComponent<MeshFilter>().sharedMesh=mesh;
         tile.AddComponent<MeshRenderer>().sharedMaterial=material;
-        tile.AddComponent<MeshCollider>().sharedMesh=surface;
     }
 }

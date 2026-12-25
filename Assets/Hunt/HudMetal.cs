@@ -18,7 +18,7 @@ public partial class Hunt {
     Vector3 portraitCenter;
     static readonly int fogField=Shader.PropertyToID("_HuntFog"),fogHaze=Shader.PropertyToID("_HHaze");
     void InitPortrait(){
-        portraitView=new RenderTexture(400,400,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){name="Portrait",antiAliasing=8};
+        portraitView=new RenderTexture(400,400,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){name="Portrait",antiAliasing=4};
         portraitStage=new GameObject("Portrait stage").transform;
         portraitStage.SetParent(transform);portraitStage.position=stageAt;
         var eye=new GameObject("Portrait camera");eye.transform.SetParent(portraitStage,false);
@@ -32,7 +32,7 @@ public partial class Hunt {
         portraitCamera.fieldOfView=24;portraitCamera.nearClipPlane=.1f;portraitCamera.farClipPlane=60;
         portraitCamera.allowHDR=false;
         var data=portraitCamera.GetUniversalAdditionalCameraData();
-        data.renderPostProcessing=false;data.renderShadows=false;
+        data.renderPostProcessing=false;data.renderShadows=false;Plainly(data);
         cam.cullingMask&=~(1<<PortraitLayer);
         void Lamp(Vector3 at,Color c,float power){
             var l=new GameObject("Portrait lamp").AddComponent<Light>();
@@ -110,11 +110,16 @@ public partial class Hunt {
         }
         image.SetPixels(c);image.Apply(false,true);return image;
     }
+    /// <summary>For the small side cameras: a renderer without occlusion and fog of war, and no copies of colour and depth.</summary>
+    static void Plainly(UniversalAdditionalCameraData data){
+        data.requiresDepthOption=data.requiresColorOption=CameraOverrideOption.Off;
+        if(UniversalRenderPipeline.asset is {} pipe&&pipe.rendererDataList.Length>1)data.SetRenderer(1);
+    }
     void DrawPortrait(){
         if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
         if(!portraitModel||Time.unscaledTime<portraitNext)return;
-        float dt=Mathf.Min(.1f,Time.unscaledTime-portraitNext+.033f);
-        portraitNext=Time.unscaledTime+.02f;
+        float dt=Mathf.Min(.1f,Time.unscaledTime-portraitNext+.03f);
+        portraitNext=Time.unscaledTime+.03f;
         if(portraitRig){portraitRig.Tick(dt);portraitRig.Pose();Perform(dt);}
         // The camera breathes: a slow arc, a small rise and fall, and a short push in when the picture changes. A hit shakes it.
         float now=Time.unscaledTime,close=Mathf.Clamp01((now-portraitSince)/.45f);close=1-(1-close)*(1-close);

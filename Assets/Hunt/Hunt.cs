@@ -414,7 +414,7 @@ public partial class Hunt:MonoBehaviour {
         if(d==null)return;
         HoldPointer();
         DebugSee(true);
-        Display();
+        Display();FitShadows();
         SoundTick();
         Interface();
         DebugSee(false);

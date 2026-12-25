@@ -133,7 +133,7 @@ sealed class DeckDetails
         foreach(var pair in chunks)
         {
             var mesh=new Mesh{name=$"~Facade {pair.Key.x}/{pair.Key.y}",indexFormat=IndexFormat.UInt32};
-            mesh.CombineMeshes(pair.Value.ToArray(),true,true);
+            mesh.CombineMeshes(pair.Value.ToArray(),true,true);mesh.UploadMeshData(true);
             var go=new GameObject(mesh.name);
             go.transform.SetParent(parent,false);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;

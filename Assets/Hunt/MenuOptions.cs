@@ -29,7 +29,31 @@ public partial class Hunt {
         if(Application.isEditor||UniversalRenderPipeline.asset is not {} pipe)return;
         if(fullShadow<0)fullShadow=pipe.shadowDistance;
         pipe.renderScale=quality==0?.7f:quality==1?.85f:1;
-        pipe.shadowDistance=fullShadow*(quality==0?.55f:quality==1?.8f:1);
+        pipe.msaaSampleCount=quality==0?1:quality==1?2:4;
+        pipe.mainLightShadowmapResolution=quality==0?2048:4096;
+        shadowLayers=0;FitShadows();
+        QualitySettings.meshLodThreshold=quality==0?8:quality==1?5:3;
+        QualitySettings.globalTextureMipmapLimit=quality==0?1:0;
+        foreach(var part in pipe.rendererDataList[0].rendererFeatures)if(part is ScreenSpaceAmbientOcclusion)part.SetActive(quality>0);
+    }
+    static readonly float[] shadowEnds={23.4f,35.9f,53};
+    int shadowLayers;
+    /// <summary>From high up the nearest shadow layers would cover only empty air, so they are left out. The others keep their place and sharpness.</summary>
+    void FitShadows(){
+        if(Application.isEditor||fullShadow<0)return;
+        int skip=0;
+        if(playing&&distance>8){
+            // Depth at which the lowest row of the picture meets the tops of the tallest things.
+            var down=cam.transform.rotation*new Vector3(0,-Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad),1);
+            float near=down.y<-.1f?(cam.transform.position.y-14)/-down.y:0;
+            // A little slack in one direction, so that a camera at the border does not flip back and forth.
+            while(skip<2&&near+(4-skip>=shadowLayers?0:1.5f)>shadowEnds[skip])skip++;
+        }
+        int layers=Mathf.Min(4-skip,quality==0?1:quality==1?2:4);
+        if(layers==shadowLayers)return;
+        shadowLayers=layers;var pipe=UniversalRenderPipeline.asset;pipe.shadowCascadeCount=layers;
+        float a=shadowEnds[0]/78,b=shadowEnds[1]/78,c=shadowEnds[2]/78;
+        if(layers==4)pipe.cascade4Split=new Vector3(a,b,c);else if(layers==3)pipe.cascade3Split=new Vector2(b,c);else pipe.cascade2Split=c;
     }
     void ApplyPacing(){
         QualitySettings.vSyncCount=vsync?1:0;
@@ -147,7 +171,7 @@ public partial class Hunt {
                 Switch("Vertical sync","Shows only whole pictures, in step with the display. Off can lower the delay but may tear.",()=>vsync,v=>{vsync=v;Save("Vsync",v?1:0);ApplyPacing();foreach(var r in refresh)r();});
                 var cap=new Stepper(()=>vsync?("Set by vertical sync",Ink.dim):(limits[limit]<0?"Unlimited":limits[limit]+" per second",Color.white),step=>{limit=(limit+step+limits.Length)%limits.Length;Save("Limit",limit);ApplyPacing();});
                 Row("Frame limit","Most pictures per second. A limit keeps the computer cooler. Needs vertical sync off.",cap,()=>cap.Sync(0));
-                Choice("Graphics","Low and Medium draw fewer pixels and shorter shadows for more speed.",new[]{"Low","Medium","High"},()=>quality,i=>{quality=i;Save("Quality",i);ApplyQuality();});break;
+                Choice("Graphics","Low and Medium draw fewer pixels, simpler shadows and lighter models for more speed.",new[]{"Low","Medium","High"},()=>quality,i=>{quality=i;Save("Quality",i);ApplyQuality();});break;
             case 3:
                 Level("Master volume","Everything you hear.",()=>Sound.Master,v=>Sound.Master=v);
                 Level("Music","The score.",()=>Sound.Music,v=>Sound.Music=v);

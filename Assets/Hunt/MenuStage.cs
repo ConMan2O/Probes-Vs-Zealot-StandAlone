@@ -370,7 +370,7 @@ public partial class Hunt {
         // mirror
         mirror=new GameObject("Floor mirror").AddComponent<Camera>();mirror.transform.SetParent(root,false);
         mirror.depth=cam.depth-2;mirror.cullingMask=1<<StageLayer;mirror.nearClipPlane=.12f;mirror.farClipPlane=1100;mirror.clearFlags=CameraClearFlags.Skybox;mirror.allowMSAA=false;mirror.allowHDR=true;
-        var data=mirror.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;data.requiresColorOption=CameraOverrideOption.Off;data.antialiasing=AntialiasingMode.None;
+        var data=mirror.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;data.antialiasing=AntialiasingMode.None;Plainly(data);
         StageAir(root);
     }
     /// <summary>One mesh of quads that the shader moves. Corner, size and phase travel with each vertex.</summary>

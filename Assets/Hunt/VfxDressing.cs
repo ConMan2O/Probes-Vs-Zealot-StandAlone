@@ -175,7 +175,7 @@ public static class Dressing
         }
         foreach(var pair in stones)
         {
-            var mesh=new Mesh{name="~Rocks",indexFormat=IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);
+            var mesh=new Mesh{name="~Rocks",indexFormat=IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);mesh.UploadMeshData(true);
             Object3(parent,mesh.name,mesh,DeckDetails.Material,Vector3.zero,Quaternion.identity,Vector3.one);
         }
         // Entrance lamps

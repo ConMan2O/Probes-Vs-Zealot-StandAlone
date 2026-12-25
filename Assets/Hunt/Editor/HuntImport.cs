@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class HuntImport : AssetPostprocessor
 {
     const string Root = "Assets/Hunt/Art/Resources/";
-    public override uint GetVersion() => 12;
+    public override uint GetVersion() => 13;
     bool Ours => assetPath.StartsWith(Root);
 
     void OnPreprocessModel()
@@ -17,6 +17,8 @@ public sealed class HuntImport : AssetPostprocessor
         m.animationType = ModelImporterAnimationType.Legacy;
         m.importCameras = m.importLights = m.importVisibility = m.importBlendShapes = false;
         m.isReadable = false;
+        // Lighter versions of every model, chosen by its size on screen. Shadows use them too.
+        m.generateMeshLods = true;
         m.importNormals = ModelImporterNormals.Import;
         m.importTangents = ModelImporterTangents.CalculateMikk;
         m.materialLocation = ModelImporterMaterialLocation.InPrefab;

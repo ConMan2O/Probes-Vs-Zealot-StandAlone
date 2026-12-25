@@ -60,6 +60,12 @@ Look for mineral crates every 25 seconds. Move the runner next to a crate within
 See Duel-source-notes.md for the source data and adjustments. Tools/extract_deck.py regenerates the terrain data. Ramps use linear slopes, platforms are planar, and partial movement masks collapse to one decision per tile. The units use static models and movement rotation. The rules, visibility, targeting and bots are standalone approximations.
 In Unity edit mode, use Nightfall > Toggle world preview to inspect the full terrain and stations in Scene view. The preview is temporary and closes when you enter Play Mode.
 
+## Graphics settings
 
+Options, Graphics. Every setting shows the same game; only the cost changes.
 
+- High: full picture, sharpest shadows, contact shading.
+- Medium: 85 % of the pixels, two shadow layers, lighter models a little sooner.
+- Low: 70 % of the pixels, one shadow layer, half-size textures, no contact shading. About a third of the graphics card time of High.
 
+Models carry lighter versions of themselves, made at import, and use them when they are small on screen. The Zealot is the hooded steel knight in the menu, the portrait and the match, always from one model.
