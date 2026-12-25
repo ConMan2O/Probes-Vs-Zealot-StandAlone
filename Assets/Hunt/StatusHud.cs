@@ -45,7 +45,7 @@ public partial class Hunt {
             Cell(2,"income",mint,t=>{t.title="Gas income";t.Row("Per second",Kit.Rate(GasIncome));t.Row("Turret bonus","+"+(3.5f*d.stacks).ToString("0.#")+"%");if(d.ninja)t.Row("Cloak field","+10%");});
             Cell(3,"supply",pale,t=>{t.title="Supply";t.body="Every miner takes one supply. Each Repository adds five, up to three.";t.Row("In use",d.Used+" / "+d.Supply);});
         }
-        stackBox=new VisualElement().Skin("tag",18).Pin(matchLayer,float.NaN,64,12,float.NaN,red?270:420,34);
+        stackBox=new VisualElement().Skin("tag",18).Pin(matchLayer,float.NaN,64,12,float.NaN,SideWide,34);
         if(red){
             Kit.Icon(stackBox,"Glyphs/crown",10,7,20,gold);
             earnText=Kit.Text(stackBox,"",38,0,220,15,pale,TextAnchor.MiddleLeft,false,34);
@@ -54,8 +54,8 @@ public partial class Hunt {
             Kit.Icon(stackBox,"Glyphs/turrets",9,7,20,ice);
             for(int i=0;i<8;i++){pips[i]=new VisualElement().Ghost().At(stackBox,36+i*15,10,12,14);pips[i].style.backgroundColor=new Color(.1f,.16f,.2f);}
             stackText=Kit.Text(stackBox,"",164,0,130,15,pale,TextAnchor.MiddleLeft,false,34);
-            Kit.Icon(stackBox,"Glyphs/hunter",288,8,18,fire);
-            earnText=Kit.Text(stackBox,"",311,0,104,15,pale,TextAnchor.MiddleLeft,false,34);
+            Kit.Icon(stackBox,"Glyphs/hunter",SideWide-130,8,18,fire);
+            earnText=Kit.Text(stackBox,"",SideWide-105,0,98,15,pale,TextAnchor.MiddleLeft,false,34);
             Explain(stackBox,t=>{
                 t.title="Turret bonus "+d.stacks+" / 8";
                 t.body="Turrets earn points by tier. Each step raises generator and mine output by 3.5%. The points needed grow with the clock and early turrets stop counting.";
@@ -113,7 +113,7 @@ public partial class Hunt {
             resources[2].Set("+"+Kit.Rate(GasIncome));
             resources[3].Set(d.Used+" / "+d.Supply,d.Used>=d.Supply?fire:Color.white);
             for(int i=0;i<8;i++)pips[i].style.backgroundColor=i<d.stacks?mint:new Color(.1f,.16f,.2f);
-            stackText.Set(d.points+"/"+d.goal+"  +"+(3.5f*d.stacks).ToString("0.#")+"%");
+            stackText.Set(d.stacks+" / 8   +"+(3.5f*d.stacks).ToString("0.#")+"%");
             earnText.Num(d.hunterIncome);
         }
     }
@@ -126,7 +126,7 @@ public partial class Hunt {
     readonly (VisualElement icon,Txt value,VisualElement zone)[] facts=new (VisualElement,Txt,VisualElement)[6];
     readonly string[] factNames=new string[6];
     // Passengers of a vehicle: one square per seat, a click lets that one out.
-    VisualElement cargoBox;Txt cargoText;Tile blinkTile;
+    VisualElement cargoBox;Txt cargoText;
     readonly Tile[] seats=new Tile[16];
     readonly List<Duel.Unit> aboardNow=new();
     readonly int[] seatOf=new int[16];readonly float[] seatLit=new float[16];
@@ -147,6 +147,7 @@ public partial class Hunt {
         }
         singleBox=new VisualElement().Ghost().Fill(page);
         manyBox=new VisualElement().Ghost().Fill(page);
+        manyName=Kit.Text(manyBox,"",TextLeft,10,400,25,Color.white,TextAnchor.MiddleLeft,true,30);manyNote=Kit.Text(manyBox,"",TextLeft+370,12,200,16,steel,TextAnchor.MiddleRight,false,28);
         for(int i=0;i<many.Length;i++){
             var t=many[i]=new Tile(53).At(manyBox,TextLeft+i%10*58,10+i/10*56,53,53);t.index=i;
             t.click=PickMember;t.tip=MemberTip;
@@ -203,6 +204,9 @@ public partial class Hunt {
         shownUnit=null;prices.Clear();FitRadar();
     }
     const float InfoWide=840,TextLeft=250;
+    /// <summary>The strips under the resources are as wide as the bar above them.</summary>
+    float SideWide=>red?596:536;
+    Txt manyName,manyNote;
     VisualElement portraitWell,portraitWall,infoPage;string wallFor;Texture2D studioWall,studioGlass;
     /// <summary>What the middle panel shows: inside a vehicle that is the vehicle.</summary>
     Duel.Unit Shown=>!red&&selected==d.runner&&d.ride!=null?d.ride:selected;
@@ -222,15 +226,11 @@ public partial class Hunt {
                 tip.note=u==d.runner?"Click to leave the vehicle.":Shown.rally>=0?"Click to unload. Walks to the rally point.":"Click to unload. Starts to mine when minerals are close by.";
             };
         }
-        blinkTile=new Tile(70).At(cargoBox,InfoWide-78,10,70,70);
-        blinkTile.click=_=>Command(173);
-        blinkTile.tip=(_,t)=>{t.title="Blink";t.body="Jumps up to 8 toward the pointer with everyone aboard.";};
     }
     void TickCargo(Duel.Unit v){
         bool mine=v!=null&&v.kind==Duel.Transport&&Own(v);
         cargoBox.Show(mine);
         if(!mine){aboardNow.Clear();System.Array.Clear(seatOf,0,16);return;}
-        blinkTile.Put("Icons/blink2","",v.skill>0,mode==173);blinkTile.Wait(v.skill,Duel.TransportBlinkDelay);
         for(int i=0;i<16;i++)if(seatLit[i]>0){seatLit[i]=Mathf.Max(0,seatLit[i]-Time.unscaledDeltaTime*1.6f);seats[i].Pulse(seatLit[i]);}
         aboardNow.Clear();if(d.ride==v)aboardNow.Add(d.runner);
         foreach(var w in d.workers)if(w.carrier==v)aboardNow.Add(w);
@@ -296,7 +296,7 @@ public partial class Hunt {
             Timers(u);bool timed=left<=0&&running.Count>0;
             workBar.Show(left>0||timed);workBar.style.top=shieldMax>0?97:77;
             if(left>0)workBar.Set(total>0?1-left/total:0,amber);
-            else if(timed){workBar.Set(running[0].part,new Color(.58f,.61f,.64f));workBar.text.Set(running[0].name+"  "+Mathf.CeilToInt(running[0].left)+"s");}
+            else if(timed){workBar.Set(running[0].part,new Color(.36f,.40f,.44f));workBar.text.Set(running[0].name+"  "+Mathf.CeilToInt(running[0].left)+"s");}
             if(u==d.runner)for(int i=0;i<2;i++)TickPower(i,powerTiles[i],powerNames[i]);
             if(u.queue.Count>0)queueBar.Set(u.trainTime>0?1-u.train/u.trainTime:0);
         }
@@ -314,7 +314,13 @@ public partial class Hunt {
         if(field)FieldInfo();
         if(u==null)return;
         if(group){
+            // A small group gets large pictures under the name of whoever's card is showing.
+            bool few=selection.Count<=14;int alike=0;foreach(var m in selection)if(m.kind==u.kind)alike++;
+            manyName.Show(few);manyNote.Show(few);
+            if(few){manyName.Set(UnitName(u)+(alike>1?"  x"+alike:""));manyNote.Set(selection.Count+" selected");}
             for(int i=0;i<many.Length;i++){
+                if(few&&i<14)many[i].Resize(76).At(manyBox,TextLeft+i%7*82,50+i/7*84,76,76);
+                else many[i].Resize(53).At(manyBox,TextLeft+i%10*58,10+i/10*56,53,53);
                 if(i>=selection.Count){many[i].Empty();many[i].Show(false);continue;}
                 var m=selection[i];many[i].Show(true);
                 bool more=i==many.Length-1&&selection.Count>many.Length;
@@ -334,7 +340,7 @@ public partial class Hunt {
         bool cargo=u.kind==Duel.Transport&&Own(u);
         if(u.build>0)workBar.text.Set("Assembling  "+u.build.ToString("0.0")+"s");
         else if(u.upgrade>0)workBar.text.Set("Upgrading to tier "+(u.level+1)+"  "+u.upgrade.ToString("0.0")+"s");
-        string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):d.primary<0||d.secondary<0?Keys.Slot(0)+" "+Keys.Slot(1)+"  Choose your powers":"":
+        string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):"":
             u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.Sheltered?"The shop heals and shields you":d.AtShop?Keys.Slot(14)+"  Shop":"":
             d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
         Timers(u);if(running.Count>1)state=running[1].name+"  "+Mathf.CeilToInt(running[1].left)+"s";
@@ -383,7 +389,8 @@ public partial class Hunt {
             }
             if(side==sideMarket)DrawMarket();
         }else{
-            Fact(0,"income","Speed",d.SpeedOf(u).ToString("0.0#"));
+            int row=cargo?3:0;Fact(row,"income","Speed",d.SpeedOf(u).ToString("0.0#"));
+            if(cargo)Fact(4,"rally","Rally point",u.rally<0?"None":u.stops.Count==0?"Set":u.stops.Count+1+" stops");
             if(u.kind==-3){Fact(1,"minerals","Minerals per second",Kit.Rate(d.OreRate(u)),sky);}
             else if(u.kind==-4){
                 var h=Duel.Mercs[u.level-1];
@@ -417,7 +424,9 @@ public partial class Hunt {
         tip.title=offer.name;tip.seconds=t.index==0?u.train:offer.time;tip.note="Click to cancel the last order. Refunds the full price.";
     }
     void DrawMarket(){
-        if(Time.unscaledTime>=nextPrice||prices.Count==0){
+        // A new match starts with a level line, not with an empty box.
+        while(prices.Count<59)prices.Add(d.BuyRate);
+        if(Time.unscaledTime>=nextPrice){
             nextPrice=Time.unscaledTime+1;prices.Add(d.BuyRate);if(prices.Count>60)prices.RemoveAt(0);
         }
         float lo=float.MaxValue,hi=float.MinValue;

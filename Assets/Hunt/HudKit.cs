@@ -272,7 +272,7 @@ public sealed class Tile:VisualElement {
         key=new Txt(15*Mathf.Max(.95f,s),Color.white,TextAnchor.UpperLeft,true).Pin(this,3*s,3*s,float.NaN,float.NaN);
         key.style.paddingLeft=key.style.paddingRight=4*s;key.style.borderBottomRightRadius=5*s;
         count=new Txt(17*Mathf.Max(.9f,s),Color.white,TextAnchor.LowerRight,true).Pin(this,float.NaN,float.NaN,6*s,3*s);
-        mark=new Txt(14*Mathf.Max(.9f,s),new Color(.8f,.9f,.95f),TextAnchor.LowerLeft,false).Pin(this,6*s,float.NaN,float.NaN,3*s);
+        mark=new Txt(14*Mathf.Max(.9f,s),new Color(.8f,.9f,.95f),TextAnchor.LowerLeft,false).Pin(this,3*s,float.NaN,float.NaN,3*s);mark.style.paddingLeft=mark.style.paddingRight=3*s;
         wait=new Txt(26*Mathf.Max(.8f,s),Color.white,TextAnchor.MiddleCenter,true).Fill(this);
         RegisterCallback<PointerEnterEvent>(e=>{hot=true;Hovered=this;if(!empty&&click!=null)HudCue.Hover();Restyle();});
         RegisterCallback<PointerLeaveEvent>(e=>{hot=down=false;if(Hovered==this)Hovered=null;Restyle();});
@@ -286,18 +286,20 @@ public sealed class Tile:VisualElement {
         RegisterCallback<DetachFromPanelEvent>(e=>{if(Hovered==this)Hovered=null;});
         Restyle();
     }
+    public Tile Resize(float size){style.width=style.height=size;return this;}
     public void Fire(){if(!empty)click?.Invoke(this);}
     public void Empty(){
         if(empty&&icon==null)return;
         empty=true;icon=null;locked=on=false;cooling=false;art.style.backgroundImage=StyleKeyword.None;
         key.style.backgroundColor=Color.clear;
-        key.Set("");count.Set("");wait.Set("");mark.Set("");sweep.Set(0);Pulse(0);Restyle();
+        key.Set("");count.Set("");wait.Set("");mark.Set("");mark.style.backgroundColor=Color.clear;sweep.Set(0);Pulse(0);Restyle();
     }
     /// <summary>path is relative to Resources.</summary>
     public void Put(string path,string hotkey="",bool isLocked=false,bool active=false,string badge="",string corner=""){
         bool fresh=icon!=path;
         if(fresh){icon=path;cooling=false;art.Image(path);}
         key.Set(hotkey);count.Set(badge);mark.Set(corner);
+        mark.style.backgroundColor=corner==""?Color.clear:new Color(.01f,.03f,.04f,.72f);
         key.style.backgroundColor=hotkey==""?Color.clear:new Color(.01f,.03f,.04f,.78f);
         if(fresh||empty||locked!=isLocked||on!=active){empty=false;locked=isLocked;on=active;Restyle();}
     }

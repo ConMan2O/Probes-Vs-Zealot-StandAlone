@@ -55,7 +55,7 @@ public partial class Duel {
         var target=Ally(cell);
         if(ride!=null||channel>0){Deny(6);return;}
         if(!Mendable(target)||!Damaged(target)){Deny(6,"Nothing to repair");return;}
-        if(runner.action==6&&patient==target)return;
+        if(runner.action==6&&patient==target){runner.pending.Clear();bidden=true;return;}
         runner.pending.Clear();bidden=true;
         Tend(target);
     }
@@ -73,7 +73,7 @@ public partial class Duel {
         if(time-runner.lastHurt>=5)runner.hp=Mathf.Min(10,runner.hp+dt);
         if(runner.action!=6){
             patient=null;
-            if(!autoRepair||channel>0||runner.path.Count>0||runner.action!=0&&runner.action!=17)return;
+            if(!autoRepair||channel>0||runner.pending.Count>0||runner.path.Count>0||runner.action!=0&&runner.action!=17)return;
             if((mendScan-=dt)>0)return;
             mendScan=.5f;
             Unit best=null;float near=25;

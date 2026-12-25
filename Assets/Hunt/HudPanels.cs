@@ -101,7 +101,7 @@ public partial class Hunt {
     Txt mineText;int depotTurn=-1,mineTurn=-1;
     /// <summary>One row: mines with their income, then the Depots. Hidden until there is something to show.</summary>
     void BuildNetwork(){
-        netBox=Strip(102,420);
+        netBox=Strip(102,SideWide);
         var zone=Explain(new VisualElement(),t=>{
             t.title="Automated mines";t.body="Gas and vision from every corner of the map. Click to visit the next one.";
             t.Row("Standing",mines.Count.ToString());t.Row("Gas per second",Kit.Rate(MineIncome));
@@ -139,7 +139,7 @@ public partial class Hunt {
         for(int i=0;i<6;i++){
             // Aligned to the right edge, whatever the number.
             bool on=i<depots.Count;stops[i].Show(on);if(!on)continue;
-            stops[i].style.left=416-35*(Mathf.Min(6,depots.Count)-i);
+            stops[i].style.left=SideWide-4-35*(Mathf.Min(6,depots.Count)-i);
             var b=depots[i];
             stops[i].Put("Icons/miner","",b.build>0,b==selected);
             stops[i].Health(b.hp/MaxHealth(b));stops[i].Wait(b.build,b.buildTime);stops[i].Pulse(d.time-b.lastHurt<4?beat:0);
@@ -169,13 +169,13 @@ public partial class Hunt {
         return best;
     }
     void BuildPrey(){
-        preyBox=Strip(102,270);
+        preyBox=Strip(102,SideWide);
         nextTile=new Tile(30).At(preyBox,2,2,30,30);
         nextTile.click=_=>{int n=NextBuy(out bool ready);if(n>=0&&ready&&d.AtShop)Issue(10+n);else OpenPage(Page.Shop);};
         nextTile.tip=(_,t)=>{int n=NextBuy(out bool ready);if(n<0)return;ItemTip(d.rules.Next(n),t);t.note=ready?d.AtShop?"Click to buy.":"Affordable. Return to the shop.":"Click to open the shop.";};
         nextText=Kit.Text(preyBox,"",40,0,150,15,pale,TextAnchor.MiddleLeft,false,34);
-        nextNote=Kit.Text(preyBox,"",150,0,110,15,mint,TextAnchor.MiddleRight,true,34);
-        trailBox=Strip(140,270);
+        nextNote=Kit.Text(preyBox,"",SideWide-150,0,140,15,mint,TextAnchor.MiddleRight,true,34);
+        trailBox=Strip(140,SideWide);
         Kit.Icon(trailBox,"Glyphs/sight",10,7,20,fire);
         trailText=Kit.Text(trailBox,"",40,0,220,15,pale,TextAnchor.MiddleLeft,false,34);
         Explain(trailBox,t=>{t.title="Last sighting";t.body="Marked on the minimap. Click to look at the place.";});
@@ -211,9 +211,9 @@ public partial class Hunt {
         coachBox=Explain(new VisualElement(),CoachTip).Skin("tag",18).Pin(matchLayer,14,66,float.NaN,float.NaN,420,34);
         Kit.Icon(coachBox,"Glyphs/event",9,7,20,amber);
         coachText=Kit.Text(coachBox,"",38,0,346,15,pale,TextAnchor.MiddleLeft,false,34);
-        var shut=new Tile(22).At(coachBox,392,6,22,22);shut.Put("Icons/cancel");
-        shut.click=_=>{coachShut=true;Sound.Close();};
-        shut.tip=(_,t)=>{t.title="Hide this step";t.body="Point at the clock to read it again. Options has a switch for all guidance.";};
+        var shut=Explain(new VisualElement(),t=>{t.title="Hide this step";t.body="Point at the clock to read it again. Options has a switch for all guidance.";}).At(coachBox,392,6,22,22);var cross=Kit.Icon(shut,"Glyphs/cancel",4,4,14,steel);
+        shut.RegisterCallback<PointerEnterEvent>(_=>cross.style.unityBackgroundImageTintColor=Color.white);shut.RegisterCallback<PointerLeaveEvent>(_=>cross.style.unityBackgroundImageTintColor=steel);
+        shut.RegisterCallback<PointerDownEvent>(e=>{e.StopPropagation();coachShut=true;Sound.Close();});
         coachShown=-1;
     }
     void CoachTip(Tip t){t.title=coachNow.head;t.body=coachNow.text;}

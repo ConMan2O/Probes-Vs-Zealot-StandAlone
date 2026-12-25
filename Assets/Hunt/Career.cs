@@ -22,6 +22,8 @@ public partial class Hunt {
     /// <summary>Model a hero wears for this player: my own skin, or the opponent's.</summary>
     string HeroModel(bool hunter)=>Skins.Model(hunter,hunter==red||!playing?(hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin):RivalCard.Skin(hunter),HeroGlow);
     /// <summary>The colour the Zealot of this match burns in, "" for its own.</summary>
+    /// <summary>The colour of the Zealot's blows: the glow worn, else that of the body. Null is the usual fire.</summary>
+    Color? HeroTone=>Reward.Find(HeroGlow)?.Tone??(Skins.Body(HeroModel(true))=="Hunter_Harrow"?new Color(.20f,1,.58f):null);
     string HeroGlow=>red||!playing?Profile.Mine.glow:RivalCard.glow;
 
     void CareerBegin(){counted=cheated=gainShown=false;gain=null;beganAt=0;}
@@ -105,7 +107,7 @@ public partial class Hunt {
         bool hunter=Skins.Plain(model)=="Hunter";var tone=SideTone(hunter);
         new Grad(true,(0,tone.Fade(.02f)),(1,tone.Fade(dark?.05f:.22f))).Fill(wall);
         string art="Portraits/"+Skins.Body(model);if(!Kit.Tex(art))art="Portraits/"+Skins.Plain(model);
-        var pic=Fit(new VisualElement().Ghost().Image(art,dark?new Color(.13f,.17f,.20f):Color.white).Fill(wall));
+        var pic=Fit(new VisualElement().Ghost().Image(art,dark?new Color(.36f,.41f,.46f):Color.white).Fill(wall));
         if(hunter){pic.style.left=pic.style.right=Length.Percent(-16);pic.style.top=Length.Percent(-3);pic.style.bottom=Length.Percent(-29);}
         var art2=Reward.Find(frame)?.Art??"Career/frame_plain";
         if(Kit.Tex(art2))new VisualElement().Ghost().Image(art2).Fill(box);

@@ -1020,6 +1020,10 @@ public static partial class SimTests
         d.autoRepair = false; d.HurtField(wall,15); d.Order(false,6,Route.Cell(wall.p)); d.Order(false,1+Duel.Queued,away);
         Same("a move waits behind the repair",1,d.runner.pending.Count);
         Wait(d,8); Same("the repair is finished first",25,wall.hp); Same("then the move goes",0,d.runner.pending.Count);
+        // The same repair ordered again without Shift is a new order: nothing waits behind it any more.
+        d.HurtField(wall,15); d.Order(false,6,Route.Cell(wall.p)); d.Order(false,1+Duel.Queued,away); d.Order(false,6,Route.Cell(wall.p));
+        Same("a plain repair order clears the queue",0,d.runner.pending.Count); Check("and counts as asked for",d.Bidden);
+        Wait(d,8); Same("the repeated repair is finished",25,wall.hp);
     }
 
     // A scan reaches every spot of the arena, also walls, rock and cliffs. Outside the arena there is nothing to see.

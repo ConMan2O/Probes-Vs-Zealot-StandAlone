@@ -74,7 +74,7 @@ public partial class Hunt {
         endBox?.RemoveFromHierarchy();
         bool won=d.winner==1!=red;var tone=won?Ink.gold:Ink.ember;
         endBox=new VisualElement().Fill(screenLayer);endBox.style.backgroundColor=Color.clear;
-        Motion.Play(endBox,0,.8f,p=>endBox.style.backgroundColor=Dark(.52f*p));
+        Motion.Play(endBox,0,.8f,p=>endBox.style.backgroundColor=Dark(.40f*p));
         var wash=new Orb(tone.Fade(.10f)).Pin(endBox,float.NaN,float.NaN,float.NaN,float.NaN,2100,900);wash.style.left=Length.Percent(50);wash.style.top=Length.Percent(50);wash.style.marginLeft=-1050;wash.style.marginTop=-620;
         wash.style.opacity=0;Motion.Play(wash,0,1.4f,p=>wash.style.opacity=p);
         const float w=1240,h=770,key=360;

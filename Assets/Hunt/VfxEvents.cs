@@ -36,7 +36,8 @@ public partial class Hunt {
         int key=d.structureVersion*4096+d.buildings.Count;var shown=d.buildings;
         if(red&&playing){
             plots.Clear();
-            foreach(var b in d.buildings)if(Visible(b.Value)||ghosts.ContainsKey(Route.Cell(b.Value.p))){plots[b.Key]=b.Value;key=unchecked(key*31+b.Key);}
+            foreach(var b in d.buildings)if(Visible(b.Value)){plots[b.Key]=b.Value;key=unchecked(key*31+b.Key);}
+            foreach(var g in ghosts.Values)if(plots.TryAdd(g.key,g.unit))key=unchecked(key*31+g.key);
             shown=plots;
         }
         if(fxStructures!=key){fxStructures=key;global::Stage.Occupy(shown,d.home);}
@@ -210,7 +211,7 @@ public partial class Hunt {
         var c=blade>=17?new Color(3.2f,1.7f,5.4f):blade>=9?new Color(4.6f,2.5f,.8f):emberHot;
         // A glow of one's own colours the cut as well.
         var flash=new Color(1,.55f,.25f);
-        if(Reward.Find(HeroGlow) is {} own){float hot=blade>=17?1.35f:blade>=9?1.15f:1;c=own.Tone.linear*4.4f*hot;c.a=1;flash=own.Tone;}
+        if(HeroTone is {} own){float hot=blade>=17?1.35f:blade>=9?1.15f:1;c=own.linear*4.4f*hot;c.a=1;flash=own;}
         Vector2 a=Smooth(d.hunter),w=e.to-a;float yaw=Mathf.Atan2(w.y,w.x);
         float size=2.5f+.05f*blade;var mid=High(a,1.0f)+new Vector3(w.x,0,w.y).normalized*.35f;
         bool flip=(e.serial&1)==0;

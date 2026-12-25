@@ -102,7 +102,7 @@ public partial class Hunt {
         }
         // Leave the portal visible through the right edge of each page.
         if(!playing){
-            var glass=new Grad(false,(0,new Color(.014f,.033f,.048f,.77f)),(.74f,new Color(.018f,.045f,.066f,.62f)),(1,Ink.deep.Fade(0))).Pin(box,-34,-28,-72,-23);
+            var glass=new Grad(false,(0,new Color(.014f,.033f,.048f,.94f)),(.74f,new Color(.018f,.045f,.066f,.88f)),(1,Ink.deep.Fade(0))).Pin(box,-34,-28,-72,-23);
             glass.SendToBack();
             var pane=new VisualElement().Ghost().Pin(box,-34,-28,-72,-23);pane.style.overflow=Overflow.Hidden;pane.SendToBack();
             var beam=new Grad(false,.35f,(0,Ink.teal.Fade(0)),(.7f,Ink.teal.Fade(.10f)),(.98f,Color.Lerp(Ink.teal,Color.white,.4f).Fade(.22f)),(1,Ink.teal.Fade(0))).Pin(pane,0,0,float.NaN,0,300);beam.style.translate=new Translate(-460,0);
@@ -245,8 +245,8 @@ public partial class Hunt {
             var at=body=new VisualElement().Ghost().Fill(text);float y=0,wait=.03f;
             void Line(string icon,string head,string line){
                 var row=new VisualElement().Ghost().At(at,0,y,1000,72);row.Enter(wait,24*way);wait+=.022f;y+=79;
-                new Grad(false,(0,Ink.dim.Fade(.07f)),(.7f,Ink.dim.Fade(.025f)),(1,Ink.dim.Fade(0))).Pin(row,-6,-1,0,0);
-                var frame=Ink.Part("m_fill",28).At(row,0,2,64,64);frame.style.unityBackgroundImageTintColor=Ink.deep.Fade(.8f);
+                new Grad(false,(0,Ink.dim.Fade(.07f)),(.7f,Ink.dim.Fade(.025f)),(1,Ink.dim.Fade(0))).Pin(row,0,-1,0,0);
+                var frame=Ink.Part("m_fill",28).At(row,6,2,64,64);frame.style.unityBackgroundImageTintColor=Ink.deep.Fade(.8f);
                 Kit.Icon(frame,"Icons/"+icon,5,5,54);var rim=Ink.Part("m_edge",28).Fill(frame);rim.style.unityBackgroundImageTintColor=Ink.teal.Fade(.4f);
                 Ink.Say(row,head,88,3,900,22,Color.white,TextAnchor.MiddleLeft,30).style.unityFontDefinition=Kit.Head;
                 Ink.Say(row,line,88,35,900,19,Ink.text,TextAnchor.MiddleLeft,28);

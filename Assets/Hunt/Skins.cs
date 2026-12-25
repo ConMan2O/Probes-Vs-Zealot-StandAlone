@@ -31,6 +31,8 @@ public sealed class Reward {
     public static readonly Reward[] All={
         P("Rust",2),P("Arctic",8),P("Hazard",15),P("Nova",30),P("Scout",0,3),P("Stealth",0,6),P("Aegis",0,9),P("Paragon",0,12),
         Z("Ash",3),Z("Frost",10),Z("Warlord",25),Z("Phantom",0,3),Z("Obsidian",0,6),Z("Eclipse",0,9),Z("Sovereign",0,12),Z("Infinite",0,22),
+        // Bodies of their own, not only colours.
+        Z("Harrow",1),Z("Anvil",1),Z("Oni",1),
         F("steel","Steel frame",5),F("brass","Brass frame",12),F("ice","Cold frame",18),F("fang","Fang frame",24),F("ember","Ember frame",35),F("night","Eclipse frame",0,12),
         B("dusk","Dusk",4),B("foundry","Foundry",9),B("glacier","Glacier",14),B("storm","Storm",20),B("rift","Rift",28),B("crown","Black sun",0,9),
         T("Survivor",3),T("Tracker",6),T("Night watch",7),T("Relentless",11),T("Saboteur",13),T("Veteran",16),T("Iron will",17),T("Shadow",19),T("Warden",21),T("Nemesis",22),T("Unbroken",23),T("Night terror",26),T("Architect",27),T("Dreadnought",29),

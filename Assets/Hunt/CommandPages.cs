@@ -171,8 +171,8 @@ public partial class Hunt {
                 for(int i=0;i<3;i++){
                     bool busy=i>0&&d.marketCD>0;
                     string lot=Duel.Lots[i]>=1000?Duel.Lots[i]/1000+"k":Duel.Lots[i].ToString();
-                    Slot(1+i,76+i,"Icons/trade",busy?"Market is busy":d.rules.minerals<d.BuyPrice(i)?"Need gas":"",false,lot,"Buy");
-                    Slot(6+i,79+i,"Icons/sell",busy?"Market is busy":d.ore<Duel.Lots[i]?"Need minerals":"",false,lot,"Sell");
+                    Slot(1+i,76+i,"Icons/buyore",busy?"Market is busy":d.rules.minerals<d.BuyPrice(i)?"Need gas":"",false,lot,"Buy");
+                    Slot(6+i,79+i,"Icons/vespene",busy?"Market is busy":d.ore<Duel.Lots[i]?"Need minerals":"",false,lot,"Sell");
                 }break;
             case 4:
                 // The source card: miners by tier, the Automated Miner on T, vehicles below.

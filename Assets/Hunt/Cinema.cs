@@ -41,7 +41,7 @@ public partial class Hunt {
             foreach(var m in World.Minerals)if((new Vector2(m.x,m.z)-flat).sqrMagnitude<3.6f&&World.Height(m.x,m.z)+2.6f>q.y)return r;
             foreach(var b in d.buildings.Values)if((b.p-flat).sqrMagnitude<2.6f&&Duel.H(b.p)+2.6f>q.y)return r;
             // Vehicles and the other hero stand in the way as well.
-            foreach(var f in d.forces)if(f.kind==Duel.Transport&&Blocks(f,aim,flat,1.1f+.25f*f.level)&&Duel.H(f.p)+2.2f>q.y)return r;
+            foreach(var f in d.forces)if(f.kind==Duel.Transport&&Blocks(f,aim,flat,1.9f+.3f*f.level)&&Duel.H(f.p)+2.2f>q.y)return r;
             if(d.active&&Blocks(d.hunter,aim,flat,1.3f)&&Duel.H(d.hunter.p)+3>q.y)return r;
             if((d.home-flat).sqrMagnitude<8.5f&&Duel.H(d.home)+4>q.y)return r;
         }
@@ -49,13 +49,20 @@ public partial class Hunt {
     }
     static bool Blocks(Duel.Unit u,Vector3 aim,Vector2 at,float wide)=>u.hp>0&&(u.p-new Vector2(aim.x,aim.z)).sqrMagnitude>.1f&&(u.p-at).sqrMagnitude<wide*wide;
     /// <summary>How much of a unit is hidden from a camera at this place, from the feet to the horns: 0 is all in view.</summary>
-    static float Hidden(Vector3 eye,Vector2 p,float tall){
+    float Hidden(Vector3 eye,Vector2 p,float tall){
         float ground=Duel.H(p);int hit=0;
         for(int k=0;k<4;k++){
             var to=new Vector3(p.x,ground+.2f+tall*k/3,p.y);float far=(eye-to).magnitude;
-            for(float r=.8f;r<=far;r+=.25f){var q=Vector3.Lerp(to,eye,r/far);if(Cover(q.x,q.z)>q.y-.1f){hit++;break;}}
+            for(float r=.8f;r<=far;r+=.25f){var q=Vector3.Lerp(to,eye,r/far);if(Cover(q.x,q.z)>q.y-.1f||Parked(q,p)){hit++;break;}}
         }
         return hit/4f;
+    }
+    /// <summary>Does a vehicle, a building or the shop fill this place?</summary>
+    bool Parked(Vector3 q,Vector2 own){
+        var flat=new Vector2(q.x,q.z);
+        foreach(var f in d.forces)if(f.kind==Duel.Transport&&f.hp>0&&(f.p-own).sqrMagnitude>.1f&&(f.p-flat).sqrMagnitude<1.6f+.5f*f.level&&Duel.H(f.p)+1.9f>q.y)return true;
+        foreach(var b in d.buildings.Values)if((b.p-flat).sqrMagnitude<1.4f&&Duel.H(b.p)+2>q.y)return true;
+        return (d.home-flat).sqrMagnitude<6&&Duel.H(d.home)+3>q.y;
     }
     /// <summary>The angle nearest to the wanted one from which nothing stands in front of the unit.</summary>
     float Clearest(Vector2 p,float wish,float pitch,float reach){
@@ -122,8 +129,9 @@ public partial class Hunt {
             // First up, then away, so the way out passes over crystals and cliffs. Turn around a point that slides from the unit to what the game camera looks at.
             float back=distance*2.74f;var goal=c.position+c.forward*back;
             var turn=Quaternion.Slerp(c.rotation,look,weight*weight);
-            // The unit stands above the words.
-            aim-=look*Vector3.up*(reach*(u==d.hunter?.045f:.075f));
+            // The unit stands above the words. Once the menu opens it moves out to the left, clear of the buttons.
+            float slide=outroAt>0&&d.winner!=0?Ease((now-outroAt-OutroTime+.5f)/1.5f):0;
+            aim+=look*new Vector3(.30f*slide,Mathf.Lerp(u==d.hunter?-.045f:-.075f,.03f,slide),0)*reach;
             c.position=Vector3.Lerp(goal,aim,weight)-turn*Vector3.forward*Mathf.Lerp(reach,back,Mathf.Pow(1-weight,2.6f));
             c.rotation=turn;
         }

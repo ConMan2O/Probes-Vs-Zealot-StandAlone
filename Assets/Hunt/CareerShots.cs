@@ -48,9 +48,22 @@ public partial class Hunt{
    yield return End("k_end_S",Ladder.Start(30)-60,1192,true,true,900,"f.ember");
    yield return End("k_end_short",500,95,false,true,20);}
   if(W1("skip")){Fake(Ladder.Start(3)-60,95);yield return Play(false,true,700);for(float t=0;endBox==null&&t<9;t+=Time.unscaledDeltaTime)yield return null;yield return new WaitForSecondsRealtime(.8f);foreach(var e in gainEnds)e();gainRuns=false;yield return Cs("k_skip"+post,.5f);Exit();}
-  if(W1("glow")){int at=0;foreach(string suit in new[]{"h.Frost","h.Obsidian","h.Sovereign"}){Fake(5000000,12000,suit);hangarTab=2;Show(Form.Hangar);yield return new WaitForSecondsRealtime(.6f);foreach(var g in Reward.Of(Reward.Kind.Glow)){if(at++%3!=0)continue;Wear(g.kind,g.id);Show(Form.Home);yield return null;Show(Form.Hangar);yield return Cs("k_glow_"+suit.Substring(2)+"_"+g.name+post,2.3f);}}
+  if(W1("glow")){int at=0;foreach(string suit in new[]{"h.Frost","h.Anvil","h.Harrow","h.Oni"}){Fake(5000000,12000,suit);hangarTab=2;Show(Form.Hangar);yield return new WaitForSecondsRealtime(.6f);foreach(var g in Reward.Of(Reward.Kind.Glow)){if(at++%4!=0)continue;Wear(g.kind,g.id);Show(Form.Home);yield return null;Show(Form.Hangar);yield return Cs("k_glow_"+suit.Substring(2)+"_"+g.name+post,2.3f);}}
    Fake(5000000,12000,"h.Frost","g.Violet");Practice(true);yield return new WaitForSecondsRealtime(3);Steps(46*20);distance=9;d.runner.p=d.hunter.p+new Vector2(3,-1);yield return Cs("k_glow_match"+post,1.2f);d.Order(true,16,Route.Cell(d.runner.p));for(int i=0;i<5;i++)yield return Cs("k_glow_cut"+i+post,.16f);Exit();yield return null;}
   if(W1("game")){Fake(Ladder.Start(31),2300,"h.Frost","r.Rust");foreach(bool z in new[]{true,false}){Practice(z);rival=new Card{level=3,points=60,runner="r.Nova",hunter="h.Eclipse"};yield return new WaitForSecondsRealtime(3.5f);if(z)Steps(46*20);d.runner.p=d.hunter.p+new Vector2(3,-1);distance=11;yield return Cs("k_game_"+z+post,1.2f);Debug.Log("CAREER models "+HeroModel(false)+" "+HeroModel(true));Exit();yield return null;}}
+  // Each Zealot body in a match, close up: standing, walking, both blows, cloak, a cast, the menu landing and the fall.
+  if(W1("body")){level=2;foreach(string suit in (System.Environment.GetEnvironmentVariable("NF_SUIT")??"Anvil,Harrow,Oni").Split(',')){
+   if(Reward.Find("h."+suit)?.Ready!=true){Debug.Log("CAREER body missing "+suit);continue;}
+   Fake(5000000,12000,"h."+suit);Show(Form.Hangar);yield return new WaitForSecondsRealtime(.3f);Show(Form.Practice);StageSide(true);yield return Cs("k_body_"+suit+"_stage",2.2f);
+   Practice(true);yield return new WaitForSecondsRealtime(.4f);introAt=-99;Steps(46*20);bot=null;d.runner.p=d.home+new Vector2(60,60);
+   var at=d.home+new Vector2(5,-3);d.hunter.p=at;d.hunter.path.Clear();
+   IEnumerator Hold(float sec){for(float t=0;t<sec;t+=Time.unscaledDeltaTime){zoom=4.5f;focus=d.hunter.p;yield return null;}}
+   yield return Hold(1.4f);yield return Cs("k_body_"+suit+"_idle",0);
+   d.Order(true,1,Route.Cell(at+new Vector2(9,0)));yield return Hold(.8f);for(int i=0;i<3;i++){yield return Hold(.13f);yield return Cs("k_body_"+suit+"_move"+i,0);}
+   d.Order(true,17,0);yield return Hold(.5f);d.hunter.path.Clear();
+   var prey=d.forces[0];prey.p=d.hunter.p+new Vector2(2,0);prey.path.Clear();prey.hp=9e5f;d.Order(true,16,Route.Cell(prey.p));for(int i=0;i<12;i++){yield return Hold(.16f);yield return Cs("k_body_"+suit+"_hit"+i,0);}
+   d.runner.p=d.home+new Vector2(60,60);d.Order(true,17,0);d.cloak=0;yield return Hold(.6f);
+   d.hunter.hp=0;d.winner=2;outroAt=CineNow;for(int i=0;i<4;i++)yield return Cs("k_body_"+suit+"_fall"+i,i==0?.5f:.7f);counted=true;Exit();yield return null;}}
   Debug.Log("CAREER done");Application.Quit();
  }
 }

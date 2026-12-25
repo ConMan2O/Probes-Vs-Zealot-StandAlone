@@ -4,7 +4,7 @@ using UnityEngine;
 // What the hunter remembers. A building that was in sight or under a scan stays on the ground and on the minimap as it was last seen,
 // in the dark of the fog, until its place is seen again. Presentation only: the rules know nothing of it.
 public partial class Hunt {
-    sealed class Ghost {public Duel.Unit unit;public GameObject root;}
+    sealed class Ghost {public Duel.Unit unit;public GameObject root;public int key;}
     readonly Dictionary<int,Ghost> ghosts=new();
     readonly List<int> faded=new();
     void Forget(){
@@ -15,7 +15,7 @@ public partial class Hunt {
         if(!playing||!red)return;
         foreach(var v in views.Values){
             var u=v.unit;if(u.kind<0)continue;
-            if(v.visible){if(ghosts.Remove(Route.Cell(u.p),out var old))Destroy(old.root);v.seen=(v.model,u.level,u.build>0?1-u.build/Mathf.Max(.01f,u.buildTime):1,v.damage,true);continue;}
+            if(v.visible){v.key=d.Anchor(Route.Cell(u.p));if(ghosts.Remove(Route.Cell(u.p),out var old))Destroy(old.root);v.seen=(v.model,u.level,u.build>0?1-u.build/Mathf.Max(.01f,u.buildTime):1,v.damage,true);continue;}
             if(!v.seen.known)continue;
             // Cloaked in plain sight is not the same as out of sight.
             if(!d.Seen(u.p,true))Recall(u,v);
@@ -34,7 +34,7 @@ public partial class Hunt {
         var rig=root.GetComponent<ModelRig>();rig.size=v.rig.size;rig.Look(v.seen.wear,Color.white);
         if(v.seen.build<1)rig.Scrub(Clip.Spawn,v.seen.build);else rig.Loop(Clip.Idle);
         rig.Tick(.02f);rig.Pose();
-        ghosts[key]=new Ghost{root=root,unit=new Duel.Unit(u.p,u.kind,1){plan=u.plan,level=v.seen.level}};
+        ghosts[key]=new Ghost{root=root,key=v.key,unit=new Duel.Unit(u.p,u.kind,1){plan=u.plan,level=v.seen.level}};
     }
     /// <summary>Does a remembered building cover this cell?</summary>
     bool Recalls(int cell,out Duel.Unit found){

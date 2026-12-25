@@ -63,9 +63,12 @@ public partial class Hunt {
             var b=Tight(portraitModel);
             // Tall figures are framed on head and shoulders, structures whole.
             bool figure=model.StartsWith("Hunter")||model.StartsWith("Merc")&&model!="MercCenter";
-            portraitSpan=figure?b.size.y*.37f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.76f:Place(model)=="yard_build"?1.02f:.88f);
+            portraitSpan=figure?b.size.y*.37f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.90f:1.02f);
             portraitSince=Time.unscaledTime;
             portraitCenter=figure?new Vector3(b.center.x,b.max.y-b.size.y*.180f,b.center.z):b.center;
+            // Zealots with a scythe, a pole or chimneys: measured by the head, not by what sticks out.
+            var (tall,view)=Skins.Body(model) switch{"Hunter_Anvil"=>(2.0f,.43f),"Hunter_Harrow"=>(2.12f,.38f),"Hunter_Oni"=>(2.2f,.38f),_=>(0,0)};
+            if(tall>0){var foot=portraitModel.transform.position;portraitSpan=tall*view;portraitCenter=foot+Vector3.up*(tall*.81f);}
             if(portraitRig&&!Acts)portraitRig.Fire(Clip.Spawn,1.5f);
             Cast();
             portraitNext=0;portraitState="";

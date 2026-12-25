@@ -330,7 +330,6 @@ public partial class Hunt {
         if(Keys.Down("alert")&&lastAlertAt.HasValue){SetLock(false);focus=lastAlertAt.Value;}
         if(Keys.Down("depot")&&!red)NextDepot();
         if(Keys.Down("idle")&&!red)NextIdle(Ctrl);
-        if(Keys.Down("pause"))TogglePause();
         if(Keys.Down("cycle")&&selection.Count>1){
             // Cycle to the next type so its command card comes up.
             var first=selected;int turns=0;

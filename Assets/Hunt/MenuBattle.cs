@@ -13,7 +13,7 @@ public partial class Hunt {
 
     /// <summary>One half of the screen with the name of the rival who stands there.</summary>
     sealed class SideHalf{
-        readonly Txt name,role,seat;readonly VisualElement words;readonly Grad line;readonly Color tone;
+        readonly Txt name,role,seat,about;readonly VisualElement words;readonly Grad line;readonly Color tone;
         float lit,heat;bool on,hot;
         public System.Action click;
         public SideHalf(VisualElement page,bool hunter,string title,string job,string note){
@@ -23,7 +23,7 @@ public partial class Hunt {
             name=Ink.Caps(words,title,0,0,560,56,Color.white,TextAnchor.MiddleCenter,64,.14f);
             line=new Grad(false,(0,tone.Fade(0)),(.5f,tone),(1,tone.Fade(0))).At(words,130,70,300,2);
             role=Ink.Say(words,job,0,82,560,20,Ink.text,TextAnchor.MiddleCenter,28);
-            var about=Ink.Tell(words,note,40,113,480,24,17,Ink.text);about.style.unityTextAlign=TextAnchor.UpperCenter;
+            about=Ink.Tell(words,note,40,113,480,24,17,Ink.text);about.style.unityTextAlign=TextAnchor.UpperCenter;
             seat=Ink.Caps(words,"",0,148,560,15,tone,TextAnchor.MiddleCenter,20,.18f);
             half.RegisterCallback<PointerEnterEvent>(_=>{if(!on)HudCue.Hover();Heat(true);});
             half.RegisterCallback<PointerLeaveEvent>(_=>Heat(false));
@@ -38,7 +38,7 @@ public partial class Hunt {
         void Paint(){
             float k=Mathf.Clamp01(lit+heat*.45f*(1-lit));
             name.Tone(Color.Lerp(new Color(.44f,.50f,.55f),Color.white,k));role.Tone(Color.Lerp(Ink.dim,Color.Lerp(tone,Color.white,.35f),k));
-            seat.Tone(Color.Lerp(Ink.dim,tone,lit));line.style.opacity=.15f+.85f*k;line.style.scale=new Scale(new Vector2(.35f+.65f*k,1));
+            about.Tone(Color.Lerp(Ink.dim,Ink.text,k));seat.Tone(Color.Lerp(Ink.dim,tone,lit));line.style.opacity=.15f+.85f*k;line.style.scale=new Scale(new Vector2(.35f+.65f*k,1));
         }
     }
 

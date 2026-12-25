@@ -32,6 +32,9 @@ public partial class Hunt {
             bool blaze=kind==Reward.Kind.Glow,hunter=blaze||kind==Reward.Kind.Hunter,hero=hunter||kind==Reward.Kind.Runner;
             if(hero){StageSide(hunter);RefreshPlate();}
             var all=new List<(string id,Reward r)>{("",null)};foreach(var r in Reward.Of(kind))if(r.Ready)all.Add((r.id,r));
+            // Nearest first: by level, then by rank.
+            all.Sort((a,b)=>Far(a.r).CompareTo(Far(b.r)));
+            static int Far(Reward r)=>r==null?-1:(r.level>0?r.level:1000+r.rank)*32+Reward.Of(r.kind).IndexOf(r);
             int across=kind==Reward.Kind.Banner?3:4;float gap=10,cell=(w-gap*(across-1))/across,tall=kind switch{Reward.Kind.Hunter or Reward.Kind.Runner or Reward.Kind.Glow=>140,Reward.Kind.Frame=>150,Reward.Kind.Banner=>116,_=>58};
             var cards=new Pick[all.Count];int chosen=Mathf.Max(0,all.FindIndex(x=>x.id==Worn(Profile.Mine,kind)));
             float foot=h-154-190;
@@ -52,13 +55,13 @@ public partial class Hunt {
                 var card=cards[i]=new Pick(hunter?Ink.ember:Ink.teal,()=>{if(chosen!=k)Choose(k);}).At(at,i%across*(cell+gap),i/across*(tall+gap),cell,tall);
                 if(kind==Reward.Kind.Title){
                     Ink.Say(card,r?.name??PlainName(kind),16,has?0:4,cell-28,16,has?Color.white:Ink.dim,TextAnchor.MiddleLeft,has?tall:30);
-                    if(!has)Ink.Say(card,r.Price,14,30,cell-28,16,Ink.dim,TextAnchor.MiddleLeft,20);
+                    if(!has)Ink.Say(card,r.Price,16,30,cell-28,16,Ink.gold.Fade(.8f),TextAnchor.MiddleLeft,20);
                 }else{
-                    float art=hero?90:104;
+                    float art=hero?has?90:80:has?104:92;
                     VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):blaze?Ember(new Color(1,.42f,.14f),art,false):hero?Face(hunter?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
                     if(kind==Reward.Kind.Banner){var strip=new VisualElement().Ghost().At(card,10,10,cell-20,(cell-20)*.29f);PlateBed(strip,id,has?0:.72f);}
                     pic?.At(card,(cell-art)/2,10,art,art);
-                    Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:42),cell-8,16,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);
+                    Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:kind==Reward.Kind.Banner?42:46),cell-8,16,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);
                     if(!has){
                         Ink.Say(card,r.Price,4,tall-23,cell-8,16,Ink.gold.Fade(.8f),TextAnchor.MiddleCenter,18);
                         Kit.Icon(card,"Glyphs/locked",cell-30,10,18,Ink.dim);

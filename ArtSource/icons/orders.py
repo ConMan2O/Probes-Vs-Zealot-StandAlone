@@ -145,10 +145,11 @@ def gun_(T,m,m2):
         with put(at(0,0,-.10,ry=-28)):
             slab([(-.46,-.30),(.30,-.30),(.40,-.10),(.34,.22),(-.30,.30),(-.52,.10)],-.28,.28,m,.05);slab([(-.30,-.10),(.10,-.10),(.10,.10),(-.30,.10)],-.32,-.2,m2,.02)
             for y in(-.13,.13):lathe([(.085,0),(.085,.62),(.12,.64),(.12,.82),(.06,.82),(.05,.60)],m2,14,at(.32,y,.02,ry=90),False,.008)
-@scene(RED,deep='a01c14',glow=.6)
+@scene(CYAN,**BG)
 def holdfire():
-    aim(2.4,4);gun_(at(-.12,.2,-.02,.92,rz=0),plate_('8c9cac',.03),dark())
-    with put(rot(6,0,-8)@at(y=-.75)):emblem([[circ(.98),circ(.76)[::-1]],[move_(rect(-.80,-.10,.80,.10,.0),0,0,-45)]],RED,redm(),thick=.1,seam=.03,plate=.06,power=3)
+    # The gun with its muzzle barred: quiet steel like the other orders, one dull red bar.
+    aim(2.45,4,0,(.10,0,0));gun_(at(-.26,.1,-.10),plate_('a4b4c0',.04),dark())
+    with put(rot(6,0,-8)@at(x=.62,y=-.62,z=.34)):emblem([[rect(-.13,-.52,.13,.52,.04)]],RED,plate_('a8261a',.05),thick=.1,seam=.02,plate=.06,power=1.5)
 @scene(GOLD,deep='8c6420',glow=.7)
 def freefire():
     aim(2.45,4,0,(.10,0,0));gun_(at(-.26,.1,-.10),plate_('a4b4c0',.04),dark());c=V((.74,-.05,.42));rd=random.Random(2)
@@ -193,6 +194,8 @@ def trade():
         with put(at(0,-.2,z)):emblem([[move_(A,0,0,a,.70)]],GOLD,gold(),thick=.10,seam=.04,plate=.08)
 @scene(GREEN,deep='1a8c50',glow=.8)
 def vespene():aim(2.35);drop_(-.24,-.02,.92,gasm());shards(.60,-.52,.42,facet('2a7cff',.7),-.3);way(.52,.52,180,GOLD,gold(),.50,-.4)
+@scene('2a80ff',rim=ICE)
+def buyore():aim(2.35);shards(-.26,-.02,.80,facet('2a7cff',.7));drop_(.66,-.48,.42,gasm(),-.3);way(.56,.52,180,GOLD,gold(),.50,-.4)
 @scene(EMBER,deep='c8300a',glow=.7)
 def feed():
     import abilities;aim(2.1,-2)
