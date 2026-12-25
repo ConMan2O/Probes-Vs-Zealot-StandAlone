@@ -352,7 +352,10 @@ public partial class Hunt {
         for(int i=0;i<6;i++)facts[i].zone.Show(false);
         divide.Show(!cargo);
         VisualElement side=sideText;string note=Describe(u);
-        if(cargo)side=null;
+        if(cargo){
+            side=null;Fact(3,"income","Speed",d.SpeedOf(u).ToString("0.0#"));
+            Fact(4,"rally","Rally point",u.rally<0?"None":u.stops.Count==0?"Set":u.stops.Count+1+" stops");
+        }
         else if(u==d.runner){
             Fact(0,"sight","Sight","11");Fact(1,"income","Speed",d.RunSpeed.ToString("0.0#"));
             Fact(2,"auto","Automatic repair",d.autoRepair?"On":"Off");
@@ -391,8 +394,7 @@ public partial class Hunt {
             }
             if(side==sideMarket)DrawMarket();
         }else{
-            int row=cargo?3:0;Fact(row,"income","Speed",d.SpeedOf(u).ToString("0.0#"));
-            if(cargo)Fact(4,"rally","Rally point",u.rally<0?"None":u.stops.Count==0?"Set":u.stops.Count+1+" stops");
+            Fact(0,"income","Speed",d.SpeedOf(u).ToString("0.0#"));
             if(u.kind==-3){Fact(1,"minerals","Minerals per second",Kit.Rate(d.OreRate(u)),sky);}
             else if(u.kind==-4){
                 var h=Duel.Mercs[u.level-1];

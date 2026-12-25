@@ -23,7 +23,7 @@ public partial class Hunt {
     string HeroModel(bool hunter)=>Skins.Model(hunter,hunter==red||!playing?(hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin):RivalCard.Skin(hunter),HeroGlow);
     /// <summary>The colour the Zealot of this match burns in, "" for its own.</summary>
     /// <summary>The colour of the Zealot's blows: the glow worn, else that of the body. Null is the usual fire.</summary>
-    Color? HeroTone=>Reward.Find(HeroGlow)?.Tone??(Skins.Body(HeroModel(true))=="Hunter_Harrow"?new Color(.20f,1,.58f):null);
+    Color? HeroTone=>Reward.Find(HeroGlow)?.Tone??(Skins.Body(HeroModel(true))=="Hunter_Harrow"?new Color(.20f,1,.58f):Skins.Body(HeroModel(true))=="Hunter_Oni"?new Color(1,.14f,.28f):null);
     string HeroGlow=>red||!playing?Profile.Mine.glow:RivalCard.glow;
 
     void CareerBegin(){counted=cheated=gainShown=false;gain=null;beganAt=0;}
