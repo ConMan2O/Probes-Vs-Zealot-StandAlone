@@ -1,6 +1,6 @@
 # Nightfall | Train Mode
 
-Extract the whole folder and launch Nightfall.exe. Both players need this build. The host picks a side, arena and speed. CTC joins Camping Trip, Temple Ruins and Close Quarters into one map, with a faster Zealot (4.5). Join by direct IP on a trusted network and confirm the match.
+Extract the whole folder and launch Nightfall.exe. Both players need this build. The host picks a side. Every match is on the Sable Reach, which joins the three small arenas of the source map into one with a faster Zealot (4.5), and runs at 1.5 times the original speed. Practice offers three strengths of computer opponent. Join by direct IP on a trusted network and confirm the match.
 
 ## Opening
 
@@ -52,7 +52,7 @@ Salvage, destroy and Doom need a second press. M, H, P, U and B still work as mo
 
 ## Rally points
 
-Select a Collection Depot or Mercenary Center and right click the ground or the minimap. A green line shows the way and a circle marks the end. New units leave the building on the side closest to that point and take the shortest way there, and miners sent to minerals start working. V on the Depot and Z on the Mercenary Center do the same. Right click the building itself to remove the point.
+Select a Collection Depot or Mercenary Center and right click the ground or the minimap. A straight green line leads there and a circle marks the end. Hold Shift and click again to add up to 15 more stops, for example to a mineral field, away from it and back to another: new units visit them in turn, and miners start digging at the last one. New units leave the building on the side closest to that point and take the shortest way there, and miners sent to minerals start working. V on the Depot and Z on the Mercenary Center do the same. Right click the building itself to remove the point.
 
 A vehicle has a rally point too: select it, press V and click a place. Miners you drop walk straight there, also while the vehicle keeps moving. Click the vehicle itself to remove the point. The Probe ignores it.
 
@@ -121,7 +121,7 @@ The map specifies 0.875 for the Zealot radius and 1 for separation. Nightfall ap
 
 Use matching builds. Match state comparisons include vehicle passengers, orders, equipment, abilities, building queues and resources. A detected mismatch warns both players. Start a rematch to return to a shared initial state. There is no automatic mid-match repair.
 
-The Join page lists open matches on the local network with arena, your side, speed and address. One click joins; the address can still be typed. The list uses UDP port 42771 and the match itself TCP port 42771, so the host's firewall must allow Nightfall.
+The Join page lists open matches on the local network with your side and the address. One click joins; the address can still be typed. The list uses UDP port 42771 and the match itself TCP port 42771, so the host's firewall must allow Nightfall.
 
 Leaving a running match loses it: the other player wins and sees the result. If a computer falls silent, the other one says so after 3 seconds and ends the match without a result after 20. When someone declines, cancels or has a different version, the host keeps waiting with the same settings. After a match, either player can ask for a rematch with sides swapped.
 

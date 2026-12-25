@@ -56,8 +56,19 @@ public partial class Hunt {
         Duel.Hunter=>(20,112),Duel.Runner=>(10,60),Duel.Transport=>(u.level==1?12:u.level==2?16:20,u.level==1?80:u.level==2?104:128),
         Duel.Constructor=>(8,46),Duel.Merc=>(6+u.level,34+5*u.level),Duel.Miner=>(5,30),
         _=>Duel.Width(u.plan)>=4?(18,94):Duel.Width(u.plan)==1?(6,34):(9,50)};
+    void DrawTrails(){
+        float px=1/scale,near=cam.nearClipPlane+.2f;var eye=cam.transform.position;var ahead=cam.transform.forward;
+        foreach(var (from,to,tone) in trails){
+            // The part behind the camera has no place on the screen.
+            Vector3 a=from,b=to;float da=Vector3.Dot(a-eye,ahead),db=Vector3.Dot(b-eye,ahead);
+            if(da<near&&db<near)continue;
+            if(da<near)a=Vector3.Lerp(a,b,(near-da)/(db-da));else if(db<near)b=Vector3.Lerp(b,a,(near-db)/(da-db));
+            Project(a,out var p);Project(b,out var q);
+            marks.Line(p,q,4.2f,new Color(0,.03f,.01f,tone.a*.35f));marks.Line(p,q,1.7f+2*px,tone.Fade(tone.a*.4f));marks.Line(p,q,1.7f,tone);
+        }
+    }
     void TickWorldMarks(){
-        marks.Clean();
+        marks.Clean();DrawTrails();
         bool alt=alwaysBars||Keys.Held("bars");
         float near=Mathf.Clamp(11/Mathf.Max(4,distance),.62f,1.35f);
         if(!hudHidden)foreach(var v in views.Values){

@@ -47,16 +47,11 @@ public partial class Hunt {
     }
     // Overlay colours are chosen by eye; the projector works in linear light.
     static Color Lit(Color c){var l=c.linear*1.5f;l.a=c.a;return l;}
-    void Trail(Vector2 a,Vector2 b,Color color,float width=.06f){
-        var way=b-a;float n=way.magnitude;if(n<.05f)return;
-        // Deep enough for every cliff and pit it crosses.
-        float low=1e9f,high=-1e9f;int steps=Mathf.CeilToInt(n);
-        for(int i=0;i<=steps;i++){float h=Duel.H(a+way*((float)i/steps));low=Mathf.Min(low,h);high=Mathf.Max(high,h);}
-        var mid=(Pos(a)+Pos(b))*.5f;mid.y+=(low+high-Duel.H(a)-Duel.H(b))*.5f;
-        fx.Draw(Vfx.Mark.Line,mid,Lit(color),n*.5f+width,width,0,.1f,way/n,(high-low)*.5f+.6f);
-    }
+    readonly List<(Vector3 a,Vector3 b,Color tone)> trails=new();
+    /// <summary>A plain straight line over the picture. Cliffs and buildings between its ends do not bend or hide it.</summary>
+    void Trail(Vector2 a,Vector2 b,Color color){if((b-a).sqrMagnitude>.0025f)trails.Add((Pos(a)+Vector3.up*.08f,Pos(b)+Vector3.up*.08f,color));}
     void Effects(){
-        used=0;
+        used=0;trails.Clear();
         OpenVfx();
         fx.Begin(cam);
         if(preview)preview.SetActive(false);

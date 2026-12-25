@@ -19,7 +19,7 @@ The camera starts free. Click the padlock above the minimap or press Y to toggle
 | Select | Left click or drag a box. Shift toggles a unit. Ctrl click or double click a building to select visible buildings of its type. |
 | Cycle selection | Tab |
 | Move, stop, hold, patrol, attack move | M, S, H, P, A. Target with left click. The hunter attacks automatically. The runner is unarmed. |
-| Queue | Hold Shift while issuing movement or build orders. Costs are paid at placement. |
+| Queue | Hold Shift while issuing movement, mining, build or rally orders. Straight lines show the stops. Costs are paid at placement. |
 | Groups | Ctrl + 0–9 saves, Shift + digit adds, digit recalls, double tap centers. |
 | Camera | Arrow keys, edge scrolling or middle drag. Wheel zooms. Alt + middle drag rotates and tilts. Home resets angles and zoom. Hold Space to center temporarily. |
 | Camera bookmarks | Ctrl + F5–F8 saves, F5–F8 restores. |

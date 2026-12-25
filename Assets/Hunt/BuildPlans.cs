@@ -76,7 +76,7 @@ public partial class Hunt {
             at+=way*Mathf.Min(1,half/Mathf.Max(.01f,Mathf.Max(Mathf.Abs(way.x),Mathf.Abs(way.y))));
         }
         void Go(Vector2 to,bool last){
-            Trail(at,to,tone,.07f);at=to;
+            Trail(at,to,tone);at=to;
             Ring(to,last?.62f+.05f*Mathf.Sin(Time.time*4):.34f,tone,.09f);
             if(last)Ring(to,.16f,tone,.1f);
         }
