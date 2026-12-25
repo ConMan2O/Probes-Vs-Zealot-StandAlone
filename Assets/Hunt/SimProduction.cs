@@ -28,7 +28,6 @@ public partial class Duel {
         new(){name="Strider Detection",gas=20000000,time=10}
     };
     // Older panels read the first three hires through these.
-    public static readonly int[] HireGas={25000,100000,5000000},HireOre={25000,35000,1000000};
     static readonly Hire constructorHire=new(){name="Automated Miner",ore=1,life=10,speed=3,sight=8,time=5};
     public const int QueueLimit=5,MercLimit=40,ConstructorLimit=5;
     /// <summary>Finished research: speed I, speed II, blink, detection.</summary>

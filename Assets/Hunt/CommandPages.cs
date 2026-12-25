@@ -207,7 +207,7 @@ public partial class Hunt {
             case 72:if(red){left=d.stealthCD;total=55;}break;
             case Duel.Shadow:if(d.shadows>0){left=d.shadowCD;total=30;}else{left=d.shadowWait;total=Duel.ShadowRefill;}break;
             case Duel.BootScan:left=d.scan2CD;total=d.rules.Scan2Delay;break;
-            case 173:case 177:if(!red&&u==me&&d.ride!=null)u=d.ride;if(u!=null){left=u.skill;total=u.kind==Duel.Merc?Duel.MercBlinkDelay:Duel.TransportBlinkDelay;}break;
+            case 173:case 177:if(!red&&u==me&&d.ride!=null)u=d.ride;if(u!=null){left=u.skill;total=u.kind==Duel.Merc&&u.skill<=Duel.MercBlinkDelay?Duel.MercBlinkDelay:Duel.TransportBlinkDelay;}break;
             case 5:if(u!=null&&u.upgrade>0){left=u.upgrade;total=u.upgradeTime;}break;
             case 91:left=d.doom;total=2;break;
         }
@@ -501,7 +501,7 @@ public partial class Hunt {
                 if(op>=OpenOp){
                     var next=(Page)(op-OpenOp);
                     t.title=pageNames[(int)next];
-                    t.body=next switch{Page.Build=>"Structures you can place.",Page.Advanced=>"High tiers of turrets, walls and generators, placed directly.",
+                    t.body=next switch{Page.Build=>"Structures you can place.",Page.Advanced=>"High tiers of turrets and walls, placed directly.",
                         Page.Abilities=>"Pick one control power and one mobility power for the match.",
                         Page.Shop=>"Weapons, armour and more. Buying needs you within 7 of the shop.",_=>null};
                 }break;

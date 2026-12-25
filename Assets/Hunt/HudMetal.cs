@@ -34,16 +34,22 @@ public partial class Hunt {
         var data=portraitCamera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=false;data.renderShadows=false;Plainly(data);
         cam.cullingMask&=~(1<<PortraitLayer);
-        void Lamp(Vector3 at,Color c,float power){
+        Light Lamp(Vector3 at,Color c,float power){
             var l=new GameObject("Portrait lamp").AddComponent<Light>();
             l.transform.SetParent(portraitStage,false);l.transform.localPosition=at;
             l.type=LightType.Point;l.range=16;l.color=c;l.intensity=power;l.shadows=LightShadows.None;
+            return l;
         }
         // Warm key from the upper left, a soft fill from the front, and two strong rims that cut the shape out of the dark.
         Lamp(new(-2.6f,3.4f,-3.6f),new Color(1,.95f,.88f),25);
         Lamp(new(2.4f,.9f,-4.2f),new Color(.55f,.72f,.85f),13);
-        Lamp(new(3.6f,2.2f,2.6f),red?new Color(1,.45f,.25f):new Color(.35f,.85f,1),36);
-        Lamp(new(-3.4f,1.6f,2.8f),red?new Color(1,.62f,.4f):new Color(.45f,.7f,1),22);
+        rimRight=Lamp(new(3.6f,2.2f,2.6f),Color.white,36);rimLeft=Lamp(new(-3.4f,1.6f,2.8f),Color.white,22);
+    }
+    Light rimRight,rimLeft;
+    /// <summary>The rims carry the colour of the side being played.</summary>
+    void TintLamps(){
+        if(!rimRight)return;
+        rimRight.color=red?new Color(1,.45f,.25f):new Color(.35f,.85f,1);rimLeft.color=red?new Color(1,.62f,.4f):new Color(.45f,.7f,1);
     }
     void SetPortrait(string model,string state){
         if(model!=portraitName||!portraitModel){
@@ -57,7 +63,7 @@ public partial class Hunt {
             var b=Tight(portraitModel);
             // Tall figures are framed on head and shoulders, structures whole.
             bool figure=model.StartsWith("Hunter")||model.StartsWith("Merc")&&model!="MercCenter";
-            portraitSpan=figure?b.size.y*.37f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.70f:.80f);
+            portraitSpan=figure?b.size.y*.37f:Mathf.Max(b.size.y,Mathf.Max(b.size.x,b.size.z)*.86f)*(model.StartsWith("Runner")?.76f:Place(model)=="yard_build"?1.02f:.88f);
             portraitSince=Time.unscaledTime;
             portraitCenter=figure?new Vector3(b.center.x,b.max.y-b.size.y*.180f,b.center.z):b.center;
             if(portraitRig&&!Acts)portraitRig.Fire(Clip.Spawn,1.5f);
@@ -122,6 +128,7 @@ public partial class Hunt {
         data.requiresDepthOption=data.requiresColorOption=CameraOverrideOption.Off;
         if(UniversalRenderPipeline.asset is {} pipe&&pipe.rendererDataList.Length>1)data.SetRenderer(1);
     }
+    Duel.Unit portraitOf;
     void DrawPortrait(){
         if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
         if(!portraitModel||Time.unscaledTime<portraitNext)return;
@@ -133,6 +140,7 @@ public partial class Hunt {
         // Living units are filmed by a camera that stands still, so that it is they who move. Buildings turn slowly.
         float yaw=Acts?20+1.6f*Mathf.Sin(now*.23f):24+13*Mathf.Sin(now*.42f)+3*Mathf.Sin(now*.97f),rise=Acts?9+.7f*Mathf.Sin(now*.31f+1):13+3*Mathf.Sin(now*.31f+1);
         var shown=Shown;float life=shown==null?1:shown.hp/Mathf.Max(1,MaxHealth(shown));
+        if(shown!=portraitOf){portraitOf=shown;portraitLife=life;}
         if(life<portraitLife-.002f)portraitJolt=1;portraitLife=life;
         portraitJolt=Mathf.MoveTowards(portraitJolt,0,dt*2.6f);
         var look=Quaternion.Euler(rise,yaw+(1-close)*-34,portraitJolt*portraitJolt*3*Mathf.Sin(now*47));

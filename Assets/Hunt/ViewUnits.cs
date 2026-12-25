@@ -99,9 +99,6 @@ public partial class Hunt {
         if(!views.TryGetValue(u,out var v)){world=Pos(u.p)+Vector3.up;return false;}
         world=v.rig.Bone(bone);return true;
     }
-    public void Act(Duel.Unit u,string clip){
-        if(views.TryGetValue(u,out var v)&&System.Enum.TryParse(clip,out Clip c))v.rig.Fire(c);
-    }
 
     void ResetUnits(){
         foreach(var v in views.Values)Destroy(v.root);
@@ -200,7 +197,7 @@ public partial class Hunt {
     void Bury(UnitView v){
         views.Remove(v.unit);models.Remove(v.unit);miners.Remove(v.unit);
         if(!v.visible||!v.root.activeSelf){Destroy(v.root);return;}
-        v.rig.Override(null);
+        Unseat(v);v.rig.Override(null);
         v.rig.Fire(Clip.Death);
         bool vehicle=v.unit.kind==Duel.Transport;
         corpses.Add((v,Time.time+(vehicle?5.5f:1.95f)));
@@ -325,7 +322,8 @@ public partial class Hunt {
         if(u.kind==Duel.Miner)rig.cargo=Mathf.MoveTowards(rig.cargo,playing&&d.Digging(u)&&d.Dug(u)>.6f?1:0,dt*6);
         rig.Tick(dt);
         rig.Pose();
-        if(u.kind==Duel.Transport)Seat(v,dt);
+        // Nobody is seen sitting in a vehicle that is only a shimmer.
+        if(u.kind==Duel.Transport){if(!v.glimpsed)Seat(v,dt);else Unseat(v);}
     }
     const float HopTime=.38f;
     // Boarding and leaving: the passenger arcs between the ground and its seat.
@@ -354,6 +352,7 @@ public partial class Hunt {
         if(t<0)t=0;
         place=Vector3.Lerp(v.seat,place,t*(2-t))+Vector3.up*(v.hopHigh*4*t*(1-t));
     }
+    static void Unseat(UnitView v){if(v.riders==null)return;foreach(var r in v.riders)Destroy(r.root);v.riders.Clear();}
     void Seat(UnitView v,float dt){
         var u=v.unit;
         v.riders??=new List<Rider>();
@@ -384,11 +383,13 @@ public partial class Hunt {
             r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:SizeOf(who))*(who==null||v.unit==null?1:1.1f);
             r.root.transform.SetParent(v.at,true);
             if(own!=null&&own.aboard==null){r.from=own.at.position;r.time=Time.time;}
+            if(who!=null&&who.kind==Duel.Miner)r.rig.Look(0,MinerTones[Mathf.Clamp(who.level,1,9)-1]);
             v.riders.Add(r);
         }
         r.stamp=viewStamp;
         float t=Mathf.Clamp01((Time.time-r.time)/HopTime);
         r.root.transform.SetPositionAndRotation(t<1?Vector3.Lerp(r.from,spot,t*(2-t))+Vector3.up*(3.2f*t*(1-t)):spot,facing);
+        r.rig.Override(playing&&!red&&d.ninja?HuntArt.Cloak:null);
         r.rig.Loop(Clip.Ride);r.rig.Tick(dt);r.rig.Pose();
         if(own!=null)own.seat=spot;
     }

@@ -12,7 +12,7 @@ public partial class Hunt:MonoBehaviour {
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(15<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(16<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
     /// <summary>Every match is on the Sable Reach. The five small arenas stay for the tests.</summary>
     int arena=5;
@@ -50,7 +50,7 @@ public partial class Hunt:MonoBehaviour {
         page=Page.Main;pingTime=-99;endAt=0;steps=0;desynced=false;guestClock=default;interrupted=false;link?.Greet();
         wantRematch=peerRematch=swapSides=false;
         focus=me.p;
-        menuOpen=follow=false;mode=0;elapsed=0;
+        menuOpen=follow=hudHidden=false;mode=0;elapsed=0;
         ResetSelection();
         ResetFeed();
         ResetTrail();
@@ -308,7 +308,7 @@ public partial class Hunt:MonoBehaviour {
             foreach(int item in d.rules.bag)Mix(item);
             Mix(d.primary);Mix(d.secondary);Mix(d.charges);Add(d.primaryCD);Add(d.secondaryCD);
             Add(d.scanTime);Add(d.scanCD);Add(d.scan2Time);Add(d.scan2CD);
-            Add(d.cloak);Add(d.prison);Add(d.stealth);Mix(d.ride?.id??0);
+            Add(d.cloak);Add(d.prison);Add(d.stealth);Add(d.channel);Add(d.ward);Add(d.dash);Mix(d.shadows);Mix(d.Bidden?1:0);Mix(d.ride?.id??0);
             Unit(d.runner);Unit(d.hunter);
             Mix(d.buildings.Count);foreach(var pair in d.buildings){Mix(pair.Key);Unit(pair.Value);}
             Mix(d.workers.Count);foreach(var w in d.workers){Unit(w);Add(d.Dug(w));}
@@ -351,6 +351,7 @@ public partial class Hunt:MonoBehaviour {
         var k=Keyboard.current;
         if(k!=null){
             if(k.escapeKey.wasPressedThisFrame)Escape();
+            else if(playing&&menuOpen&&Keys.Down("pause"))TogglePause();
             if(playing&&Keys.Down("hide"))hudHidden=!hudHidden;
         }
         DebugUpdate(k);

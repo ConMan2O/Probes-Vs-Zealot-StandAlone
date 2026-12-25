@@ -374,7 +374,6 @@ public sealed class Push:VisualElement {
     public void Fire(){if(off){HudCue.Error();return;}HudCue.Click();click?.Invoke();}
     public Push Center(){label.style.left=10;label.style.unityTextAlign=TextAnchor.MiddleCenter;return this;}
     /// <summary>Moves the label up to make room for a second line.</summary>
-    public void Lift(float by){label.style.bottom=by*2;}
     public void Set(string text,string right=null){label.Set(text);if(right!=null)side.Set(right);}
     public void On(bool value){if(on!=value){on=value;Restyle();}}
     public void Off(bool value){if(off!=value){off=value;Restyle();}}
@@ -386,39 +385,9 @@ public sealed class Push:VisualElement {
     }
 }
 
-/// <summary>Labelled 0..1 slider.</summary>
-public sealed class Slide:VisualElement {
-    readonly VisualElement fill,knob;readonly Txt value;
-    readonly Action<float> changed;readonly Func<float,string> format;
-    bool held;float at;
-    public Slide(string name,float start,Action<float> changed,Func<float,string> format=null){
-        this.changed=changed;this.format=format??(v=>Mathf.RoundToInt(v*100)+"%");
-        Kit.Text(this,name,0,0,240,17,new Color(.8f,.87f,.91f),TextAnchor.MiddleLeft,false,34);
-        var track=new VisualElement().Pin(this,230,7,76,float.NaN,float.NaN,20);
-        var bed=new VisualElement().Ghost().Skin("trough",8).Pin(track,0,5,0,float.NaN,float.NaN,10);
-        fill=new VisualElement().Ghost().Image("Panels/fill",new Color(.25f,.85f,.95f)).Pin(bed,2,2,float.NaN,2);
-        knob=new VisualElement().Ghost().Skin("btn_hover",24).Pin(track,0,0,float.NaN,float.NaN,16,20);knob.style.marginLeft=-8;
-        value=new Txt(16,new Color(.75f,.92f,1),TextAnchor.MiddleRight,false).Pin(this,float.NaN,0,0,float.NaN,68,34);
-        void Move(float x){Put(x/Mathf.Max(1,track.layout.width));this.changed(at);}
-        track.RegisterCallback<PointerDownEvent>(e=>{held=true;track.CapturePointer(e.pointerId);Move(e.localPosition.x);e.StopPropagation();});
-        track.RegisterCallback<PointerMoveEvent>(e=>{if(held)Move(e.localPosition.x);});
-        track.RegisterCallback<PointerUpEvent>(e=>{if(!held)return;held=false;track.ReleasePointer(e.pointerId);HudCue.Toggle();});
-        Put(start);
-    }
-    public void Put(float v){
-        at=Mathf.Clamp01(v);
-        fill.style.width=Length.Percent(at*99);knob.style.left=Length.Percent(at*100);value.Set(format(at));
-    }
-}
-
 /// <summary>One place for interface sounds.</summary>
 public static class HudCue {
     public static void Hover()=>Sound.Hover();
     public static void Click()=>Sound.Click();
     public static void Error()=>Sound.Error();
-    public static void Open()=>Sound.Open();
-    public static void Close()=>Sound.Close();
-    public static void Toggle()=>Sound.Toggle();
-    public static void Mode()=>Sound.Mode();
-    public static void Learn()=>Sound.Learn();
 }

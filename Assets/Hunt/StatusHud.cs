@@ -328,14 +328,14 @@ public partial class Hunt {
     void InfoText(Duel.Unit u){
         var r=d.rules;
         nameText.Set(UnitName(u));
-        kindText.Set(u.kind>=0?Rules.Limit(u.kind)>1?"Tier "+u.level+" / "+Rules.Limit(u.kind):"Structure":u.kind==-1?"Field engineer":u.kind==-2?"Assault unit":u.kind==-3?"Miner":u.kind==-4?"Mercenary":u.kind==-5?"Transport":"Mine builder");
+        kindText.Set(u.kind>=0?u.level>Rules.Limit(u.kind)?"Final tier":Rules.Limit(u.kind)>1?"Tier "+u.level+" / "+Rules.Limit(u.kind):"Structure":u.kind==-1?"Field engineer":u.kind==-2?"Assault unit":u.kind==-3?"Miner":u.kind==-4?"Mercenary":u.kind==-5?"Transport":"Mine builder");
         lifeBar.text.Set(Kit.Compact(Mathf.Ceil(u.hp))+" / "+Kit.Compact(MaxHealth(u)));
         if(shieldBar.Shown())shieldBar.text.Set(Kit.Compact(u.shield));
         bool cargo=u.kind==Duel.Transport&&Own(u);
         if(u.build>0)workBar.text.Set("Assembling  "+u.build.ToString("0.0")+"s");
         else if(u.upgrade>0)workBar.text.Set("Upgrading to tier "+(u.level+1)+"  "+u.upgrade.ToString("0.0")+"s");
-        string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):d.primary<0||d.secondary<0?"Q W  Choose your powers":"":
-            u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.Sheltered?"The shop heals and shields you":d.AtShop?"B  Shop":"":
+        string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):d.primary<0||d.secondary<0?Keys.Slot(0)+" "+Keys.Slot(1)+"  Choose your powers":"":
+            u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.Sheltered?"The shop heals and shields you":d.AtShop?Keys.Slot(14)+"  Shop":"":
             d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
         Timers(u);if(running.Count>1)state=running[1].name+"  "+Mathf.CeilToInt(running[1].left)+"s";
         stateText.Set(state,Own(u)?amber:fire);
@@ -346,8 +346,8 @@ public partial class Hunt {
         VisualElement side=sideText;string note=Describe(u);
         if(cargo)side=null;
         else if(u==d.runner){
-            Fact(0,"sight","Sight","11");Fact(1,"income","Speed",d.RunSpeed.ToString("0.0#"));Fact(2,"repair","Build range","5");
-            Fact(3,"auto","Automatic repair",d.autoRepair?"On":"Off");
+            Fact(0,"sight","Sight","11");Fact(1,"income","Speed",d.RunSpeed.ToString("0.0#"));
+            Fact(2,"auto","Automatic repair",d.autoRepair?"On":"Off");
             side=red?sideText:sidePower;
         }else if(u==d.hunter){
             if(red){

@@ -44,7 +44,6 @@ public static class Sound {
     public static void Select(bool hunter)=>Voice(hunter?"select_hunter":"select_probe",.35f);
     public static void Ack(bool hunter,bool attack=false)=>Voice((hunter?"ack_hunter":"ack_probe")+(attack?"_attack":""),.55f);
     public static void Play(string id,float volume=1)=>Start(id,volume,0,0,9,0,Bus.Main,.05f,0);
-    public static void At(string id,Vector2 cell,float volume=1)=>World(id,cell,volume,5,.05f);
     static void Tone(string id,float gap,bool always=false){if(always||!Quiet)Start(id,Quiet?.4f:1,0,0,8,.015f,Bus.Panel,gap,0);}
     static float voiceUntil;
     static void Voice(string id,float gap){
@@ -129,7 +128,6 @@ public static class Sound {
         for(int i=0;i<2;i++){beds[i]=Source("Bed "+i,20);beds[i].loop=true;beds[i].volume=0;}
         return true;
     }
-    public static bool Has(string id)=>(host||Boot())&&bank.ContainsKey(id);
     static AudioClip Pick(string id){
         if(!bank.TryGetValue(id,out var list))return null;
         int n=list.Count,k=n==1?0:dice.Next(n);
@@ -290,7 +288,7 @@ public static class Sound {
 public partial class Hunt {
     Duel heard;
     int soundCursor,soundWinner,lastCount;
-    bool soundPlaying,soundHidden,soundStealth,sawHunter,soundPrison;
+    bool soundPlaying,soundHidden,soundStealth,sawHunter;
     float heat,threat,nextHeart,nextAlarm;
     readonly Dictionary<Duel.Unit,float> shieldHeard=new();
     /// <summary>The only entry point: hud calls it once per frame after Display().</summary>
@@ -300,7 +298,7 @@ public partial class Hunt {
             bool matchStarted=playing&&(heard!=d||!soundPlaying),first=heard==null,left=soundPlaying&&!playing;
             heard=d;soundPlaying=playing;
             soundCursor=d.eventCount;soundWinner=0;lastCount=0;heat=threat=0;nextHeart=nextAlarm=0;
-            soundHidden=soundStealth=sawHunter=soundPrison=false;shieldHeard.Clear();doomHeard=sawRunner=false;
+            soundHidden=soundStealth=sawHunter=false;shieldHeard.Clear();doomHeard=sawRunner=false;
             if(matchStarted){soundCursor=0;Sound.Silence();Sound.Restart(false);Sound.SetScene(0);Sound.Play("start",.8f);}
             else if(!playing&&(first||left)){Sound.Silence();Sound.Restart(true);Sound.SetScene(5);}
         }

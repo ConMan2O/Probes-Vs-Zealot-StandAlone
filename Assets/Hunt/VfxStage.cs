@@ -95,7 +95,6 @@ public static class Stage
     public static int Kind(int x,int z)=>kinds[x+256*z];
     public static float Foot(int x,int z)=>foot[x+256*z];
     public static float Gate(int x,int z)=>gate[x+256*z];
-    public static float Brink(int x,int z)=>brink[x+256*z];
 
     static void Spread(float[] f)
     {
@@ -335,7 +334,8 @@ public static class Stage
         Shader.SetGlobalTexture("_HuntFog",veil);
     }
     static RenderTexture Field()=>new(512,512,0,RenderTextureFormat.RGHalf,RenderTextureReadWrite.Linear){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,name="Fog field",hideFlags=HideFlags.DontSave};
-    public static void Snap()=>snap=true;
+    /// <summary>A new match: sight starts from nothing, with no fade from the last one.</summary>
+    public static void Snap(){snap=true;dusk=0;}
     static float dusk;
     /// <summary>A lookout died: the dark takes its time to close in.</summary>
     public static void Darken()=>dusk=2.6f;

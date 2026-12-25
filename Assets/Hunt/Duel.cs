@@ -86,12 +86,6 @@ public partial class Duel
         if(ninja&&!HunterDetects(u))return false;
         return Seen(u.p,true)||active&&u.kind>=0&&Sight(hunter.p,Edge(hunter.p,u.p,Width(u.plan)*.5f-.01f),rules.Sight);
     }
-    public bool CanBuild(int c)=>CanBuild(runner,c);
-    bool CanBuild(Unit builder,int c){
-        var p=Route.At(c);
-        return CanPlan(c)&&Sight(builder.p,p,5)&&(builder!=runner||Vector2.Distance(p,runner.p)>.8f)&&
-            (!active||Vector2.Distance(p,hunter.p)>1);
-    }
     public bool CanPlan(int c){
         var p=Route.At(c);
         return !blocks.Contains(c)&&World.Buildable((int)p.x,(int)p.y)&&Vector2.Distance(p,home)>4&&!GoldLocked(p);
@@ -250,7 +244,8 @@ public partial class Duel
             }
             if(u.foe!=null&&u.foe.hp>0&&Near(u.p,u.foe,1.65f))return;
         }
-        if(u.path.Count==0&&!u.engaged){
+        // A repair the player asked for is finished before what was lined up behind it.
+        if(u.path.Count==0&&!u.engaged&&!(u==runner&&u.action==6&&bidden)){
             if(u.pending.TryDequeue(out var next))Navigate(u,next.op,next.cell);
             else if(u.action==1&&u!=hunter)u.action=17;     // arrived: idle again
             else if(u.action==16&&u.patrolOrigin!=u.goal&&u.foe==null){

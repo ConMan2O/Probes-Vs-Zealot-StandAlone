@@ -13,7 +13,7 @@ using UnityEngine;
     public int[] wins=new int[2],losses=new int[2];
     public int streak,bestStreak;
     public double seconds;
-    public string runnerSkin="",hunterSkin="",title="",frame="",banner="";
+    public string runnerSkin="",hunterSkin="",title="",frame="",banner="",glow="";
     /// <summary>Rewards already earned. Later changes to the list of rewards never take one back.</summary>
     public List<string> owned=new();
     /// <summary>Rewards the player has looked at.</summary>
@@ -51,10 +51,10 @@ using UnityEngine;
         experience=Math.Max(0,Math.Min(experience,Ladder.Start(Ladder.TopLevel)));points=Mathf.Clamp(points,0,Ladder.TopPoints);peak=Mathf.Clamp(Math.Max(peak,points),0,Ladder.TopPoints);
         wins=Pair(wins);losses=Pair(losses);streak=Math.Max(0,streak);bestStreak=Math.Max(streak,bestStreak);
         if(double.IsNaN(seconds)||seconds<0)seconds=0;
-        owned??=new();seen??=new();runnerSkin??="";hunterSkin??="";title??="";frame??="";banner??="";
+        owned??=new();seen??=new();runnerSkin??="";hunterSkin??="";title??="";frame??="";banner??="";glow??="";
         Collect();
         // Only things that are owned can be worn.
-        if(!Has(runnerSkin))runnerSkin="";if(!Has(hunterSkin))hunterSkin="";if(!Has(title))title="";if(!Has(frame))frame="";if(!Has(banner))banner="";
+        if(!Has(runnerSkin))runnerSkin="";if(!Has(hunterSkin))hunterSkin="";if(!Has(title))title="";if(!Has(frame))frame="";if(!Has(banner))banner="";if(!Has(glow))glow="";
         return this;
     }
 

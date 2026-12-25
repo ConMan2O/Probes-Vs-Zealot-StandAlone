@@ -35,10 +35,6 @@ public partial class Duel {
     }
 
     public enum Alert { Released, ScoreTable, GoldOpen, PalletWorth, CloakOn, CloakOff, Doom, Stacks, SalvageAll, SupplyBlocked, Surge }
-    public static readonly string[] Warnings={
-        "The hunter is loose","Turret score table raised","Gold ground is open","",
-        "Cloak field active","Cloak field lost","Doom comes to the hunter","Turret bonus changed","Salvaging the base","Supply blocked","The Generator is being upgraded"
-    };
     void Warn(Alert id,Vector2 p,float value=0)=>Raise(Fx.Warning,p,null,value,(int)id);
 
     /// <summary>Centre of the 24 by 24 region around a point.</summary>
@@ -51,7 +47,7 @@ public partial class Duel {
     public const float PalletLife=90;
     /// <summary>What the hunter gets for the pallet of a generator with this many milestones, 1-5.</summary>
     public static int PalletWorth(int milestones)=>pallet[milestones-1];
-    public float lastHit=-99,lastPickup=-99;
+    public float lastHit=-99;
     public int gained;
     public Vector2 raid;
     float raidCue=-99;
@@ -70,7 +66,7 @@ public partial class Duel {
             var drop=drops[i];
             if(time>=drop.until){drops.RemoveAt(i);continue;}
             if(!active||Vector2.Distance(hunter.p,drop.p)>1)continue;
-            gained=drop.value;lastPickup=time;
+            gained=drop.value;
             HunterEarn(gained,0,drop.p);
             Raise(Fx.PickedUp,drop.p,hunter,gained,drop.level,true);
             drops.RemoveAt(i);

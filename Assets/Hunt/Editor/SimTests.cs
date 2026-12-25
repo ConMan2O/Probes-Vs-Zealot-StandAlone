@@ -624,6 +624,19 @@ public static partial class SimTests
         Same("miner, builder and car",3,d.workers.Count+d.forces.Count);
         foreach (var u in d.workers) Check("miner waits at the rally point",u.held && Vector2.Distance(u.p,Route.At(ground)) < 4,Vector2.Distance(u.p,Route.At(ground)));
         foreach (var u in d.forces) Check("unit went to the rally point",Vector2.Distance(u.p,Route.At(ground)) < 5,Duel.Title(u)+" "+Vector2.Distance(u.p,Route.At(ground)));
+        // Open ground right beside a field still means waiting there.
+        foreach (var m in World.Minerals)
+        {
+            int rim = -1;
+            for (int a=0; a<16 && rim < 0; a++) { int c = Route.Cell(new Vector2(m.x,m.z)+new Vector2(Mathf.Cos(a*Mathf.PI/8),Mathf.Sin(a*Mathf.PI/8))*3); if (d.FieldAt(c) < 0 && d.CanPlan(c)) rim = c; }
+            if (rim < 0 || Vector2.Distance(Route.At(rim),depot.p) > 40 || global::Route.Find(d.runner.p,rim,new HashSet<int>()).Count == 0) continue;
+            var old = new HashSet<Duel.Unit>(d.workers);
+            d.Order(false,184,cell); d.Order(false,185,rim); for (int i=0; i<4; i++) d.Order(false,82,cell);
+            Wait(d,40); int digs = 0; foreach (var w in d.workers) if (!old.Contains(w) && !w.held) digs++;
+            Check("four hired for the rim",d.workers.Count == old.Count+4,d.workers.Count-old.Count); Same("nobody digs beside the rally point",0,digs);
+            foreach (var w in new List<Duel.Unit>(d.workers)) if (!old.Contains(w)) d.workers.Remove(w);
+            break;
+        }
         // On minerals the miners start to work, each at its own place.
         int field = -1; float near = 9999;
         foreach (var m in World.Minerals)
@@ -1003,6 +1016,10 @@ public static partial class SimTests
         Same("repaired",25,wall.hp); Same("for free",gas,d.rules.minerals);
         d.autoRepair = true; d.HurtField(wall,15); Wait(d,8); Same("autocast repairs",25,wall.hp);
         int away = Route.Cell(d.runner.p); d.Order(false,1,away); Wait(d,2); d.HurtField(wall,15); Wait(d,8); Same("autocast repairs after a move",25,wall.hp);
+        // What was lined up behind a repair waits until it is done.
+        d.autoRepair = false; d.HurtField(wall,15); d.Order(false,6,Route.Cell(wall.p)); d.Order(false,1+Duel.Queued,away);
+        Same("a move waits behind the repair",1,d.runner.pending.Count);
+        Wait(d,8); Same("the repair is finished first",25,wall.hp); Same("then the move goes",0,d.runner.pending.Count);
     }
 
     // A scan reaches every spot of the arena, also walls, rock and cliffs. Outside the arena there is nothing to see.

@@ -35,7 +35,7 @@ public partial class Hunt {
             var p=d.home+new Vector2(i%2==0?2:-2,i<2?2:-2);
             props.Add(HuntArt.Spawn("Beacon",Pos(p)));
         }
-        System.Array.Clear(pixels,0,pixels.Length);
+        System.Array.Clear(pixels,0,pixels.Length);global::Stage.Snap();
         nextFog=-1;outlooks.Clear();
         ResetUnits();
         ApplyFinish();

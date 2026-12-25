@@ -213,12 +213,6 @@ public sealed partial class Bot
         price = Rules.Cost(0,gen.level+1);
         return Upgrade(d,gen);
     }
-    static bool Placing(Duel d, int kind)
-    {
-        foreach (var b in d.buildings.Values) if (b.kind == kind && b.build > 0) return true;
-        return false;
-    }
-
     Duel.Unit Depot(Duel d, bool here)
     {
         Duel.Unit best = null;
@@ -248,8 +242,8 @@ public sealed partial class Bot
             return Put(d,4,Field(d));
         }
         bool ready = depot != null && depot.build <= 0;
-        int crew = 0, cheap = 0;
-        foreach (var w in d.workers) if (w.carrier == null) { crew++; if (w.level < 5) cheap++; }
+        int crew = 0;
+        foreach (var w in d.workers) if (w.carrier == null) crew++;
         // A new base needs its first miner before anything dear.
         if (ready && crew == 0 && gas < 512 && depot.queue.Count == 0) return false;
         if (Shelf(d) && !working)

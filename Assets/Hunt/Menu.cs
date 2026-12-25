@@ -209,8 +209,10 @@ public partial class Hunt {
         }else if(form is Form.Waiting or Form.Invite)Show(Form.Home);
         else if(form==Form.Join)TickJoin();
         startButton?.Breathe();
+        // One press of a key is for one page.
+        var at=form;
         if(k!=null&&navs.Count>0&&Application.isFocused)NavKeys(k);
-        if(k!=null&&form is Form.Practice or Form.Host&&Application.isFocused)BattleKeys(k);
+        if(k!=null&&form==at&&form is Form.Practice or Form.Host&&Application.isFocused)BattleKeys(k);
         if(Mathf.Abs(W-lastWide)+Mathf.Abs(H-lastTall)>.5f){lastWide=W;lastTall=H;MoveLogo(form,.01f);}
     }
     float lastWide,lastTall;
@@ -228,7 +230,7 @@ public partial class Hunt {
         if(listening!=null){StopListening();Sound.Close();return true;}
         if(form==Form.Opening){Opened();return true;}
         if(link!=null){Withdraw();return true;}
-        Show(form is Form.Home?Form.Quit:form is Form.Host or Form.Join?Form.Multi:Form.Home);Sound.Close();return true;
+        notice="";Show(form is Form.Home?Form.Quit:form is Form.Host or Form.Join?Form.Multi:Form.Home);Sound.Close();return true;
     }
 
     // ---- help

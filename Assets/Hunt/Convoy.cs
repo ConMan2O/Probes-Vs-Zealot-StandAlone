@@ -66,6 +66,7 @@ public partial class Duel {
     }
     /// <summary>One miner gets out beside its vehicle, and starts to work when minerals are right there.</summary>
     bool StepOut(int id){
+        refusal="";
         var w=workers.Find(m=>m.id==id&&m.carrier!=null);
         if(w==null)return false;
         var v=w.carrier;

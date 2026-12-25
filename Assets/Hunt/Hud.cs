@@ -45,7 +45,6 @@ public partial class Hunt {
         SetAim(Aim.None);foreach(var t in pointers)if(t)Destroy(t);
         if(panel)Destroy(panel);
         if(portraitView)Destroy(portraitView);if(studioWall)Destroy(studioWall);if(studioGlass)Destroy(studioGlass);
-        foreach(var t in thumbnails)if(t)Destroy(t);
         if(radarImage)Destroy(radarImage);
     }
     void Rescale(){
@@ -55,10 +54,10 @@ public partial class Hunt {
     /// <summary>Rebuilds everything that depends on the side being played.</summary>
     void BuildScreens(){
         worldLayer.Clear();matchLayer.Clear();windowLayer.Clear();screenLayer.Clear();
-        Tile.Hovered=null;Push.Hovered=null;pauseBox=endBox=null;
+        Tile.Hovered=null;Push.Hovered=null;pauseBox=pauseBody=endBox=null;
         StageShow(!playing);
         if(!playing){BuildTitle();return;}
-        BuildWorldMarks();
+        TintLamps();BuildWorldMarks();
         BuildTopBar();
         BuildBar();
         BuildRadar();

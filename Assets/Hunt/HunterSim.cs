@@ -169,7 +169,6 @@ public sealed partial class Rules
         var item = Next(slot);
         return item == null ? int.MaxValue : item.gas > 0 ? (int)Math.Min(int.MaxValue,(long)item.gas*GasPrice) : item.minerals;
     }
-    public string BootName => Arsenal.Get(Arsenal.Kind.Boots,Math.Max(1,boots)).name;
 }
 
 public partial class Duel

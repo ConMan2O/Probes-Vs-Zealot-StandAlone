@@ -3,32 +3,12 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 public partial class Hunt {
-    readonly List<LineRenderer> strokes=new();
-    int used,blueprint;
+    int blueprint;
     GameObject preview;
-    Material tracer;
     void ResetEffects(){
         heading=0;tilt=53;distance=10;
         cameraCenter=me.p;lockHeight=1.55f;lockOffset=Vector2.zero;
-        if(!tracer){
-            tracer=new Material(Resources.Load<Shader>("Tactical"));
-        }
         OpenVfx();
-    }
-    LineRenderer Stroke(int count,float width,Color color){
-        if(strokes.Count==used){
-            var go=new GameObject("Tactical overlay");
-            go.transform.SetParent(transform);
-            var line=go.AddComponent<LineRenderer>();
-            line.sharedMaterial=tracer;
-            line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows=false;
-            strokes.Add(line);
-        }
-        var s=strokes[used++];
-        s.enabled=true;s.loop=false;s.positionCount=count;
-        s.widthMultiplier=width;s.startColor=s.endColor=color;
-        return s;
     }
     void Ring(Vector2 p,float radius,Color color,float width=.044f){
         // Projected onto the ground, so it follows decks and ramps without floating.
@@ -51,7 +31,7 @@ public partial class Hunt {
     /// <summary>A plain straight line over the picture. Cliffs and buildings between its ends do not bend or hide it.</summary>
     void Trail(Vector2 a,Vector2 b,Color color){if((b-a).sqrMagnitude>.0025f)trails.Add((Pos(a)+Vector3.up*.08f,Pos(b)+Vector3.up*.08f,color));}
     void Effects(){
-        used=0;trails.Clear();
+        trails.Clear();
         OpenVfx();
         fx.Begin(cam);
         if(preview)preview.SetActive(false);
@@ -122,6 +102,5 @@ public partial class Hunt {
         }
         StepVfx();
         fx.End(Time.deltaTime);
-        for(int i=used;i<strokes.Count;i++)strokes[i].enabled=false;
     }
 }

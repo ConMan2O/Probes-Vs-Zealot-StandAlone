@@ -55,7 +55,7 @@ public partial class Hunt {
     StagePose poseFrom,poseTo,poseNow;
     float cast,poseTime=9,poseLength=1.7f,stageIntro=-1,launchTime,charge,flash,stormTime=5,stormSide,stormPower,sideTime=9,stageClock,flourish=6;
     bool landing,landed,stagePair;float impact=9,quake,pairTime=9,pairMix;Vector4 pairZealot,pairProbe;
-    Light zealotKey,probeKey;
+    Light zealotKey,probeKey,showKey;float showMix;
     Vector2 glance;
     Action launched;
 
@@ -103,7 +103,7 @@ public partial class Hunt {
             poseTo=poseNow=Framing(stageShot,stageHunter);poseTime=9;
             if(!stageSeen){stageSeen=true;stageIntro=0;}
         }else{
-            stageOn=false;stageIntro=-1;StageReturn();StageMirror(false);
+            stageOn=stagePair=false;stageIntro=-1;StageReturn();StageMirror(false);
             stage.SetActive(false);
         }
     }
@@ -118,7 +118,7 @@ public partial class Hunt {
         stageHunter=hunter;stageSpin=stageSpinGoal=0;
         if(!stageOn)return;
         if(stagePair||pairTime<PairTime){
-            StageGlide(1.1f);if(!stagePair)return;
+            StageGlide(1.1f);if(!stagePair){PairFrom();return;}
             if(hunter)zealotRig.Fire(Clip.Attack,.9f);else probeRig.Fire(Clip.Cast);
             flourish=9;return;
         }
@@ -129,7 +129,10 @@ public partial class Hunt {
     /// <summary>Sets both rivals side by side, or sends them back to their places on the title.</summary>
     void StagePair(bool on){
         if(on==stagePair)return;
-        stagePair=on;if(!stageOn)return;
+        stagePair=on;if(stageOn)PairFrom();
+    }
+    // They set off from where they stand now.
+    void PairFrom(){
         Vector4 Mark(ModelRig rig){Vector4 v=rig.transform.position-stageOrigin;v.w=rig.transform.eulerAngles.y;return v;}
         pairZealot=Mark(zealotRig);if(pairZealot.y>5)pairZealot=zealotFront;pairProbe=Mark(probeRig);
         pairTime=0;sideTime=9;landing=landed=false;impact=9;quake=0;
@@ -313,6 +316,13 @@ public partial class Hunt {
             faceLight.intensity*=1-pair;emberLight.intensity=Mathf.Lerp(emberLight.intensity,Mathf.Lerp(46,20,mine),pair);
             zealotKey.intensity=pair*Mathf.Lerp(150,12,mine);probeKey.intensity=pair*Mathf.Lerp(5,55,mine);
         }
+        // In the hangar a white lamp shows the armour as it is, a locked one stays dark.
+        showMix=Mathf.MoveTowards(showMix,stageShot=="hangar"&&!stagePair?1:0,dt/.9f);float show=Smoother(showMix)*(1-.96f*Smoother(stageDim));
+        showKey.enabled=show>.01f;
+        if(showKey.enabled){
+            var to=Vector3.Lerp(new Vector3(-2.07f,1.3f,-3.65f),new Vector3(-2.42f,.5f,-6.35f),mine);var from=Vector3.Lerp(new Vector3(-.2f,3.3f,-8.1f),new Vector3(-.9f,2.7f,-10.2f),mine);
+            showKey.transform.localPosition=from;showKey.transform.localRotation=Quaternion.LookRotation(to-from);showKey.intensity=show*Mathf.Lerp(130,40,mine);
+        }
         float idle=.9f+.1f*Wave(t*1.3f,0);
         probeLight.transform.position=probeRig.transform.position+Vector3.up*.35f;probeLight.intensity=7*idle;
         var h=truckRig.transform;headLight.transform.SetPositionAndRotation(h.position+h.forward*1.25f+Vector3.up*.55f,h.rotation*Quaternion.Euler(7,0,0));
@@ -377,7 +387,7 @@ public partial class Hunt {
         shipAt.localScale=Vector3.one*1.25f;
 
         // the cast
-        stageWorn[1]=Skins.Model(true,Profile.Mine.hunterSkin);stageWorn[0]=Skins.Model(false,Profile.Mine.runnerSkin);
+        stageWorn[1]=Skins.Model(true,Profile.Mine.hunterSkin,Profile.Mine.glow);stageWorn[0]=Skins.Model(false,Profile.Mine.runnerSkin);
         zealotRig=StageCast(stageWorn[1]);probeRig=StageCast(stageWorn[0]);truckRig=StageCast("TransportTruck");
 
         // light
@@ -393,6 +403,7 @@ public partial class Hunt {
         Light Key(string name,Vector3 at,Vector3 to,Color c,float cone){var l=Lamp(name,LightType.Spot,at,c,0,12);l.transform.rotation=Quaternion.LookRotation(to-at);l.spotAngle=cone;l.innerSpotAngle=cone*.5f;l.enabled=false;return l;}
         zealotKey=Key("Zealot key",new Vector3(3.9f,3.3f,-8.9f),new Vector3(1.72f,1.35f,-4.7f),new Color(1,.86f,.74f),34);
         probeKey=Key("Probe key",new Vector3(-2.7f,2.5f,-8.9f),new Vector3(-1.22f,.9f,-6.5f),new Color(.86f,.95f,1),36);
+        showKey=Key("Hangar key",Vector3.up,Vector3.zero,new Color(1,.95f,.88f),38);
         burstLight=Lamp("Blink",LightType.Point,Vector3.zero,new Color(1,.38f,.16f),0,14);
         stormLight=Lamp("Lightning",LightType.Directional,Vector3.zero,new Color(.65f,.82f,1),0);
         gateGlow=Lamp("Gate glow",LightType.Point,new Vector3(0,12,60),new Color(.3f,.95f,1),0,110);

@@ -274,6 +274,7 @@ public sealed class ModelRig : MonoBehaviour
     {
         if (special == mat) return;
         special = mat; Apply(shadows);
+        if (block != null && mat == null) foreach (var part in parts) part.SetPropertyBlock(null);
     }
     static readonly int faint = Shader.PropertyToID("_Faint");
     MaterialPropertyBlock block;

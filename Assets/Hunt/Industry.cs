@@ -174,6 +174,7 @@ public partial class Duel {
         }
         Raise(Fx.Hired,worker.p,worker,tier+1,82+tier);
     }
+    /// <summary>For the tests.</summary>
     public bool HasBank(Unit depot)=>NearbyBank(depot)>=0;
     // One load takes four seconds and is paid on the spot. Miners stay at their field and need no Depot.
     public const float LoadTime=4;
@@ -225,7 +226,13 @@ public partial class Duel {
         return spot<0?stop:spot;
     }
     /// <summary>The own place of one unit at a stop, so that they do not stand on each other.</summary>
-    int Muster(int stop,int turn)=>FieldAt(stop)>=0?stop:Spread(stop,16)[turn&15];
+    int Muster(int stop,int turn){
+        if(FieldAt(stop)>=0)return stop;
+        // Open ground means waiting there: a spot beside a field would send the miner to dig.
+        var around=Spread(stop,16);
+        for(int k=0;k<16;k++){int c=around[(turn+k)&15];if(FieldAt(c)<0)return c;}
+        return stop;
+    }
     /// <summary>Sends a miner along every stop of a building or vehicle. At the last one it digs or waits.</summary>
     void March(Unit w,Unit b,int turn){
         w.pending.Clear();Post(w,Muster(b.rally,turn));
@@ -240,6 +247,7 @@ public partial class Duel {
     public const int MostStops=16;
     /// <summary>184 picks the building, 188 the vehicle, 185 sets its point, with the queue bit one more stop. A click on the building or vehicle itself clears it.</summary>
     bool RallyOrder(int op,int cell){
+        refusal="";
         if(op==184)return buildings.TryGetValue(Anchor(cell),out rallying)&&Rallies(rallying.kind);
         if(op==188){rallying=Force(cell);if(rallying!=null&&rallying.kind!=Transport)rallying=null;return rallying!=null;}
         var b=rallying;rallying=null;bool later=op>=Queued;

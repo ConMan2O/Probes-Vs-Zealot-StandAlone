@@ -97,7 +97,6 @@ public static partial class World
         if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.Past(p)<0){if(cut.isVoid)return true;floor=cut.other;}
         return floor<deck-.5f;
     }
-    public static bool CutFree(int x,int z)=>CutsOf(x,z)==null;
     /// <summary>Does a cut open this cell to the land outside?</summary>
     public static bool CutToRock(int x,int z){if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.isVoid)return true;return false;}
     /// <summary>Not walkable in the source map. Cells closed by a cut corner do not count.</summary>

@@ -5,7 +5,6 @@ public sealed partial class Rules
 {
     public const float HeadStart = 40f, BurstTime = 40f, BurstBonus = 2f;
     public const float RunnerSpeed = 3f;
-    public const int MaxLevel = 8;
     /// <summary>The runner's gas. Double: late incomes vanish in a float.</summary>
     public double minerals=30;
 

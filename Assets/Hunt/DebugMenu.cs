@@ -215,7 +215,7 @@ public partial class Hunt {
         for(int i=0;i<9;i++){int op=82+i;tiers[i]=Do((i+1).ToString(),()=>DebugSpawn(op),Duel.Miners[i]+" Miner. Leaves the selected or nearest Depot, or appears beside the "+ProbeName+".");}
         DebugEntryRow("Miner",50,tiers);
         DebugEntryRow(null,0,Do("Gunner",()=>DebugSpawn(92)),Do("Marksman",()=>DebugSpawn(93)),Do("Commander",()=>DebugSpawn(94)),Do("Strider",()=>DebugSpawn(157)));
-        Kit.Text(to,"J teleports the selected units to the mouse",2,y,wide,13,pale,TextAnchor.MiddleLeft,false,20);y+=20;
+        Kit.Text(to,Keys.Name("teleport")+" teleports the selected units to the mouse",2,y,wide,13,pale,TextAnchor.MiddleLeft,false,20);y+=20;
         Done(0);
 
         Page(1);

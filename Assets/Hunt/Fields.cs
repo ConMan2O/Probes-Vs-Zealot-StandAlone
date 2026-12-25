@@ -8,11 +8,18 @@ public partial class Hunt {
     const int FieldRoom=6;
     int shownRock=-1;
     string FieldName=>rockPicked>=0&&d.Rich(rockPicked)?"Rich Mineral Field":"Mineral Field";
-    string FieldNote=>d.Left(rockPicked)<=0?"Nothing is left here. Its miners have moved on.":
+    string FieldNote=>FieldLeft()<=0?"Nothing is left here. Its miners have moved on.":
         red?"Miners work beside these fields. A field that is being cut means the "+ProbeName+" has been here.":
         "Right click it with miners to dig here, or with the "+ProbeName+" or a vehicle to go there."+(d.Rich(rockPicked)?" Rich ground pays more per load.":"");
+    // What the hunter last saw of a field. Out of sight its numbers stand still.
+    readonly System.Collections.Generic.Dictionary<int,double> veins=new();
+    double FieldLeft(){
+        if(!red)return d.Left(rockPicked);
+        if(d.Seen(Route.At(rockPicked),true))veins[rockPicked]=d.Left(rockPicked);
+        return veins.TryGetValue(rockPicked,out double known)?known:Duel.FieldSize;
+    }
     void FieldInfo(){
-        double left=d.Left(rockPicked);int crew=d.Crew(rockPicked,out float rate);
+        double left=FieldLeft();int crew=d.Crew(rockPicked,out float rate);
         nameText.Set(FieldName);kindText.Set("Resource");
         lifeBar.Set((float)(left/Duel.FieldSize),d.Rich(rockPicked)?new Color(.95f,.75f,.28f):new Color(.28f,.68f,1));
         lifeBar.text.Set(System.Math.Ceiling(left).ToString("N0")+" minerals left");

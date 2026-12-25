@@ -12,10 +12,9 @@ public partial class Hunt {
 
     // Match statistics.
     sealed class Tally {
-        public double dealt,taken,repaired,gained;public int built,lost,upgrades,razed,hired,casts,bought;
+        public double dealt,taken,gained;public int built,upgrades,razed,hired,bought;
         public float peak;
         public readonly List<Vector2> econ=new();   // x gas income per second, y hunter minerals earned so far
-        public readonly List<float> times=new();
     }
     Tally tally=new();float nextSample;
     void ResetFeed(){
@@ -71,7 +70,7 @@ public partial class Hunt {
         if(d.time>=nextSample&&d.winner==0){
             nextSample=d.time+2;
             float income=(float)GasIncome;tally.peak=Mathf.Max(tally.peak,income);
-            tally.econ.Add(new Vector2(income,(float)d.hunterIncome));tally.times.Add(d.time);
+            tally.econ.Add(new Vector2(income,(float)d.hunterIncome));
         }
     }
     void ReadFeed(){
@@ -103,7 +102,7 @@ public partial class Hunt {
                 if(e.red!=red)break;
                 if(red){if(e.value>=2)FloatNumber(d.hunter,d.hunter.p,e.value,2);}
                 break;
-            case Fx.Repaired:if(!red)FloatNumber(u,e.p,e.value,4);tally.repaired+=e.value;break;
+            case Fx.Repaired:if(!red)FloatNumber(u,e.p,e.value,4);break;
             case Fx.PickedUp:
                 if(red){FloatNumber(null,e.p,e.value,2);Notify("Pallet: +"+Kit.Compact(e.value)+" minerals","minerals",e.p);}
                 else Notify(HunterName+" took a pallet: "+Kit.Compact(e.value),"minerals",null,true);break;
@@ -116,10 +115,9 @@ public partial class Hunt {
                 break;
             case Fx.Killed:
                 if(u==null||u==d.hunter||u==d.runner)break;
-                tally.lost++;if(!red)Notify(UnitName(u)+" lost","merc",e.p,true);break;
+                if(!red)Notify(UnitName(u)+" lost","merc",e.p,true);break;
             case Fx.Salvaged:tally.gained+=e.value;if(!red)FloatNumber(null,e.p,e.value,3);break;
             case Fx.Purchased:tally.bought++;if(red&&e.id>=0&&e.id<Arsenal.Items.Length)Notify(Arsenal.Items[e.id].name+" bought","shop",null);break;
-            case Fx.Ability:tally.casts++;break;
             case Fx.Denied:
                 if(e.red!=red)break;
                 Refuse(!red&&!string.IsNullOrEmpty(d.refusal)?d.refusal:"Not possible right now");break;

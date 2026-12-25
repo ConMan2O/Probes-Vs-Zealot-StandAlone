@@ -57,6 +57,24 @@ public static class HuntArt
     /// <summary>A suit that shares the body of its hero and only brings its own colours.</summary>
     static bool Dressed(string name) => Skins.Plain(name) != name && Resources.Load<Texture2D>("Tex/" + name + "_BaseColor");
 
+    static readonly Dictionary<(Material, string), Material> Burning = new();
+    /// <summary>The same suit with its glow in another colour.</summary>
+    static Material Burn(Material mat, string glow)
+    {
+        if (glow == null || !mat) return mat;
+        if (Burning.TryGetValue((mat, glow), out var made) && made) return made;
+        var tone = Reward.Find("g." + glow); var map = mat.HasProperty("_EmissionMap") ? mat.GetTexture("_EmissionMap") : null;
+        if (tone == null || !map || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return mat;
+        const UnityEngine.Experimental.Rendering.GraphicsFormat format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB;
+        var paint = new Material(Resources.Load<Shader>("HuntGlow")); paint.SetVector("_Tone", tone.Tone.linear);
+        var board = new RenderTexture(map.width, map.height, 0, format) { useMipMap = true, autoGenerateMips = false };
+        var last = RenderTexture.active; Graphics.Blit(map, board, paint); board.GenerateMips(); RenderTexture.active = last;
+        var own = new Texture2D(map.width, map.height, format, UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain) { name = map.name + " " + glow, wrapMode = map.wrapMode, filterMode = FilterMode.Trilinear, anisoLevel = map.anisoLevel };
+        own.Apply(true, true); Graphics.CopyTexture(board, own);
+        board.Release(); Object.Destroy(board); Object.Destroy(paint);
+        made = new Material(mat) { name = mat.name + " " + glow }; made.SetTexture("_EmissionMap", own);
+        return Burning[(mat, glow)] = made;
+    }
     static Shader Lit => Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
 
     // Baked set: a material asset made by the importer, or one assembled here from its textures.
@@ -204,6 +222,8 @@ public static class HuntArt
     public static GameObject Spawn(string name, Vector3 position)
     {
         float scale = 1;
+        string glow = null; int mark = name.IndexOf('~');
+        if (mark > 0) { glow = name.Substring(mark + 1); name = name.Substring(0, mark); }
         string file = name;
         string suit = !Prefab(name) && Dressed(name) ? name : null;
         if (suit != null) file = Skins.Plain(name);
@@ -224,7 +244,7 @@ public static class HuntArt
         foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
         {
             var materials = renderer.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++) materials[i] = suit != null ? Atlas(suit) : Finish(materials[i], file);
+            for (int i = 0; i < materials.Length; i++) materials[i] = suit != null ? Burn(Atlas(suit), glow) : Burn(Finish(materials[i], file), glow);
             renderer.sharedMaterials = materials;
         }
         root.AddComponent<ModelRig>().Setup(suit ?? file, body, instance);

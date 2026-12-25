@@ -6,19 +6,19 @@ using UnityEngine.UIElements;
 
 // The hangar: every skin on the real unit, turning on the title stage, and everything else that can be worn.
 public partial class Hunt {
-    static readonly string[] hangarTabs={HunterName,ProbeName,"Frames","Banners","Titles"};
-    static readonly Reward.Kind[] hangarKinds={Reward.Kind.Hunter,Reward.Kind.Runner,Reward.Kind.Frame,Reward.Kind.Banner,Reward.Kind.Title};
+    static readonly string[] hangarTabs={HunterName,ProbeName,"Glow","Frames","Banners","Titles"};
+    static readonly Reward.Kind[] hangarKinds={Reward.Kind.Hunter,Reward.Kind.Runner,Reward.Kind.Glow,Reward.Kind.Frame,Reward.Kind.Banner,Reward.Kind.Title};
     static int hangarTab=-1;
-    static string Worn(Profile p,Reward.Kind k)=>k switch{Reward.Kind.Hunter=>p.hunterSkin,Reward.Kind.Runner=>p.runnerSkin,Reward.Kind.Frame=>p.frame,Reward.Kind.Banner=>p.banner,_=>p.title};
+    static string Worn(Profile p,Reward.Kind k)=>k switch{Reward.Kind.Hunter=>p.hunterSkin,Reward.Kind.Runner=>p.runnerSkin,Reward.Kind.Frame=>p.frame,Reward.Kind.Banner=>p.banner,Reward.Kind.Glow=>p.glow,_=>p.title};
     static void Wear(Reward.Kind kind,string id)=>Profile.Change(p=>{
         if(id!=""&&!p.Has(id))return false;
-        switch(kind){case Reward.Kind.Hunter:p.hunterSkin=id;break;case Reward.Kind.Runner:p.runnerSkin=id;break;case Reward.Kind.Frame:p.frame=id;break;case Reward.Kind.Banner:p.banner=id;break;default:p.title=id;break;}
+        switch(kind){case Reward.Kind.Hunter:p.hunterSkin=id;break;case Reward.Kind.Runner:p.runnerSkin=id;break;case Reward.Kind.Frame:p.frame=id;break;case Reward.Kind.Banner:p.banner=id;break;case Reward.Kind.Glow:p.glow=id;break;default:p.title=id;break;}
         return true;
     });
     static bool Fresh(Reward r)=>Profile.Mine.Has(r.id)&&!Profile.Mine.seen.Contains(r.id);
     /// <summary>Earned rewards nobody has looked at yet.</summary>
     static int FreshCount(){int n=0;foreach(var r in Reward.All)if(r.Ready&&Fresh(r))n++;return n;}
-    static string PlainName(Reward.Kind k)=>k switch{Reward.Kind.Hunter=>"Crimson",Reward.Kind.Runner=>"Standard",Reward.Kind.Title=>"No title",Reward.Kind.Banner=>"No banner",_=>"Plain frame"};
+    static string PlainName(Reward.Kind k)=>k switch{Reward.Kind.Hunter=>"Crimson",Reward.Kind.Runner=>"Standard",Reward.Kind.Title=>"No title",Reward.Kind.Banner=>"No banner",Reward.Kind.Glow=>"Its own",_=>"Plain frame"};
 
     void Hangar(){
         const float w=700,h=812;
@@ -29,10 +29,10 @@ public partial class Hunt {
             int way=n>=shown?1:-1;shown=hangarTab=n;var kind=hangarKinds[n];
             body?.Leave(-22*way);var at=body=new VisualElement().Ghost().Fill(host);
             wave=.03f;turn=way;
-            bool hero=kind is Reward.Kind.Hunter or Reward.Kind.Runner;
-            if(hero){StageSide(n==0);RefreshPlate();}
+            bool blaze=kind==Reward.Kind.Glow,hunter=blaze||kind==Reward.Kind.Hunter,hero=hunter||kind==Reward.Kind.Runner;
+            if(hero){StageSide(hunter);RefreshPlate();}
             var all=new List<(string id,Reward r)>{("",null)};foreach(var r in Reward.Of(kind))if(r.Ready)all.Add((r.id,r));
-            int across=kind==Reward.Kind.Banner?3:4;float gap=10,cell=(w-gap*(across-1))/across,tall=kind switch{Reward.Kind.Hunter or Reward.Kind.Runner=>140,Reward.Kind.Frame=>150,Reward.Kind.Banner=>116,_=>58};
+            int across=kind==Reward.Kind.Banner?3:4;float gap=10,cell=(w-gap*(across-1))/across,tall=kind switch{Reward.Kind.Hunter or Reward.Kind.Runner or Reward.Kind.Glow=>140,Reward.Kind.Frame=>150,Reward.Kind.Banner=>116,_=>58};
             var cards=new Pick[all.Count];int chosen=Mathf.Max(0,all.FindIndex(x=>x.id==Worn(Profile.Mine,kind)));
             float foot=h-154-190;
             var name=Ink.Caps(at,"",0,foot,440,28,Color.white,TextAnchor.MiddleLeft,38,.08f);
@@ -44,18 +44,18 @@ public partial class Hunt {
                 name.Set((r?.name??PlainName(kind)).ToUpperInvariant());
                 about.Set(on?"In use":has?"Yours to use":"Earned at "+r.Where,on?xpTone:has?Ink.text:Ink.gold);
                 wear.Set(on?"In use":has?"Equip":"Locked");wear.Off(on||!has);
-                if(hero)StageSkin(n==0,id,!has);
+                if(blaze)StageSkin(true,Profile.Mine.hunterSkin,!has,id);else if(hero)StageSkin(hunter,id,!has);
                 if(!quick){name.Enter(0,12,0,.18f);about.Enter(.03f,12,0,.18f);}
             }
             for(int i=0;i<all.Count;i++){
                 int k=i;var (id,r)=all[i];bool has=id==""||Profile.Mine.Has(id);
-                var card=cards[i]=new Pick(kind==Reward.Kind.Hunter?Ink.ember:Ink.teal,()=>{if(chosen!=k)Choose(k);}).At(at,i%across*(cell+gap),i/across*(tall+gap),cell,tall);
+                var card=cards[i]=new Pick(hunter?Ink.ember:Ink.teal,()=>{if(chosen!=k)Choose(k);}).At(at,i%across*(cell+gap),i/across*(tall+gap),cell,tall);
                 if(kind==Reward.Kind.Title){
                     Ink.Say(card,r?.name??PlainName(kind),16,has?0:4,cell-28,16,has?Color.white:Ink.dim,TextAnchor.MiddleLeft,has?tall:30);
                     if(!has)Ink.Say(card,r.Price,14,30,cell-28,16,Ink.dim,TextAnchor.MiddleLeft,20);
                 }else{
                     float art=hero?90:104;
-                    VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):hero?Face(n==0?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
+                    VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):blaze?Ember(new Color(1,.42f,.14f),art,false):hero?Face(hunter?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
                     if(kind==Reward.Kind.Banner){var strip=new VisualElement().Ghost().At(card,10,10,cell-20,(cell-20)*.29f);PlateBed(strip,id,has?0:.72f);}
                     pic?.At(card,(cell-art)/2,10,art,art);
                     Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:42),cell-8,16,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);
@@ -70,7 +70,7 @@ public partial class Hunt {
             Rise(name,0);Rise(about);
             wear=Rise(new Btn("Equip",()=>{
                 Wear(kind,all[chosen].id);Sound.Learn();Choose(chosen,true);cards[chosen].Shine();
-                if(hero)StageCheer(n==0);
+                if(hero)StageCheer(hunter);
                 RefreshPlate();
             },true,null,20).At(at,w-240,foot+4,240,58));
             Choose(chosen,true);turn=1;
@@ -78,7 +78,7 @@ public partial class Hunt {
             bool any=false;foreach(var x in all)any|=x.r!=null&&Fresh(x.r);
             if(any)Profile.Change(p=>{foreach(var x in all)if(x.r!=null&&p.Has(x.id)&&!p.seen.Contains(x.id))p.seen.Add(x.id);return true;});
         }
-        var tabs=Rise(new Tabs(hangarTabs,w/5,Open,16).At(box,0,92,w,44));tabs.Open(hangarTab);
+        var tabs=Rise(new Tabs(hangarTabs,w/hangarTabs.Length,Open,16).At(box,0,92,w,44));tabs.Open(hangarTab);
         RegisterTabs(box,tabs,w);
         Open(hangarTab);
         BackButton(box,()=>Show(Form.Home));
@@ -112,9 +112,9 @@ public partial class Hunt {
     readonly string[] stageWorn={"",""};
     float stageSpin,stageSpinGoal,stageDim,stageDimGoal;bool stageHeld;
     /// <summary>Dresses one of the two rivals. A locked skin stands in the dark.</summary>
-    void StageSkin(bool hunter,string id,bool locked=false){
+    void StageSkin(bool hunter,string id,bool locked=false,string glow=null){
         stageDimGoal=locked?1:0;
-        int i=hunter?1:0;string model=Skins.Model(hunter,id);
+        int i=hunter?1:0;string model=Skins.Model(hunter,id,glow??Profile.Mine.glow);
         if(!stage||stageWorn[i]==model)return;
         stageWorn[i]=model;
         var old=hunter?zealotRig:probeRig;var place=old.transform;

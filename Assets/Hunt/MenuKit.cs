@@ -421,7 +421,7 @@ public sealed class Rail:VisualElement {
         track.RegisterCallback<PointerLeaveEvent>(_=>knob.style.unityBackgroundImageTintColor=Color.white);
         track.RegisterCallback<PointerDownEvent>(e=>{held=true;track.CapturePointer(e.pointerId);Move(e.localPosition.x);e.StopPropagation();});
         track.RegisterCallback<PointerMoveEvent>(e=>{if(held)Move(e.localPosition.x);});
-        track.RegisterCallback<PointerUpEvent>(e=>{if(!held)return;held=false;track.ReleasePointer(e.pointerId);HudCue.Toggle();});
+        track.RegisterCallback<PointerUpEvent>(e=>{if(!held)return;held=false;track.ReleasePointer(e.pointerId);Sound.Toggle();});
         Put(start);
     }
     public void Put(float v){at=Mathf.Clamp01(v);fill.style.width=Length.Percent(at*100);knob.style.left=Length.Percent(at*100);value.Set(format(at));}

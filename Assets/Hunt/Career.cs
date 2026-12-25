@@ -20,7 +20,9 @@ public partial class Hunt {
     static readonly System.Random dice=new();
     Card RivalCard=>rival??=Card.Rival(Profile.Mine,dice);
     /// <summary>Model a hero wears for this player: my own skin, or the opponent's.</summary>
-    string HeroModel(bool hunter)=>Skins.Model(hunter,hunter==red||!playing?(hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin):RivalCard.Skin(hunter));
+    string HeroModel(bool hunter)=>Skins.Model(hunter,hunter==red||!playing?(hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin):RivalCard.Skin(hunter),HeroGlow);
+    /// <summary>The colour the Zealot of this match burns in, "" for its own.</summary>
+    string HeroGlow=>red||!playing?Profile.Mine.glow:RivalCard.glow;
 
     void CareerBegin(){counted=cheated=gainShown=false;gain=null;beganAt=0;}
     void CareerTick(){
@@ -102,7 +104,7 @@ public partial class Hunt {
         var wall=new VisualElement().Ghost().Pin(box,rim,rim,rim,rim);wall.style.backgroundColor=new Color(.018f,.036f,.048f);wall.style.overflow=Overflow.Hidden;
         bool hunter=Skins.Plain(model)=="Hunter";var tone=SideTone(hunter);
         new Grad(true,(0,tone.Fade(.02f)),(1,tone.Fade(dark?.05f:.22f))).Fill(wall);
-        string art="Portraits/"+model;if(!Kit.Tex(art))art="Portraits/"+Skins.Plain(model);
+        string art="Portraits/"+Skins.Body(model);if(!Kit.Tex(art))art="Portraits/"+Skins.Plain(model);
         var pic=Fit(new VisualElement().Ghost().Image(art,dark?new Color(.13f,.17f,.20f):Color.white).Fill(wall));
         if(hunter){pic.style.left=pic.style.right=Length.Percent(-16);pic.style.top=Length.Percent(-3);pic.style.bottom=Length.Percent(-29);}
         var art2=Reward.Find(frame)?.Art??"Career/frame_plain";
@@ -218,9 +220,19 @@ public partial class Hunt {
         BackButton(box,()=>Show(Form.Home));
         Rise(new Btn("Hangar",()=>Show(Form.Hangar),true,null,20).Pin(box,float.NaN,float.NaN,0,0,260,58));
     }
+    /// <summary>A burning edge in the dark, the sample of a glow.</summary>
+    static VisualElement Ember(Color tone,float size,bool dark){
+        var box=new VisualElement().Ghost();box.style.width=box.style.height=size;box.style.backgroundColor=new Color(.018f,.028f,.036f);box.style.overflow=Overflow.Hidden;
+        float k=dark?.3f:1;
+        void Band(float wide,Color c)=>new Grad(false,(0,c.Fade(0)),(.5f,c),(1,c.Fade(0))).At(box,size*(.5f-wide*.5f),0,size*wide,size);
+        Band(1,tone.Fade(.30f*k));Band(.34f,tone.Fade(.75f*k));Band(.09f,Color.Lerp(tone,Color.white,.7f).Fade(k));
+        var edge=Ink.Part("m_edge",28).Fill(box);edge.style.unityBackgroundImageTintColor=Ink.dim.Fade(.6f);
+        return box;
+    }
     /// <summary>Little picture of a reward.</summary>
     static VisualElement Thumb(Reward r,float size,bool dark){
         if(r.Skin)return Face(r.Model,"",size,dark);
+        if(r.kind==Reward.Kind.Glow)return Ember(r.Tone,size,dark);
         var box=new VisualElement().Ghost();var dim=dark?new Color(.32f,.38f,.42f):Color.white;
         if(r.kind==Reward.Kind.Frame){var wall=new VisualElement().Ghost().Pin(box,size*.08f,size*.08f,size*.08f,size*.08f);wall.style.backgroundColor=new Color(.02f,.04f,.05f);Fit(new VisualElement().Ghost().Image(r.Art,dim).Fill(box));}
         else if(r.kind==Reward.Kind.Banner){var clip=new VisualElement().Ghost().Pin(box,0,size*.2f,0,size*.2f);clip.style.overflow=Overflow.Hidden;var pic=new VisualElement().Ghost().Image(r.Art,dim).Fill(clip);pic.style.backgroundSize=new BackgroundSize(BackgroundSizeType.Cover);pic.style.backgroundPositionX=new BackgroundPosition(BackgroundPositionKeyword.Center);

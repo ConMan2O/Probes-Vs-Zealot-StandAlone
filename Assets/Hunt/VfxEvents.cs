@@ -28,14 +28,18 @@ public partial class Hunt {
         fxDuel=d;fxCursor=0;fxStructures=-1;arrival=-1;
         fx.Clear();wheels.Clear();aboard.Clear();
     }
-    void CloseVfx(){fx?.Dispose();fx=null;}
+    readonly Dictionary<int,Duel.Unit> plots=new();
 
     void StepVfx(){
         float dt=Mathf.Min(.05f,Time.deltaTime);
-        if(fxStructures!=d.structureVersion*4096+d.buildings.Count){
-            fxStructures=d.structureVersion*4096+d.buildings.Count;
-            global::Stage.Occupy(d.buildings,d.home);
+        // The ground under a building is shaded. The hunter gets that only for buildings it sees or remembers.
+        int key=d.structureVersion*4096+d.buildings.Count;var shown=d.buildings;
+        if(red&&playing){
+            plots.Clear();
+            foreach(var b in d.buildings)if(Visible(b.Value)||ghosts.ContainsKey(Route.Cell(b.Value.p))){plots[b.Key]=b.Value;key=unchecked(key*31+b.Key);}
+            shown=plots;
         }
+        if(fxStructures!=key){fxStructures=key;global::Stage.Occupy(shown,d.home);}
         while(d.Next(ref fxCursor,out var e))Happen(e);
         if(playing){
             Structures(dt);Movers(dt);Powered(dt);Field(dt);
@@ -204,6 +208,9 @@ public partial class Hunt {
         int blade=Mathf.Max(0,d.rules.Tier(0));
         // The edge burns from ember through gold to white violet as the blade improves.
         var c=blade>=17?new Color(3.2f,1.7f,5.4f):blade>=9?new Color(4.6f,2.5f,.8f):emberHot;
+        // A glow of one's own colours the cut as well.
+        var flash=new Color(1,.55f,.25f);
+        if(Reward.Find(HeroGlow) is {} own){float hot=blade>=17?1.35f:blade>=9?1.15f:1;c=own.Tone.linear*4.4f*hot;c.a=1;flash=own.Tone;}
         Vector2 a=Smooth(d.hunter),w=e.to-a;float yaw=Mathf.Atan2(w.y,w.x);
         float size=2.5f+.05f*blade;var mid=High(a,1.0f)+new Vector3(w.x,0,w.y).normalized*.35f;
         bool flip=(e.serial&1)==0;
@@ -212,7 +219,7 @@ public partial class Hunt {
         var way=(to-mid).normalized;
         fx.Flash(Vfx.Burst,to,c,.5f,1.5f+.03f*blade,.12f,.03f);
         fx.Sparks(to,way*.4f+Vector3.up*.5f,.9f,8+blade/2,Color.Lerp(c,Color.white,.25f),5,.09f,.45f,.03f);
-        fx.Light(to,new Color(1,.55f,.25f),14+blade,4.5f,.18f);
+        fx.Light(to,flash,14+blade,4.5f,.18f);
         if(blade>=9)fx.Shock(Pos(e.to),Dim(c,.5f),1.6f,.25f);
     }
     void Struck(in Duel.Event e){
@@ -319,28 +326,30 @@ public partial class Hunt {
             return;
         }
         if(!Shows(at,false)&&!(e.other!=null&&d.Seen(e.to,red)))return;
+        // A cast is seen where it lands. The beam would point back at a caster out of sight.
+        bool caster=Visible(d.runner);
         switch(e.id){
             case 128:{ // Void Prison
                 var p=Pos(e.other!=null?Smooth(e.other):e.to);Bone(d.runner,"Core",out var hand);
-                fx.Beam(hand,p+Vector3.up,violet,.22f,.35f);fx.Leave(Mark.Wave,p,violet,3.4f,.35f,.4f,0,0,null,2,.15f,-9);
+                if(caster)fx.Beam(hand,p+Vector3.up,violet,.22f,.35f);fx.Leave(Mark.Wave,p,violet,3.4f,.35f,.4f,0,0,null,2,.15f,-9);
                 fx.Beam(p+Vector3.up*9,p,violet,.8f,.5f);fx.Flash(Vfx.Burst,p+Vector3.up,violet,1.5f,3.5f,.3f);fx.Light(p+Vector3.up,new Color(.65f,.4f,1),40,7,.7f);
             }break;
             case 129:{ // Chrono Boost
                 var t=e.other;var p=Pos(e.to);float w=t!=null?Span(t):1;Bone(d.runner,"Core",out var hand);
-                fx.Beam(hand,p+Vector3.up*.6f*w,amberHot,.14f,.4f);fx.Shock(p,amberHot,w*1.7f,.5f);fx.Flat(Vfx.Reticle,p+Vector3.up*.1f,amberHot,w*2.4f,w*1.4f,.7f,0,0,6);Rise(p,w*.6f,18,amberHot,3.4f);
+                if(caster)fx.Beam(hand,p+Vector3.up*.6f*w,amberHot,.14f,.4f);fx.Shock(p,amberHot,w*1.7f,.5f);fx.Flat(Vfx.Reticle,p+Vector3.up*.1f,amberHot,w*2.4f,w*1.4f,.7f,0,0,6);Rise(p,w*.6f,18,amberHot,3.4f);
             }break;
             case 134:{ // Force Field
                 var p=Pos(e.to);Bone(d.runner,"Core",out var hand);
-                fx.Beam(hand,p+Vector3.up*.6f,psi,.16f,.35f);fx.Shock(p,psi,3,.4f);fx.Flash(Vfx.Hex,p+Vector3.up,psi,1,3.6f,.4f);fx.Light(p+Vector3.up,new Color(.4f,.65f,1),26,6,.5f);
+                if(caster)fx.Beam(hand,p+Vector3.up*.6f,psi,.16f,.35f);fx.Shock(p,psi,3,.4f);fx.Flash(Vfx.Hex,p+Vector3.up,psi,1,3.6f,.4f);fx.Light(p+Vector3.up,new Color(.4f,.65f,1),26,6,.5f);
             }break;
             case 135:{ // Psi Shield
                 var p=Pos(e.other!=null&&e.other.kind<0?Smooth(e.other):e.to);Bone(d.runner,"Core",out var hand);
-                fx.Beam(hand,p+Vector3.up*.7f,psi,.14f,.35f);fx.Flash(Vfx.Hex,p+Vector3.up*.7f,psi,3,1.2f,.35f);fx.Shock(p,psi,2.4f,.4f);
+                if(caster)fx.Beam(hand,p+Vector3.up*.7f,psi,.14f,.35f);fx.Flash(Vfx.Hex,p+Vector3.up*.7f,psi,3,1.2f,.35f);fx.Shock(p,psi,2.4f,.4f);
             }break;
             case 130:{ // Cloak
                 var p=Pos(at);fx.Leave(Mark.Wave,p,plasma,1.8f,.35f,.2f,0,0,null,1,.2f,-4);fx.Flash(Vfx.Ripple,p+Vector3.up*.5f,Dim(plasma,.5f),.5f,2,.4f);Rise(p,.5f,12,plasma,1.6f);
             }break;
-            case 132:fx.Shock(Pos(at),plasma,2,.6f);fx.Shock(Pos(e.to),plasma,2,.6f);break;
+            case 132:fx.Shock(Pos(at),plasma,2,.6f);if(Shows(e.to,false))fx.Shock(Pos(e.to),plasma,2,.6f);break;
             case 151:{ // Sacrifice
                 var a=High(e.p,1.5f);var b=High(e.to,1);fx.Beam(a,b,new Color(2.4f,3,5),.5f,1.2f);fx.Explode(a,2.2f,psi,6);fx.Shock(Pos(e.to),psi,4,.8f);fx.Light(b,new Color(.5f,.7f,1),50,9,1.2f);
             }break;
@@ -563,7 +572,7 @@ public partial class Hunt {
             if(d.channel>0){
                 float q=1-d.channel/Duel.Span[4];
                 void Gate(Vector2 where){var g=Pos(where);fx.Beam(g,g+Vector3.up*(2+5*q),Fade(plasma,.3f+.7f*q),.25f+.4f*q);fx.Draw(Mark.Progress,g,plasma,1.2f,.1f,q);if(fx.R()<dt*22)Rise(g,.9f,1,plasma,4);}
-                Gate(at);if(d.beacon!=null)Gate(d.beacon.p);
+                Gate(at);if(d.beacon!=null&&Shows(d.beacon.p,false))Gate(d.beacon.p);
             }
         }
     }
@@ -603,7 +612,7 @@ public partial class Hunt {
     }
     // Loose particles in the air: pollen, sand, embers, snow or spores depending on the arena.
     void Air(float dt){
-        if(calm&&playing)return; // the title keeps its weather
+        if(!playing||calm)return; // the title has a stage of its own
         fxDrift+=dt*(playing?26:14);
         var look=global::Stage.Now;int theme=global::Stage.Theme;
         Vector2 mid=playing?cameraCenter:d.home;float reach=playing?distance*1.7f:11;

@@ -10,13 +10,12 @@ public partial class Hunt {
     bool trackingMap;
     VisualElement radarBox,radarMap;
     Quads radarMarks;
-    Push heroButton,lockButton,idleButton,menuButton;
+    Push heroButton,lockButton,idleButton;
     const float RadarTall=BarHigh-2*BarRim-10;
     VisualElement barBox;
     /// <summary>One metal bar from edge to edge. The map, the selection and the commands are windows cut into it, all of one height.</summary>
     void BuildBar(){barBox=new VisualElement().Skin("bar_"+Faction,24).Pin(matchLayer,0,float.NaN,0,0,float.NaN,BarHigh);barBox.name=Dock;}
     bool OverRadar(Vector2 cursor)=>radarBox!=null&&radarBox.worldBound.Contains(new Vector2(cursor.x,Screen.height-cursor.y)/scale);
-    static readonly System.Collections.Generic.List<Texture2D> thumbnails=new();
     static Texture2D Paint(Rect sector,int grain)=>Chart.Draw(sector,(int)sector.width*grain,(int)sector.height*grain);
     RenderTexture radarView;Material radarInk;
     void Survey(){
@@ -50,7 +49,9 @@ public partial class Hunt {
         radarMarks=new Quads().Fill(radarMap);radarMap.style.overflow=Overflow.Hidden;
         radarMap.RegisterCallback<PointerDownEvent>(e=>{
             int cell=RadarCell(e.localPosition,out var point);
-            if(e.button==1||e.button==0&&mode!=0&&!Duel.Planned(mode)){GroundOrder(cell);dirty=true;}
+            // As in the world, the right button calls off an armed order.
+            if(e.button==1&&mode!=0){mode=0;dirty=true;Sound.Close();}
+            else if(e.button==1||e.button==0&&mode!=0&&!Duel.Planned(mode)){GroundOrder(cell);dirty=true;}
             else if(e.button==0){trackingMap=true;radarMap.CapturePointer(e.pointerId);follow=false;focus=point;mode=0;}
             e.StopPropagation();
         });

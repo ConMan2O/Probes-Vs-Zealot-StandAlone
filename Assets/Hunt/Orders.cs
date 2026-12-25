@@ -202,7 +202,7 @@ public partial class Hunt {
         foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){any=true;own|=b.kind>=0?Route.Cell(b.p)==d.Anchor(cell):Vector2.Distance(b.p,Route.At(cell))<1.3f;}
         if(!any)return;
         if(!own&&!field&&!World.Walkable(cell&255,cell>>8)){Refuse("Choose open ground or minerals");return;}
-        foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){if(b.kind>=0)Issue(184,Route.Cell(b.p));else Issue(188,b.id);Issue(185+(later&&!own?Duel.Queued:0),cell);}
+        foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){if(b.kind>=0)Issue(184,Route.Cell(b.p));else Issue(188,b.id);Issue(185+(later&&!own?Duel.Queued:0),own?Route.Cell(b.p):cell);}
         Point(cell,false);
         Tell(own?"Rally point removed":later?field?"Then on to this mineral field":"One more rally point":field?"Rally point set on this mineral field":"Rally point set");
         Sound.Ack(false);

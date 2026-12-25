@@ -242,7 +242,7 @@ public partial class Duel {
                 if(spot>=0)Jump(runner,Route.At(spot),Learn+4);
             }
         }
-        if(runner.hp<=0||channel>0||primaryCD>0)return;
+        if(runner.hp<=0||ride!=null||channel>0||primaryCD>0)return;
         if(primary==0&&autoPrison&&active&&Vector2.Distance(runner.p,hunter.p)<=3)CastPrimary(0);
         if(primary==1&&autoBoost){
             int cell=-1;

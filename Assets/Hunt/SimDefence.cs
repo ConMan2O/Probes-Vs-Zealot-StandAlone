@@ -45,6 +45,9 @@ public partial class Duel {
     public bool autoRepair=true;
     const float MendReach=1.75f;
     Unit patient;
+    bool bidden;
+    /// <summary>Asked for by the player, not begun by itself.</summary>
+    public bool Bidden=>bidden;
     float mendScan,mendCue,mended;
     static bool Damaged(Unit u)=>u!=null&&u.hp>0&&u.build<=0&&(u.hp<MaxLife(u)||u.shield<MaxShield(u));
     static bool Mendable(Unit u)=>u!=null&&u.kind!=Runner&&u.kind!=Hunter&&u.kind!=Miner;
@@ -53,7 +56,7 @@ public partial class Duel {
         if(ride!=null||channel>0){Deny(6);return;}
         if(!Mendable(target)||!Damaged(target)){Deny(6,"Nothing to repair");return;}
         if(runner.action==6&&patient==target)return;
-        runner.pending.Clear();
+        runner.pending.Clear();bidden=true;
         Tend(target);
     }
     void Tend(Unit target){
@@ -63,6 +66,8 @@ public partial class Duel {
         else runner.path=Route.Find(runner.p,runner.goal,blocks);
     }
     // Repairs are free. A full repair takes the structure's own repair time.
+    // Stops the repair and keeps what was ordered after it.
+    void Rest(){runner.path.Clear();runner.action=17;runner.goal=runner.target=-1;bidden=false;}
     void Mend(){
         mending=null;
         if(time-runner.lastHurt>=5)runner.hp=Mathf.Min(10,runner.hp+dt);
@@ -80,7 +85,7 @@ public partial class Duel {
             foreach(var b in buildings.Values)Weigh(b);
             foreach(var u in forces)if(u.kind==Transport)Weigh(u);
             if(best==null)return;
-            Tend(best);
+            bidden=false;Tend(best);
             // Autocast never sends the runner on a detour around its own walls.
             Vector2 last=runner.p;
             float distance=0;
@@ -92,13 +97,13 @@ public partial class Duel {
             if(distance>8){Halt(runner,17);return;}
         }
         if(!Damaged(patient)||patient.kind>=0&&!buildings.ContainsKey(Route.Cell(patient.p))){
-            Halt(runner,17);patient=null;return;
+            Rest();patient=null;return;
         }
         if(!Near(runner.p,patient,MendReach)){
             if(runner.path.Count==0){
                 if((mendScan-=dt)>0)return;
                 mendScan=.5f;Tend(patient);
-                if(runner.path.Count==0)Halt(runner,17);
+                if(runner.path.Count==0)Rest();
             }
             return;
         }

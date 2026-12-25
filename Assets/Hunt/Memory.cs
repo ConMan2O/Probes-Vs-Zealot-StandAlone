@@ -9,13 +9,13 @@ public partial class Hunt {
     readonly List<int> faded=new();
     void Forget(){
         foreach(var g in ghosts.Values)Destroy(g.root);
-        ghosts.Clear();
+        ghosts.Clear();spans.Clear();veins.Clear();
     }
     void TickMemory(){
         if(!playing||!red)return;
         foreach(var v in views.Values){
             var u=v.unit;if(u.kind<0)continue;
-            if(v.visible){v.seen=(v.model,u.level,u.build>0?1-u.build/Mathf.Max(.01f,u.buildTime):1,v.damage,true);continue;}
+            if(v.visible){if(ghosts.Remove(Route.Cell(u.p),out var old))Destroy(old.root);v.seen=(v.model,u.level,u.build>0?1-u.build/Mathf.Max(.01f,u.buildTime):1,v.damage,true);continue;}
             if(!v.seen.known)continue;
             // Cloaked in plain sight is not the same as out of sight.
             if(!d.Seen(u.p,true))Recall(u,v);
