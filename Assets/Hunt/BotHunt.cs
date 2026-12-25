@@ -9,6 +9,7 @@ public sealed partial class Bot
     readonly Dictionary<int,float> checkedAt = new();
     readonly HashSet<int> covered = new(), shop = new();
     readonly List<int> gone = new();
+    readonly Dictionary<int,float> spurned = new();     // out of reach for now: units by id, pallets by -1-cell
     readonly Rules mind = new();
     bool homeward, wounded, jailed;
     int prey = -1, scoutGoal = -1, quarry = -1;
@@ -18,7 +19,7 @@ public sealed partial class Bot
 
     void BeginHunt()
     {
-        seen.Clear(); checkedAt.Clear(); shun.Clear(); covered.Clear(); shop.Clear();
+        seen.Clear(); checkedAt.Clear(); shun.Clear(); spurned.Clear(); covered.Clear(); shop.Clear();
         homeward = wounded = jailed = false;
         prey = scoutGoal = quarry = -1;
         stuck = choose = bleeding = lastLife = chaseFrom = chaseGap = giveUp = repath = 0;
@@ -44,6 +45,10 @@ public sealed partial class Bot
         return sum*d.rules.Taken;
     }
 
+    // The shimmer of something cloaked in plain sight, as a player sees it. The best one notices it from afar, the usual one close by.
+    bool Glimpse(Duel d, Duel.Unit u) => level > 0 && d.Glimpsed(u) && (level == 2 || Vector2.Distance(u.p,d.hunter.p) < 6);
+    bool Spot(Duel d, Duel.Unit u) => d.Visible(u,true) || Glimpse(d,u);
+
     void Cover(Sighting s, bool add)
     {
         int size = Duel.Width(s.plan), start = Duel.Corner(Route.Cell(s.p),size);
@@ -55,9 +60,12 @@ public sealed partial class Bot
         foreach (var pair in d.buildings)
         {
             var b = pair.Value;
-            if (!d.Visible(b,true)) continue;
+            bool clear = d.Visible(b,true);
+            if (!clear && !Glimpse(d,b)) continue;
             bool fresh = !seen.TryGetValue(pair.Key,out var old) || old.plan != b.plan;
             var s = new Sighting { kind=b.kind,level=b.level,plan=b.plan,p=b.p,time=d.time };
+            // A shimmer does not tell what it is. Most are mines.
+            if (!clear) { s.kind = fresh ? 9 : old.kind; s.level = fresh ? 1 : old.level; }
             if (fresh) { if (old.time > 0) Cover(old,false); Cover(s,true); }
             seen[pair.Key] = s;
         }
@@ -69,7 +77,8 @@ public sealed partial class Bot
         if (mark != null)
         {
             if (d.time-runnerSeen < 2 && d.time > runnerSeen) runnerWay = (mark.p-runnerAt)/(d.time-runnerSeen);
-            runnerSeen = d.time; runnerAt = mark.p;
+            // A parked vehicle may be empty: it does not prove itself.
+            if (mark == d.runner || mark.path.Count > 0) { runnerSeen = d.time; runnerAt = mark.p; }
         }
         foreach (int c in map.points) if (d.Seen(Route.At(c),true)) checkedAt[c] = d.time;
         float loss = Mathf.Max(0,lastLife-d.hunter.hp)/(level == 0 ? 1.5f : level == 1 ? .6f : .3f);
@@ -80,12 +89,12 @@ public sealed partial class Bot
     // The runner, or a vehicle on the move that must be carrying it.
     Duel.Unit Mark(Duel d)
     {
-        if (d.Visible(d.runner,true)) return d.runner;
+        if (Spot(d,d.runner)) return d.runner;
         Duel.Unit best = null;
         float near = float.MaxValue;
         foreach (var v in d.forces)
         {
-            if (v.kind != Duel.Transport || !d.Visible(v,true) || v.path.Count == 0 && d.time-runnerSeen > 6) continue;
+            if (v.kind != Duel.Transport || !Spot(d,v) || v.path.Count == 0 && d.time-runnerSeen > 6) continue;
             float far = Vector2.Distance(v.p,d.hunter.p);
             if (far < near) { near = far; best = v; }
         }
@@ -118,7 +127,7 @@ public sealed partial class Bot
                     return;
                 }
                 if (level > 0 && bleeding > 0 && d.stealth <= 0 && d.stealthCD <= 0 && h.hp < r.MaxHP*.6f) Say(true,72,0);
-                if (d.returnCD <= 0 && Vector2.Distance(h.p,d.home) > 25 && (level > 0 || h.hp < r.MaxHP*.2f)) { Say(true,71,0); return; }
+                if (d.returnCD <= 0 && Vector2.Distance(h.p,d.home) > 25 && (level > 0 || h.hp < r.MaxHP*.2f || h.path.Count == 0 && h.goal == Route.Cell(d.spawn))) { Say(true,71,0); return; }
                 if (h.path.Count == 0 || h.goal != Route.Cell(d.spawn)) Go(d,1,Route.Cell(d.spawn));
                 return;
             }
@@ -151,11 +160,12 @@ public sealed partial class Bot
         // Go shopping once the next worthwhile purchase is paid for.
         if (r.credits >= wish && !Breaking(d)) { GoHome(d); return; }
         foreach (var drop in d.drops)
-            if (d.Seen(drop.p,true) && Vector2.Distance(drop.p,h.p) < 18 && Danger(d,drop.p)*4 < h.hp)
+            if (!(spurned.TryGetValue(-1-Route.Cell(drop.p),out float skip) && skip > d.time) && d.Seen(drop.p,true) && Vector2.Distance(drop.p,h.p) < 18 && Danger(d,drop.p)*4 < h.hp)
             {
                 note = "pallet";
                 if (h.goal != Route.Cell(drop.p) || h.path.Count == 0) Go(d,1,Route.Cell(drop.p));
-                if (h.path.Count > 0) return;
+                if (h.path.Count > 0 && Vector2.Distance(End(h),drop.p) < 1.5f) return;
+                spurned[-1-Route.Cell(drop.p)] = d.time+15;
             }
         if (Cull(d)) return;
         if (seen.Count > 0 && Feed(d)) return;
@@ -267,7 +277,7 @@ public sealed partial class Bot
         void Weigh(Duel.Unit u)
         {
             float far = Vector2.Distance(u.p,h.p)-(u.kind == Duel.Transport ? 3 : 0);
-            if (far >= near || !d.Visible(u,true) || Danger(d,u.p)*5 > h.hp) return;
+            if (far >= near || spurned.TryGetValue(u.id,out float until) && until > d.time || !Spot(d,u) || Danger(d,u.p)*5 > h.hp) return;
             near = far; best = u;
         }
         foreach (var w in d.workers) if (w.carrier == null) Weigh(w);
@@ -277,8 +287,10 @@ public sealed partial class Bot
         if (Duel.Sight(h.p,best.p,1.4f)) return true;
         if (repath > d.time && h.path.Count > 0) return true;
         Go(d,1,Route.Cell(best.p));
-        if (Deadly(d)) { Say(true,17,0); return false; }
-        return Vector2.Distance(End(h),best.p) < 2;
+        if (Deadly(d)) { Say(true,17,0); spurned[best.id] = d.time+15; return false; }
+        if (Vector2.Distance(End(h),best.p) < 2) return true;
+        spurned[best.id] = d.time+15;
+        return false;
     }
 
     bool Breaking(Duel d) => prey >= 0 && d.buildings.TryGetValue(prey,out var b) && d.Visible(b,true) &&

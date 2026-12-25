@@ -213,7 +213,7 @@ public partial class Hunt:MonoBehaviour {
         if(!playing){
             if(!offered){
                 if(link.guest){
-                    if(!link.Read(out int offer))return;
+                    if(!link.Read(out int offer)){if(link.Silence>20)throw new System.TimeoutException();return;}
                     if((offer&~63)!=Protocol||(offer&7)>=arenas.Length||(offer>>4&3)>2){Exit("The host runs a different version",Form.Join);return;}
                     arena=offer&7;hostRed=(offer&8)!=0;speed=offer>>4&3;ResetField();
                 }else link.Send(Terms);
@@ -398,8 +398,8 @@ public partial class Hunt:MonoBehaviour {
             else Exit(why,Form.Multi);
             return;
         }
-        // After a long freeze the other side did not leave, it gave up waiting.
-        if(left&&d.winner==0&&Time.realtimeSinceStartup-away<30){left=false;why="The connection was lost. The match has no result.";}
+        // After a long freeze the other side did not leave, it gave up waiting. A cut line was silent before it broke.
+        if(left&&d.winner==0&&(Time.realtimeSinceStartup-away<30||link!=null&&link.Silence>3)){left=false;why="The connection was lost. The match has no result.";}
         if(d.winner==0){
             // The other side may only be slow. It hears that there is no result, so it does not count itself the winner.
             if(!left){link?.Send(Again|8);Exit(why);return;}

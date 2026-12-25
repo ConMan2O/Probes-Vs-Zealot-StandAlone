@@ -261,7 +261,7 @@ public partial class Hunt {
                 Line("learn","Choose two powers","One for control and one for mobility, for the whole match. Press "+q+" and "+w+".");
                 Line("crown","Win","Kill the "+HunterName+" with turrets, mercenaries or Doom. If the "+ProbeName+" dies, you lose.");
             }else if(n==1){
-                Line("shop","Shop first","You have 40 seconds and 100 minerals. Everything sells for its full price.");
+                Line("shop","Shop first","You start with 100 minerals. Online you also have 40 seconds before you are released. Everything sells for its full price.");
                 Line("scan","Find the "+ProbeName,"Scan with "+q+". Look at mineral bases, dead ends and high ground.");
                 Line("mines","Kill the mines","They are its income and its eyes. With fewer mines it sees you later.");
                 Line("feed","Every hit pays","You earn minerals equal to your damage. The Generator pays best.");

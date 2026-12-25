@@ -125,5 +125,6 @@ public sealed class Link:IDisposable {
         // Whatever was sent last, such as conceding, still goes out.
         try{if(stream!=null)peer.Client.Shutdown(SocketShutdown.Send);}catch(Exception){}
         peer?.Close();listener?.Stop();
+        if(peer==null&&incoming!=null&&incoming.Status==TaskStatus.RanToCompletion)incoming.Result.Close();
     }
 }

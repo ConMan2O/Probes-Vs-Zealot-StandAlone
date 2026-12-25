@@ -35,7 +35,7 @@ public partial class Hunt {
             if(i>0)new VisualElement().Ghost().Image("Panels/divider",steel.Fade(.4f)).At(right,x,15,1,32);
         }
         if(red){
-            Cell(0,"minerals",sky,t=>{t.title="Minerals";t.body="Every hit pays minerals equal to your damage. Kills pay again. You also earn 1 per second.";t.Row("Total earned",Kit.Compact(d.hunterIncome));});
+            Cell(0,"minerals",sky,t=>{t.title="Minerals";t.body="Every hit pays minerals equal to your damage. The last hit on a Generator, mine, mercenary, car or truck pays twice. You also earn 1 per second.";t.Row("Total earned",Kit.Compact(d.hunterIncome));});
             Cell(1,"gas",mint,t=>{t.title="Gas";t.body="Late equipment costs gas. The shop converts 64,000 minerals into 1 gas. There is no way back.";});
             Cell(2,"damage",fire,t=>{t.title="Attack";HunterFacts(t);});
             Cell(3,"shield",ice,t=>{t.title="Damage blocked";t.body="Share of each hit that your armour stops. Better armour is in the shop.";t.Row("Life",Kit.Compact(d.rules.MaxHP));t.Row("Regeneration",Kit.Rate(d.rules.Regen)+" /s");});
@@ -90,7 +90,7 @@ public partial class Hunt {
         string best=null,why="";float when=float.MaxValue;
         void Try(float t,string n,string info){if(t>d.time&&t<when){when=t;best=n;why=info;}}
         Try(Rules.HeadStart,red?"You are released in":HunterName+" arrives in",red?"You can buy equipment now and move when the timer ends.":"Find a defensible spot and place your generator before the timer ends.");
-        if(!red&&d.ninjaOn&&!d.ninja)Try(60,"Cloak field possible in","From 1:00 all probe units cloak and work 10% faster while no turret scores points.");
+        if(!red&&d.ninjaOn&&!d.ninja)Try(60,"Cloak field possible in","Finish a structure or upgrade after 1:00 to start it. No turret may score points.");
         if(!red)foreach(int m in tableMinutes)Try(m*60,"Turret table rises in","More turret points are needed for each income step, and old low tiers stop counting.");
         if(arena==3)Try(300,"Gold ground opens in","Rich mineral ground can be built on from 5:00.");
         name=best;at=when;nextEventInfo=why;

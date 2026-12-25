@@ -429,7 +429,7 @@ public partial class Hunt {
             var offer=Duel.Offer(op);t.title=offer.name;t.gas=offer.gas;t.ore=offer.ore;t.seconds=offer.time;
             if(op<=90){t.body="Mines on its own from the closest field.";t.Row("Minerals per second",Kit.Rate(Duel.Yields[op-82]));t.Row("Supply","1");}
             else if(offer.damage>0){
-                t.body="Fights on its own when the "+HunterName+" comes near.";
+                t.body="Fights on its own when the "+HunterName+" comes near. Each other mercenary within 6 lowers its damage by 5%, down to a quarter.";
                 t.Row("Damage",Kit.Compact(offer.damage));t.Row("Attack interval",offer.period+"s");t.Row("Range",offer.range.ToString("0"));t.Row("Life",Kit.Compact(offer.life));
                 if(offer.shield>0)t.Row("Shield",Kit.Compact(offer.shield));t.Row("Speed",offer.speed.ToString("0.##"));
             }else if(op==153)t.body="The only unit that can build automated mines. Select it and pick a mine. Each one builds a single mine and is used up.";
@@ -461,12 +461,12 @@ public partial class Hunt {
             case 150:t.title="Salvage";t.body="Removes the structure and returns everything it cost.";t.note="Press twice.";
                 var worth=Duel.Worth(u);t.Row("Gas",Kit.Compact(worth.gas));if(worth.ore>0)t.Row("Minerals",Kit.Compact(worth.ore));
                 if(u.kind==0&&u.level>1)t.note="Press twice. Leaves a pallet worth "+Kit.Compact(Duel.PalletWorth(u.level-1))+" minerals for the "+HunterName+".";break;
-            case 74:t.title="Salvage the base";t.body="After 5 seconds returns the full cost of generators, walls, turrets, markets and depots. You can cancel.";break;
+            case 74:t.title="Salvage the base";t.body="After 5 seconds returns the full cost of generators, walls, turrets, markets and depots. Final Walls and Turrets 13 and 14 stay. An upgraded Generator drops a pallet for the "+HunterName+". You can cancel.";break;
             case 75:t.title="Cancel salvage";break;
             case 19:t.title="Cancel upgrade";t.body="Full refund.";break;
             case 163:t.title="Cancel last order";t.body="Full refund.";break;
             case 165:t.title="Cancel construction";t.body="Full refund.";break;
-            case 148:t.title="Cloak field";t.body="From 1:00, while no turret scores points, every probe unit is cloaked and works 10% faster.";t.Row("Now",d.ninja?"Active":d.ninjaOn?"Waiting for conditions":"Off");break;
+            case 148:t.title="Cloak field";t.body="Starts when a structure or upgrade finishes after 1:00 while no turret scores points. All units and structures are cloaked and work 10% faster.";t.Row("Now",d.ninja?"Active":d.ninjaOn?"Waiting for conditions":"Off");break;
             case 151:t.title="Sacrifice";t.body="Uses up the generator to turn your one Power Wall 2 into a wall with 500k life, 500k shield and 70% less damage taken. You can never build a generator again.";t.note="Press twice.";break;
             case 162:t.title=u.held?"Free fire":"Hold fire";t.body="Held turrets do not shoot and stay unnoticed longer.";break;
             case 164:t.title="All turrets: hold or free fire";break;
@@ -574,15 +574,15 @@ public partial class Hunt {
         t.title=item.name;t.gas=item.gas;t.ore=item.minerals;t.body=item.effect+".";
         // What the purchase would do to the live numbers.
         switch(item.kind){
-            case Arsenal.Kind.Blade:t.Row("Damage",Kit.Compact(r.Damage),Kit.Compact(Mathf.Min(Arsenal.DamageCap,r.Damage+item.power)));if(item.swift)t.Row("Attack interval",r.Interval.ToString("0.##")+"s",(item.id==Arsenal.FinalBlade?.06f:.3f).ToString("0.##")+"s");break;
+            case Arsenal.Kind.Blade:t.Row("Damage",Kit.Compact(r.Damage),Kit.Compact(Mathf.Min(Arsenal.DamageCap,r.Damage+item.power+Mathf.Floor(item.power*.25f*r.pace))));if(item.swift)t.Row("Attack interval",r.Interval.ToString("0.##")+"s",(item.id==Arsenal.FinalBlade?.06f:.3f).ToString("0.##")+"s");break;
             case Arsenal.Kind.Gloves:if(r.weapon<9)t.Row("Attack interval",r.Interval.ToString("0.##")+"s",(Arsenal.BasePeriod/Mathf.Max(item.power,r.gloves>0?Arsenal.Get(Arsenal.Kind.Gloves,r.gloves).power:1)).ToString("0.##")+"s");break;
             case Arsenal.Kind.Armor:t.Row("Damage blocked",Blocked(r.Taken),Blocked(Mathf.Min(r.Taken,item.power)));break;
             case Arsenal.Kind.Amulet:t.Row("Life",Kit.Compact(r.MaxHP),Kit.Compact(Mathf.Min(Arsenal.LifeCap,r.MaxHP+item.power)));break;
-            case Arsenal.Kind.Regen:t.Row("Life per second",Kit.Rate(r.Regen),Kit.Rate(item.tier==12?item.power:r.Regen+item.power));break;
+            case Arsenal.Kind.Regen:t.Row("Life per second",Kit.Rate(r.Regen),Kit.Rate(item.tier==12&&r.Tier(Arsenal.Kind.Regen)<12?item.power:r.Regen+item.power));break;
             case Arsenal.Kind.Boots:{var old=Arsenal.Get(Arsenal.Kind.Boots,r.boots);t.Row("Speed",r.Speed.ToString("0.##"),(r.Speed-(old?.power??0)+Mathf.Max(item.power,old?.power??0)).ToString("0.##"));break;}
-            case Arsenal.Kind.Ring:{var old=Arsenal.Get(Arsenal.Kind.Ring,r.Tier(Arsenal.Kind.Ring));t.Row("Sight",r.Sight.ToString("0.#"),(r.Sight-(old?.sight??1)+Mathf.Max(item.sight,old?.sight??0)).ToString("0.#"));t.Row("Detects within",r.Detect.ToString("0"),Mathf.Max(r.Detect,item.detect).ToString("0"));break;}
+            case Arsenal.Kind.Ring:{var old=Arsenal.Get(Arsenal.Kind.Ring,r.Tier(Arsenal.Kind.Ring));t.Row("Sight",r.Sight.ToString("0.#"),(r.Sight-(old?.sight??1)+Mathf.Max(item.sight,old?.sight??0)).ToString("0.#"));t.Row("Detects within",r.Detect.ToString("0.#"),Mathf.Max(r.Detect,item.detect).ToString("0.#"));break;}
         }
-        t.note=item.Stacks?"Several add up. Sells for the full price.":"Only the best one counts. Trades in the old piece at full price.";
+        t.note=item.kind==Arsenal.Kind.Regen&&item.tier==12?"Replaces all lesser potions. Several of these add up.":item.Stacks?"Several add up. Sells for the full price.":"Only the best one counts. Trades in the old piece at full price.";
     }
 
     // ---- power choice window

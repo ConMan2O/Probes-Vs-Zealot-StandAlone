@@ -281,8 +281,8 @@ public partial class Hunt {
             float k=sideTime/LeapTime;var from=zealotBack;from.y+=26*k*k;Set(zealotRig,from);return;
         }
         if(sideTime<DropAt){Set(zealotRig,zealotFront+new Vector4(0,60,0,0));return;}
-        // The clip drops from four metres and touches the ground on its ninth frame. The rest of the height is added here.
-        if(!landing){landing=true;zealotRig.Fire(Clip.Spawn,.30f/FallTime);StageImpact(zealotFront,1,-FallTime);Sound.Play("hunter_land",.9f);}
+        // The clip drops from four metres and touches the ground on its ninth frame: Harrow at 30 frames a second, the others at 24. The rest of the height is added here.
+        if(!landing){landing=true;zealotRig.Fire(Clip.Spawn,(Skins.Body(stageWorn[1])=="Hunter_Harrow"?.30f:.375f)/FallTime);StageImpact(zealotFront,1,-FallTime);Sound.Play("hunter_land",.9f);}
         float left=1-(sideTime-DropAt)/FallTime;
         Set(zealotRig,zealotFront+new Vector4(0,9*Mathf.Max(0,left),0,0));
         if(!landed&&left<=0){landed=true;quake=1;StageBurst(zealotFront+new Vector4(-.2f,-.7f,-.4f,0));}

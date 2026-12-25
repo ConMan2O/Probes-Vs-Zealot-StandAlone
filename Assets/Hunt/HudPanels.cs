@@ -233,7 +233,7 @@ public partial class Hunt {
             6=>new("Ride near your miners, load them with "+Keys.Slot(1),"They draw the first strikes if the vehicle is lost.",MinersAboard>=3),
             7=>new("Build a second Depot at another base","If one falls, the other still replaces your vehicle.",hubs>=2),
             8=>new("Upgrade the Generator with "+Keys.Slot(0),"Four times the gas, more life and better mines. The "+HunterName+" learns the region, so pick a quiet moment.",d.Count(0,2)>0),
-            9=>new("Wall off a ramp, put turrets behind it","Each turret point raises income.",guns>=4&&walls>=4),
+            9=>new("Wall off a ramp, put turrets behind it","Turret points raise income in up to 8 steps. Low tiers stop counting later.",guns>=4&&walls>=4),
             _=>new("Kill the "+HunterName,"Raise turrets and walls together, hire mercenaries, and make it come to you.",false)};
     }
     const int ProbeSteps=11,PreySteps=6;

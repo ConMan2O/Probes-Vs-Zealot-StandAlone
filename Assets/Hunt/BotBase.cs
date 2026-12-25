@@ -318,7 +318,7 @@ public sealed partial class Bot
         int best = -1;
         bool star = false;
         foreach (var w in d.workers) star |= w.level == 9;
-        for (int i=5; i<9; i++) if (Duel.Wages[i] <= gas*.4 && (i < 8 || !star)) best = i;
+        for (int i=7; i<9; i++) if (Duel.Wages[i] <= gas*.4 && (i < 8 || !star)) best = i;
         if (best < 0) return;
         Duel.Unit weak = null;
         int low = 0, simple = 0;

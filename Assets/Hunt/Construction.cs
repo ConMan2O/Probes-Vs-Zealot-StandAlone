@@ -15,7 +15,7 @@ public partial class Duel {
     public static readonly Plan[] Plans={
         new("Generator",0,"Generator",0,0,400,"Produces gas. Place it once, then raise it through five milestones."),
         new("Wall",1,"Wall",4,0,25,"Blocks movement."),
-        new("Turret",2,"Turret",8,0,20,"Fires at the hunter within 6.",1,4),
+        new("Turret",2,"Turret",8,0,20,"Fires at the Zealot within 6.",1,4),
         new("Market",3,"Crate",64,0,20,"Trade gas for minerals. Unlocks better turrets."),
         new("Collection Depot",4,"Generator",256,0,50,"Trains miners, Automated Miners and vehicles."),
         new("Ancient Library",5,"Beacon",0,512,200,"Unlocks final defences and Doom."),

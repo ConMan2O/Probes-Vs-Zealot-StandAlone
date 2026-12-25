@@ -93,7 +93,7 @@ public sealed partial class Bot
         foeHp = d.hunter.hp;
         // Its blows and what our own shots do to it show how strong it is.
         if (d.time-d.lastHit < 2) foeDps = d.rules.Damage/d.rules.Interval;
-        if (d.time-d.hurt < 2) hurtMe = true;
+        if (d.time-d.hurt < 2) { hurtMe = true; foeTaken = d.rules.Taken; }
     }
     // Do our eyes cover this spot and everywhere it could have stepped since?
     static bool Watched(Duel d, Vector2 at)
@@ -108,8 +108,8 @@ public sealed partial class Bot
         }
         return true;
     }
-    float foeHp;
-    float FoeTaken(Duel d) => hurtMe ? d.rules.Taken : 1;
+    float foeHp, foeTaken = 1;
+    float FoeTaken(Duel d) => hurtMe ? foeTaken : 1;
     // It keeps growing while nobody looks.
     float FoeDps(Duel d) => Mathf.Max(foeDps,1+d.time*d.time/6000)*Mathf.Pow(2,Mathf.Clamp(d.time-foeSeen,0,240)/120);
     float FoeLife(Duel d) => Mathf.Max(foeLife,300+d.time*2)/FoeTaken(d)*Mathf.Pow(2,Mathf.Clamp(d.time-foeSeen,0,240)/150);
@@ -332,7 +332,7 @@ public sealed partial class Bot
             if (w.carrier == v) aboard++;
             else if (w.carrier == null && w.level == 1 && Duel.Sight(v.p,w.p,5)) near++;
         int want = level == 0 ? 0 : level == 1 ? 3 : 5;
-        if (near > 0 && aboard < want && d.SeatsUsed(v) < Duel.Capacity(v.level)-1) Say(false,178,v.id);
+        if (near > 0 && aboard < want && d.SeatsUsed(v)+Mathf.Min(5,near) <= Duel.Capacity(v.level)-(d.ride == v ? 0 : 1)) Say(false,178,v.id);
         if (!alarmed || level == 0) return;
         // Dear miners ride too.
         int pick = -1;

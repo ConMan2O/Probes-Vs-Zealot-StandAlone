@@ -65,7 +65,7 @@ public static class Arsenal
         Blade("Elucidator Blade",0,32,20480,true); Blade("Ultimate Blade",0,96,40960,true);
         Blade("Plutonium Blade",0,160,61440,true); Blade("Radiant Blade",0,512,81920,true);
         Blade("Final Blade",0,1536,260000,true);
-        all[FinalBlade].effect = "+260k damage. Each hit also strips half the target's full life";
+        all[FinalBlade].effect = "+260k damage. Each hit adds another 260k and half the target's life";
 
         string[] gloves = {"Cloth","Leather","Hide","Scale","Bone","Electronic","Mega","Super"};
         float[] haste = {1.2f,1.4f,1.8f,2,2.5f,3,4,5};

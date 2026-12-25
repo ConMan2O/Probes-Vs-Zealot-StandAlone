@@ -115,7 +115,7 @@ public partial class Hunt {
                 break;
             case Fx.Killed:
                 if(u==null||u==d.hunter||u==d.runner)break;
-                if(!red)Notify(UnitName(u)+" lost","merc",e.p,true);break;
+                if(!red&&e.red)Notify(UnitName(u)+" lost","merc",e.p,true);break;
             case Fx.Salvaged:tally.gained+=e.value;if(!red)FloatNumber(null,e.p,e.value,3);break;
             case Fx.Purchased:tally.bought++;if(red&&e.id>=0&&e.id<Arsenal.Items.Length)Notify(Arsenal.Items[e.id].name+" bought","shop",null);break;
             case Fx.Denied:
@@ -128,9 +128,9 @@ public partial class Hunt {
     void Warned(Duel.Event e){
         switch(e.id){
             case 0:Banner(red?"You are released":"The "+HunterName+" is loose",red?"Find the "+ProbeName+" before its base grows":"It earns with every hit. Do not feed it",red?amber:fire);break;
-            case 1:if(!red)Notify("Turret table: "+e.value.ToString("0")+" points for 8","turrets",null);break;
+            case 1:if(!red)Notify("Full turret bonus now needs "+e.value.ToString("0")+" points","turrets",null);break;
             case 2:Banner("Gold ground is open","Rich mineral fields can be built on",gold);break;
-            case 4:if(!red)Banner("Cloak field active","All probe units are cloaked and 10% faster",ice,2.8f);break;
+            case 4:if(!red)Banner("Cloak field active","All units and structures are cloaked and 10% faster",ice,2.8f);break;
             case 5:if(!red)Notify("Cloak field lost","cloak",null,true);break;
             case 6:Banner("Doom","The "+HunterName+" falls in 2 seconds",fire,2.5f);break;
             case 7:if(!red)Notify("Turret bonus "+e.value.ToString("0")+" of 8","turrets",null,false,"stack");break;

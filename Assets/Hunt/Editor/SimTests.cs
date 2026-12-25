@@ -1321,18 +1321,20 @@ public static partial class SimTests
     }
     static Action HideRunner(Duel d)
     {
+        // A shimmer in plain sight counts as seen: a player notices it too.
+        bool Sees(Duel.Unit u) => d.Visible(u,true) || d.Glimpsed(u);
         double gas = d.rules.minerals, ore = d.ore;
         Vector2 p = d.runner.p;
-        bool move = d.ride == null && !d.Visible(d.runner,true);
-        if (move) { d.runner.p = d.home; if (d.Visible(d.runner,true)) { d.runner.p = p; move = false; } }
+        bool move = d.ride == null && !Sees(d.runner);
+        if (move) { d.runner.p = d.home; if (Sees(d.runner)) { d.runner.p = p; move = false; } }
         var moved = new List<(Duel.Unit,Vector2)>();
         foreach (var list in new[] { d.workers, d.forces })
             foreach (var u in list)
             {
-                if (u.carrier != null || d.Visible(u,true)) continue;
+                if (u.carrier != null || Sees(u)) continue;
                 Vector2 was = u.p;
                 u.p = d.home;
-                if (d.Visible(u,true)) u.p = was; else moved.Add((u,was));
+                if (Sees(u)) u.p = was; else moved.Add((u,was));
             }
         d.rules.minerals = gas*9+77; d.ore = ore*9+77;
         return () => { d.rules.minerals = gas; d.ore = ore; d.runner.p = p; foreach (var m in moved) m.Item1.p = m.Item2; };
@@ -1419,7 +1421,7 @@ public static partial class SimTests
                 }
             }
             catch (Exception e) { fault = e.ToString(); }
-            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, forts {runner.forts} moves {runner.moves} wrecks {runner.wrecks} guns {guns} first {firstGun:0} armed {armed:0} harm {harm:0} end '{runner.note}' library {d.Count(5)} tries {runner.uses[Duel.PlanBase+5]} sold {runner.uses[150]} think probe {slowP:0.0} ({slowNote}) zealot {slowZ:0.0} slow {slows}, {watch.ElapsedMilliseconds} ms");
+            UnityEngine.Debug.Log($"MAPS arena {arena+1} round {round}: winner {d.winner} after {d.time:0}s, most buildings {built}, ore {d.ore:0} gas {d.rules.minerals:0}, zealot damage {d.rules.Damage:0} life {d.rules.MaxHP:0} worth {d.rules.Wealth:0}, workers {d.workers.Count}, forts {runner.forts} moves {runner.moves} wrecks {runner.wrecks} guns {guns} first {firstGun:0} armed {armed:0} harm {harm:0} end '{runner.note}' chaser '{chaser.note}' doom {d.doom:0} jail {d.prison:0} library {d.Count(5)} tries {runner.uses[Duel.PlanBase+5]} sold {runner.uses[150]} think probe {slowP:0.0} ({slowNote}) zealot {slowZ:0.0} slow {slows}, {watch.ElapsedMilliseconds} ms");
             Check("arena "+(arena+1)+" match runs without a fault",fault == null,fault);
             Check("arena "+(arena+1)+" nobody inside a wall",inside == null,inside);
             Check("arena "+(arena+1)+" nobody stuck",stuck == null,stuck);

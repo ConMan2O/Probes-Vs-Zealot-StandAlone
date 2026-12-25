@@ -23,13 +23,14 @@ public partial class Hunt {
     string HeroModel(bool hunter)=>Skins.Model(hunter,hunter==red||!playing?(hunter?Profile.Mine.hunterSkin:Profile.Mine.runnerSkin):RivalCard.Skin(hunter),HeroGlow);
     /// <summary>The colour the Zealot of this match burns in, "" for its own.</summary>
     /// <summary>The colour of the Zealot's blows: the glow worn, else that of the body. Null is the usual fire.</summary>
-    Color? HeroTone=>Reward.Find(HeroGlow)?.Tone??(Skins.Body(HeroModel(true))=="Hunter_Harrow"?new Color(.20f,1,.58f):Skins.Body(HeroModel(true))=="Hunter_Oni"?new Color(1,.14f,.28f):null);
+    Color? HeroTone=>Reward.Find(HeroGlow)?.Tone??BodyTone;
+    Color? BodyTone=>Skins.Body(HeroModel(true)) switch{"Hunter_Harrow"=>new Color(.20f,1,.58f),"Hunter_Oni"=>new Color(1,.14f,.28f),_=>null};
     string HeroGlow=>red||!playing?Profile.Mine.glow:RivalCard.glow;
 
     void CareerBegin(){counted=cheated=gainShown=false;gain=null;beganAt=0;}
     void CareerTick(){
         if(!playing||counted)return;
-        if(Revealed||DebugRate!=1)cheated=true;
+        if(bot!=null&&(Revealed||DebugRate!=1))cheated=true;
         if(d.winner!=0)Book(d.winner==1!=red,false);
     }
     /// <summary>Walking out of a running match loses it. Called before anything is torn down.</summary>

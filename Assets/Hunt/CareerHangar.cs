@@ -58,7 +58,7 @@ public partial class Hunt {
                     if(!has)Ink.Say(card,r.Price,16,30,cell-28,16,Ink.gold.Fade(.8f),TextAnchor.MiddleLeft,20);
                 }else{
                     float art=hero?has?90:80:has?104:92;
-                    VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):blaze?Ember(new Color(1,.42f,.14f),art,false):hero?Face(hunter?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
+                    VisualElement pic=kind==Reward.Kind.Frame?FrameSample(id,art,!has):r!=null?Thumb(r,art,!has):blaze?Ember(BodyTone??new Color(1,.42f,.14f),art,false):hero?Face(hunter?"Hunter":"Runner","",art):null;if(kind==Reward.Kind.Banner)pic=null;
                     if(kind==Reward.Kind.Banner){var strip=new VisualElement().Ghost().At(card,10,10,cell-20,(cell-20)*.29f);PlateBed(strip,id,has?0:.72f);}
                     pic?.At(card,(cell-art)/2,10,art,art);
                     Ink.Say(card,r?.name??PlainName(kind),4,tall-(has?32:kind==Reward.Kind.Banner?42:46),cell-8,16,has?Color.white:Ink.dim,TextAnchor.MiddleCenter,22);

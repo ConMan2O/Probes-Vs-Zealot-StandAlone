@@ -157,7 +157,7 @@ public partial class Duel {
     public bool sacrificed;
     /// <summary>Why the Sacrifice is refused, "" when possible.</summary>
     public string SacrificeNeed(){
-        if(Count(0,Rules.Limit(0))==0)return "Requires Generator Max";
+        if(Count(0,Rules.Limit(0))==0)return "Requires a tier 6 Generator";
         int walls=0;
         foreach(var b in buildings.Values)if(b.kind==1&&b.level==17&&b.build<=0)walls++;
         return walls==0?"Requires a Power Wall 2":walls>1?"Keep exactly one Power Wall 2":"";
