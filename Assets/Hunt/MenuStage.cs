@@ -22,7 +22,7 @@ public partial class Hunt {
     }
     // Pitch counts upwards. The first of each pair serves the Zealot, the second the Probe.
     static StagePose Framing(string shot,bool hunter)=>shot switch{
-        "play"=>hunter?new(-2.78f,1.30f,-8.1f,-5.5f,2.4f,31,5.0f):new(-2.84f,.80f,-9.1f,-4,4.0f,28,2.8f),
+        "play"=>new(0,1.12f,-11.2f,0,1.5f,30,hunter?6.6f:4.6f),
         "host"=>hunter?new(-4.6f,1.15f,-10.6f,5.5f,3.6f,31,7.3f):new(-3.75f,1.0f,-10.4f,5.0f,3.6f,30,4.2f),
         "join"=>hunter?new(-4.0f,.50f,-8.3f,8,7.4f,33,5.0f):new(-3.18f,.36f,-8.8f,6,7.4f,31,2.6f),
         "options"=>hunter?new(-2.6f,1.45f,-9.0f,-14.5f,3.8f,32,5.3f):new(-2.62f,1.05f,-9.3f,-14.5f,4.0f,30,3.0f),
@@ -36,6 +36,9 @@ public partial class Hunt {
     static readonly Vector4 zealotFront=new(-2.07f,0,-3.65f,-153),zealotBack=new(-2.0f,0,-3.0f,194);
     static readonly Vector4 probeFront=new(-2.42f,.24f,-6.35f,-146),probeBack=new(-4.5f,.83f,2.4f,118);
     static readonly Vector4 truckFront=new(.35f,0,-1.5f,-158),truckBack=new(-6.65f,0,14.8f,146);
+
+    // Side by side while a side is chosen: the Probe left, the Zealot right, the gate between them.
+    static readonly Vector4 zealotPair=new(1.72f,.22f,-4.5f,194),probePair=new(-1.22f,.78f,-6.3f,160);
 
     bool stageOn,stageHunter=true,stageSeen,launching;
     string stageShot="home";
@@ -51,7 +54,8 @@ public partial class Hunt {
     Cubemap stageStudio;
     StagePose poseFrom,poseTo,poseNow;
     float cast,poseTime=9,poseLength=1.7f,stageIntro=-1,launchTime,charge,flash,stormTime=5,stormSide,stormPower,sideTime=9,stageClock,flourish=6;
-    bool landing,landed;float impact=9,quake;
+    bool landing,landed,stagePair;float impact=9,quake,pairTime=9,pairMix;Vector4 pairZealot,pairProbe;
+    Light zealotKey,probeKey;
     Vector2 glance;
     Action launched;
 
@@ -113,9 +117,35 @@ public partial class Hunt {
         if(hunter==stageHunter)return;
         stageHunter=hunter;stageSpin=stageSpinGoal=0;
         if(!stageOn)return;
+        if(stagePair||pairTime<PairTime){
+            StageGlide(1.1f);if(!stagePair)return;
+            if(hunter)zealotRig.Fire(Clip.Attack,.9f);else probeRig.Fire(Clip.Cast);
+            flourish=9;return;
+        }
         sideTime=0;flourish=9;StageGlide(1.9f);
         landing=landed=false;impact=9;quake=0;
         probeRig.Fire(Clip.Cast);
+    }
+    /// <summary>Sets both rivals side by side, or sends them back to their places on the title.</summary>
+    void StagePair(bool on){
+        if(on==stagePair)return;
+        stagePair=on;if(!stageOn)return;
+        Vector4 Mark(ModelRig rig){Vector4 v=rig.transform.position-stageOrigin;v.w=rig.transform.eulerAngles.y;return v;}
+        pairZealot=Mark(zealotRig);if(pairZealot.y>5)pairZealot=zealotFront;pairProbe=Mark(probeRig);
+        pairTime=0;sideTime=9;landing=landed=false;impact=9;quake=0;
+    }
+    const float PairTime=2;
+    void StagePairing(){
+        float mine=Smoother(cast);
+        var zealot=stagePair?zealotPair+new Vector4(0,0,-.45f*(1-mine),0):stageHunter?zealotFront:zealotBack;
+        var probe=stagePair?probePair+new Vector4(0,0,-.40f*mine,0):stageHunter?probeBack:probeFront;
+        bool there=pairTime>PhaseOut+.2f;
+        Set(zealotRig,there?zealot:pairZealot);
+        if(there&&!landing){landing=true;Sound.Play("blink",.35f);}
+        StagePhase(there?1-Smoother((pairTime-PhaseOut-.2f)/PhaseIn):Smoother(pairTime/PhaseOut));
+        float fly=Smoother(pairTime/1.7f),bow=Mathf.Sin(fly*Mathf.PI);var at=Travel(pairProbe,probe,fly);at.y+=bow*.4f;
+        Set(probeRig,at);probeRig.lean=Quaternion.Euler(bow*16,0,bow*(stagePair?-12:12));
+        Set(truckRig,stagePair||stageHunter?truckBack:truckFront);
     }
     /// <summary>The gate wakes and the camera dives through it. Calls back when the picture has gone dark.</summary>
     void StageLaunch(Action done){
@@ -188,14 +218,16 @@ public partial class Hunt {
     }
     void StagePlace(){
         sideTime=9;cast=stageHunter?0:1;StagePhase(0);
+        pairTime=9;pairMix=stagePair?1:0;
         Set(zealotRig,stageHunter?zealotFront:zealotBack);Set(probeRig,stageHunter?probeBack:probeFront);Set(truckRig,stageHunter?truckBack:truckFront);
         zealotRig.Revive();probeRig.Revive();
     }
     static void Set(ModelRig rig,Vector4 mark)=>rig.transform.SetPositionAndRotation(stageOrigin+(Vector3)mark,Quaternion.Euler(0,mark.w,0));
     static Vector4 Travel(in Vector4 a,in Vector4 b,float k)=>new(Mathf.Lerp(a.x,b.x,k),Mathf.Lerp(a.y,b.y,k),Mathf.Lerp(a.z,b.z,k),Mathf.LerpAngle(a.w,b.w,k));
     void StageActors(float dt,float t){
-        sideTime+=dt;
-        if(sideTime<4){
+        sideTime+=dt;pairTime+=dt;
+        if(stagePair||pairTime<PairTime)StagePairing();
+        else if(sideTime<4){
             // The Zealot crashes down on his mark or teleports back, the Probe swoops and the truck rolls up.
             StageLeap();
             float fly=Smoother(sideTime/1.7f),roll=Smoother((sideTime-.1f)/2.6f);
@@ -211,7 +243,7 @@ public partial class Hunt {
         flourish-=dt;
         if(flourish<0&&!launching){
             flourish=Random.Range(11f,17f);
-            if(!stageHunter)probeRig.Fire(Random.value<.5f?Clip.Cast:Clip.Build,.8f);
+            if(!stageHunter||stagePair)probeRig.Fire(Random.value<.5f?Clip.Cast:Clip.Build,.8f);
         }
         zealotRig.Loop(stageHunter?Clip.Stalk:Clip.Idle,.8f);probeRig.Loop(Clip.Idle);truckRig.Loop(sideTime<2.7f?Clip.Move:Clip.Idle);
         probeRig.offset=new Vector3(Wave(t*.8f,1)*.05f,Wave(t*1.1f,4)*.05f,0);
@@ -274,6 +306,13 @@ public partial class Hunt {
         cast=Mathf.MoveTowards(cast,stageHunter?0:1,dt/1.1f);float mine=Smoother(cast);
         emberLight.intensity=Mathf.Lerp(44,17,mine);faceLight.intensity=Mathf.Lerp(10f,9,mine);faceLight.color=Color.Lerp(new Color(1,.74f,.56f),new Color(.86f,.95f,1),mine);
         faceLight.transform.localPosition=Vector3.Lerp(new Vector3(-4.2f,2.3f,-6.4f),new Vector3(-3.9f,1.7f,-8.6f),mine);
+        // Side by side each has a lamp of his own, and only the chosen one stands in the light.
+        pairMix=Mathf.MoveTowards(pairMix,stagePair?1:0,dt/1.1f);float pair=Smoother(pairMix);
+        zealotKey.enabled=probeKey.enabled=pair>0;
+        if(pair>0){
+            faceLight.intensity*=1-pair;emberLight.intensity=Mathf.Lerp(emberLight.intensity,Mathf.Lerp(46,20,mine),pair);
+            zealotKey.intensity=pair*Mathf.Lerp(150,12,mine);probeKey.intensity=pair*Mathf.Lerp(5,55,mine);
+        }
         float idle=.9f+.1f*Wave(t*1.3f,0);
         probeLight.transform.position=probeRig.transform.position+Vector3.up*.35f;probeLight.intensity=7*idle;
         var h=truckRig.transform;headLight.transform.SetPositionAndRotation(h.position+h.forward*1.25f+Vector3.up*.55f,h.rotation*Quaternion.Euler(7,0,0));
@@ -351,6 +390,9 @@ public partial class Hunt {
         faceLight=Lamp("Face",LightType.Point,new Vector3(-4.2f,2.3f,-6.4f),new Color(1,.74f,.56f),4.5f,7);
         probeLight=Lamp("Probe glow",LightType.Point,Vector3.zero,new Color(.2f,.9f,1),9,9);
         headLight=Lamp("Headlights",LightType.Spot,Vector3.zero,new Color(.75f,.95f,1),60,15);headLight.spotAngle=62;headLight.innerSpotAngle=18;
+        Light Key(string name,Vector3 at,Vector3 to,Color c,float cone){var l=Lamp(name,LightType.Spot,at,c,0,12);l.transform.rotation=Quaternion.LookRotation(to-at);l.spotAngle=cone;l.innerSpotAngle=cone*.5f;l.enabled=false;return l;}
+        zealotKey=Key("Zealot key",new Vector3(3.9f,3.3f,-8.9f),new Vector3(1.72f,1.35f,-4.7f),new Color(1,.86f,.74f),34);
+        probeKey=Key("Probe key",new Vector3(-2.7f,2.5f,-8.9f),new Vector3(-1.22f,.9f,-6.5f),new Color(.86f,.95f,1),36);
         burstLight=Lamp("Blink",LightType.Point,Vector3.zero,new Color(1,.38f,.16f),0,14);
         stormLight=Lamp("Lightning",LightType.Directional,Vector3.zero,new Color(.65f,.82f,1),0);
         gateGlow=Lamp("Gate glow",LightType.Point,new Vector3(0,12,60),new Color(.3f,.95f,1),0,110);
@@ -403,7 +445,8 @@ public partial class Hunt {
             var n=line.Split(' ');if(n.Length<5)continue;
             float F(int i)=>float.Parse(n[i],System.Globalization.CultureInfo.InvariantCulture);
             bool warm=n[3]=="1";float far=F(1)/150;
-            if(n[3]=="2"){halo.Add(new Vector3(F(0),F(2),F(1)),new Color(.02f,.20f,.24f,1),F(4)*6,Random.value,default);continue;} // breath of a crystal bursthalo.Add(new Vector3(F(0),F(2),F(1)),(warm?ember:teal)*1.3f,F(4)*5+1.5f*far,Random.value,new Vector4(Random.value<.55f?1:0,0,0,0));
+            if(n[3]=="2"){halo.Add(new Vector3(F(0),F(2),F(1)),new Color(.02f,.20f,.24f,1),F(4)*6,Random.value,default);continue;} // breath of a crystal burst
+            halo.Add(new Vector3(F(0),F(2),F(1)),(warm?ember:teal)*1.3f,F(4)*5+1.5f*far,Random.value,new Vector4(Random.value<.55f?1:0,0,0,0));
         }
         for(int i=0;i<9;i++)for(int s=-1;s<=1;s+=2){float z=-10+i*4;halo.Add(new Vector3(s*(z>23?4.73f:11.1f),1.2f,z),(s<0?teal:ember)*.55f,.42f,Random.value,default);}
         for(int i=0;i<5;i++)for(int s=-1;s<=1;s+=2)halo.Add(new Vector3(s*4.8f,3.2f,32+i*20),(s<0?teal:ember)*.8f,1.5f,Random.value,default);

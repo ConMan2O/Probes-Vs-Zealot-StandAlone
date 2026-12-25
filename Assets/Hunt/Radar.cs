@@ -11,9 +11,10 @@ public partial class Hunt {
     VisualElement radarBox,radarMap;
     Quads radarMarks;
     Push heroButton,lockButton,idleButton,menuButton;
-    // The frame fits the arena: wide maps get a wide frame.
-    const float RadarWide=540,RadarTall=352;
-    float radarHigh=RadarTall;
+    const float RadarTall=BarHigh-2*BarRim-10;
+    VisualElement barBox;
+    /// <summary>One metal bar from edge to edge. The map, the selection and the commands are windows cut into it, all of one height.</summary>
+    void BuildBar(){barBox=new VisualElement().Skin("bar_"+Faction,24).Pin(matchLayer,0,float.NaN,0,0,float.NaN,BarHigh);barBox.name=Dock;}
     bool OverRadar(Vector2 cursor)=>radarBox!=null&&radarBox.worldBound.Contains(new Vector2(cursor.x,Screen.height-cursor.y)/scale);
     static readonly System.Collections.Generic.List<Texture2D> thumbnails=new();
     static Texture2D Paint(Rect sector,int grain)=>Chart.Draw(sector,(int)sector.width*grain,(int)sector.height*grain);
@@ -43,10 +44,9 @@ public partial class Hunt {
         var held=RenderTexture.active;Graphics.Blit(radarImage,radarView,radarInk,0);RenderTexture.active=held;
     }
     void BuildRadar(){
-        radarBox=new VisualElement().Skin("console_"+Faction,76).Pin(matchLayer,-6,float.NaN,float.NaN,-6,RadarTall+40,RadarTall+40);
+        radarBox=new VisualElement().Skin("inset_"+Faction,32).Pin(barBox,BarRim,BarRim,float.NaN,BarRim,RadarTall+10);
         radarBox.name=Dock;
-        var well=new VisualElement().Ghost().Skin("well",30).Pin(radarBox,14,14,14,14);
-        radarMap=new VisualElement();well.Add(radarMap);radarMap.style.position=Position.Absolute;
+        radarMap=new VisualElement();radarBox.Add(radarMap);radarMap.style.position=Position.Absolute;
         radarMarks=new Quads().Fill(radarMap);radarMap.style.overflow=Overflow.Hidden;
         radarMap.RegisterCallback<PointerDownEvent>(e=>{
             int cell=RadarCell(e.localPosition,out var point);
@@ -58,13 +58,13 @@ public partial class Hunt {
         radarMap.RegisterCallback<PointerUpEvent>(e=>{if(!trackingMap)return;trackingMap=false;radarMap.ReleasePointer(e.pointerId);});
         radarMap.RegisterCallback<PointerCaptureOutEvent>(e=>trackingMap=false);
         // Three small keys above the map: your unit, the camera, and workers with nothing to do.
-        heroButton=new Push("",()=>SelectHero(true),16,red?"hunter":"runner").Pin(matchLayer,8,float.NaN,float.NaN,radarHigh+40,86,36);
+        heroButton=new Push("",()=>SelectHero(true),16,red?"hunter":"runner").Pin(matchLayer,8,float.NaN,float.NaN,BarHigh,86,32);
         heroButton.name=Dock;heroButton.Set("",Keys.Name("hero"));
         heroButton.tip=t=>{t.title="Select "+(red?HunterName:ProbeName);t.key=Keys.Name("hero");t.body="Selects your main unit and centres the camera on it.";};
-        lockButton=new Push("",()=>ToggleLock(),16,"camera").Pin(matchLayer,98,float.NaN,float.NaN,radarHigh+40,82,36);
+        lockButton=new Push("",()=>ToggleLock(),16,"camera").Pin(matchLayer,98,float.NaN,float.NaN,BarHigh,82,32);
         lockButton.name=Dock;lockButton.Set("",Keys.Name("follow"));
         lockButton.tip=t=>{t.title=follow?"Camera follows":"Camera free";t.key=Keys.Name("follow");t.body=chasing?"Riding along with the vehicle. Pan to look around, "+Keys.Name("center")+" comes back. Press to lock it on.":"Keeps the camera on your main unit.";};
-        idleButton=new Push("",()=>NextIdle(Ctrl),16,"miner").Pin(matchLayer,184,float.NaN,float.NaN,radarHigh+40,112,36);
+        idleButton=new Push("",()=>NextIdle(Ctrl),16,"miner").Pin(matchLayer,184,float.NaN,float.NaN,BarHigh,112,32);
         idleButton.name=Dock;idleButton.Set("",Keys.Name("idle"));idleButton.Show(false);
         idleButton.tip=t=>{
             int crews=0;foreach(var u in idlers)if(u.kind==Duel.Constructor)crews++;
@@ -75,13 +75,13 @@ public partial class Hunt {
     }
     void FitRadar(){
         if(radarMap==null||!playing)return;
-        float ratio=Mathf.Min(Mathf.Min(RadarWide,(Screen.width/scale-764)*.5f-36)/Sector.width,RadarTall/Sector.height);
+        float ratio=Mathf.Min((W-4*BarRim-CardWide-InfoWide-10)/Sector.width,RadarTall/Sector.height);
         // Whole screen pixels, so that every line of the chart stays sharp.
         var dots=new Vector2Int(Mathf.Max(8,Mathf.RoundToInt(Sector.width*ratio*scale)),Mathf.Max(8,Mathf.RoundToInt(Sector.height*ratio*scale)));
         var size=(Vector2)dots/scale;
-        var s=radarMap.style;s.width=size.x;s.height=size.y;s.left=6;s.top=6;
-        radarHigh=size.y;radarBox.style.width=size.x+40;radarBox.style.height=size.y+40;
-        heroButton.style.bottom=lockButton.style.bottom=idleButton.style.bottom=radarHigh+40;
+        var s=radarMap.style;s.width=size.x;s.height=size.y;s.left=5;s.top=5+Mathf.Round((RadarTall-size.y)/2*scale)/scale;
+        radarBox.style.width=size.x+10;
+        if(infoBox!=null)infoBox.style.left=2*BarRim+size.x+10;
         if(chartFor!=(Sector,dots)||!radarView||!radarImage){
             chartFor=(Sector,dots);
             if(radarImage)Destroy(radarImage);if(radarView){radarView.Release();Destroy(radarView);}
@@ -185,7 +185,7 @@ public partial class Hunt {
             float q=(time-lastAlertTime)*1.4f%1;
             c.Ring(ChartPoint(lastAlertAt.Value),4+18*q,2.4f,new Color32((byte)(lastAlertBad?255:255),(byte)(lastAlertBad?70:200),40,(byte)(255*(1-q))),24);
         }
-        float lo=CenterHeight*scale/Screen.height;
+        float lo=BarHigh*scale/Screen.height;
         var a=RadarCorner(0,lo);var b=RadarCorner(1,lo);var e=RadarCorner(1,1);var f=RadarCorner(0,1);
         var white=new Color32(255,255,255,225);
         c.Line(a,b,1.5f,white);c.Line(b,e,1.5f,white);c.Line(e,f,1.5f,white);c.Line(f,a,1.5f,white);

@@ -7,14 +7,16 @@ public partial class Hunt:MonoBehaviour {
     Duel d;
     Camera cam;
     Link link;
-    static readonly string[] arenas={"Camping Trip","Temple Ruins","Close Quarters","Triplefield","Aetherfall","CTC"};
+    static readonly string[] arenas={"Camping Trip","Temple Ruins","Close Quarters","Triplefield","Aetherfall","Sable Reach"};
     bool hostRed,offered,accepted;
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(14<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(15<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
-    int arena,mode,hover;
+    /// <summary>Every match is on the Sable Reach. The five small arenas stay for the tests.</summary>
+    int arena=5;
+    int mode,hover;
     string ip="127.0.0.1",notice="";
     float elapsed,zoom=FarView;
     /// <summary>The whole view is the default: this game is played on information.</summary>
@@ -297,7 +299,7 @@ public partial class Hunt:MonoBehaviour {
                 Add(u.upgrade);Add(u.build);Add(u.train);Add(u.boost);Add(u.screenUntil);
                 Mix(u.action);Mix(u.goal);Mix(u.target);Mix(u.foe?.id??0);
                 Mix(u.held?1:0);Mix(u.carrier?.id??0);
-                Mix(u.rally);Mix(u.path.Count);foreach(int cell in u.path)Mix(cell);
+                Mix(u.rally);Mix(u.stops.Count);foreach(int stop in u.stops)Mix(stop);Mix(u.path.Count);foreach(int cell in u.path)Mix(cell);
                 Mix(u.pending.Count);foreach(var order in u.pending){Mix(order.op);Mix(order.cell);}
                 Mix(u.queue.Count);foreach(int op in u.queue)Mix(op);
             }

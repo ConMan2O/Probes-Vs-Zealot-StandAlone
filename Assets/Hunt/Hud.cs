@@ -11,8 +11,8 @@ public partial class Hunt {
     /// <summary>Screen pixels per HUD unit.</summary>
     float scale=1;
     float uiScale=1;
-    /// <summary>Height of the middle console in HUD units.</summary>
-    const float CenterHeight=196;
+    /// <summary>The one bar along the bottom: its height in HUD units, and the metal that shows around its three windows.</summary>
+    const float BarHigh=256,BarRim=8,CardWide=391;
     float W=>Screen.width/scale;
     float H=>Screen.height/scale;
     PanelSettings panel;
@@ -60,6 +60,7 @@ public partial class Hunt {
         if(!playing){BuildTitle();return;}
         BuildWorldMarks();
         BuildTopBar();
+        BuildBar();
         BuildRadar();
         BuildInfo();
         BuildCard();
@@ -194,12 +195,12 @@ public partial class Hunt {
         float x=Mathf.Clamp(at.center.x-w/2,10,W-w-10);
         // Above the command card, unless a window stands there: the panel in the middle stays readable.
         if(cardBox!=null&&dock==cardBox.worldBound&&shopBox?.Shown()!=true&&powerBox?.Shown()!=true){
-            x=W-w-10;s.top=StyleKeyword.Auto;s.bottom=H-dock.y+34;
+            x=W-w-10;s.top=StyleKeyword.Auto;s.bottom=H-dock.y+BarRim+(cardTag.Shown()?36:8);
         }else if(kind==Side){
             x=dock.x-w-8;if(x<8)x=dock.xMax+8;
             float tall=tipBox.layout.height;if(float.IsNaN(tall))tall=200;
             s.top=Mathf.Clamp(at.y,8,Mathf.Max(8,H-tall-8));s.bottom=StyleKeyword.Auto;
-        }else if(at.center.y>H/2){s.top=StyleKeyword.Auto;s.bottom=H-dock.y+8;}
+        }else if(at.center.y>H/2){s.top=StyleKeyword.Auto;s.bottom=Mathf.Max(H-dock.y,BarHigh)+8;}
         else{s.top=dock.yMax+8;s.bottom=StyleKeyword.Auto;}
         s.left=x;
     }

@@ -18,7 +18,7 @@ public partial class Hunt {
     Vector3 portraitCenter;
     static readonly int fogField=Shader.PropertyToID("_HuntFog"),fogHaze=Shader.PropertyToID("_HHaze");
     void InitPortrait(){
-        portraitView=new RenderTexture(400,400,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){name="Portrait",antiAliasing=4};
+        portraitView=new RenderTexture(512,512,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){name="Portrait",antiAliasing=4};
         portraitStage=new GameObject("Portrait stage").transform;
         portraitStage.SetParent(transform);portraitStage.position=stageAt;
         var eye=new GameObject("Portrait camera");eye.transform.SetParent(portraitStage,false);
@@ -91,6 +91,13 @@ public partial class Hunt {
         if(Application.isPlaying)Destroy(shape);else DestroyImmediate(shape);
         return any?all:new Bounds(model.transform.position+Vector3.up*.5f,Vector3.one*.5f);
     }
+    /// <summary>The place that belongs to whoever stands in the picture. Rendered in Blender, see ArtSource/backdrops.</summary>
+    static string Place(string model)=>model.StartsWith("Hunter")?"hall_zealot":model.StartsWith("Runner")?"bay_probe":model.StartsWith("Miner")||model.StartsWith("Constructor")?"mine_worker":
+        model.StartsWith("Crystal")?"cavern_mineral":model.StartsWith("Transport")?"garage_truck":model.StartsWith("Merc")&&model!="MercCenter"?"armory_merc":"yard_build";
+    void SetWall(){
+        string place=Place(portraitName);if(portraitWall==null||wallFor==place)return;
+        wallFor=place;var picture=Kit.Tex("Backdrops/"+place);portraitWall.style.backgroundImage=picture?picture:studioWall;
+    }
     VisualElement portraitShade;
     // Backdrop and glass of the portrait, painted once: light falls from above onto a dark wall, and the edges fall off.
     static Texture2D Studio(bool warm,bool glass){
@@ -129,6 +136,9 @@ public partial class Hunt {
         if(life<portraitLife-.002f)portraitJolt=1;portraitLife=life;
         portraitJolt=Mathf.MoveTowards(portraitJolt,0,dt*2.6f);
         var look=Quaternion.Euler(rise,yaw+(1-close)*-34,portraitJolt*portraitJolt*3*Mathf.Sin(now*47));
+        SetWall();
+        // The far wall slides a little against the camera, so the place has depth.
+        if(portraitWall!=null)portraitWall.style.translate=new Translate(Mathf.Clamp((yaw-22)*-.5f,-12,12)-6*(1-close),Mathf.Clamp((rise-11)*.8f,-6,6));
         portraitCamera.transform.rotation=look;
         portraitCamera.transform.position=portraitCenter-look*Vector3.forward*(portraitSpan*(.5f+.10f*(1-close))/Mathf.Tan(12*Mathf.Deg2Rad)+.6f)
             +look*new Vector3(Mathf.Sin(now*53),Mathf.Cos(now*61),0)*(portraitJolt*portraitJolt*portraitSpan*.02f);

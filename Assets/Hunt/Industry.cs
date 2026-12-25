@@ -165,7 +165,7 @@ public partial class Duel {
         workers.Add(worker);
         jobs.Add(worker,new Job{depot=depot});
         if(depot!=null){
-            if(depot.rally>=0)Post(worker,Muster(depot,depot.staff));
+            if(depot.rally>=0)March(worker,depot,depot.staff);
             else{
                 int vein=NearbyBank(depot);
                 if(vein>=0)Work(worker,vein);
@@ -180,8 +180,9 @@ public partial class Duel {
     void TickWorkers(){
         foreach(var u in workers){
             u.boost=Decay(u.boost);
-            if(u.carrier!=null)continue;
+            if(u.carrier!=null){u.pending.Clear();continue;}
             float pace=Pace(u);
+            if(u.path.Count==0&&u.pending.TryDequeue(out var next))Post(u,next.cell);
             if(u.held){if(u.path.Count>0)Move(u,4*pace);continue;}
             var j=jobs[u];
             if(j.vein<0){
@@ -208,7 +209,7 @@ public partial class Duel {
         jobs.Remove(u);workers.Remove(u);
     }
     /// <summary>The miner is cutting at its field right now.</summary>
-    public bool Digging(Unit u)=>!u.held&&u.carrier==null&&u.path.Count==0&&jobs.TryGetValue(u,out var job)&&job.vein>=0&&Route.Cell(u.p)==job.vein;
+    public bool Digging(Unit u)=>!u.held&&u.carrier==null&&u.path.Count==0&&u.pending.Count==0&&jobs.TryGetValue(u,out var job)&&job.vein>=0&&Route.Cell(u.p)==job.vein;
     /// <summary>Part of the current load that is cut, 0 to 1.</summary>
     public float Dug(Unit u)=>jobs.TryGetValue(u,out var job)?job.dug/LoadTime:0;
     /// <summary>Minerals per second this miner brings in right now.</summary>
@@ -218,22 +219,39 @@ public partial class Duel {
     Unit rallying;
     public static bool Rallies(int kind)=>kind==4||kind==7||kind==Transport;
     /// <summary>Where units bound for a rally point really go: beside the mineral field, or the point itself.</summary>
-    int RallyGoal(Unit b){
-        if(b.rally<0)return -1;
-        int rock=FieldAt(b.rally),spot=rock<0?-1:SpotAt(rock,b.p,false);
-        return spot<0?b.rally:spot;
+    int RallyGoal(Unit b)=>b.rally<0?-1:Beside(b.rally,b.p);
+    int Beside(int stop,Vector2 from){
+        int rock=FieldAt(stop),spot=rock<0?-1:SpotAt(rock,from,false);
+        return spot<0?stop:spot;
     }
-    int Muster(Unit b,int turn)=>FieldAt(b.rally)>=0?b.rally:Spread(b.rally,16)[turn&15];
-    /// <summary>184 picks the building, 188 the vehicle, 185 sets its point. A click on the building or vehicle itself clears it.</summary>
+    /// <summary>The own place of one unit at a stop, so that they do not stand on each other.</summary>
+    int Muster(int stop,int turn)=>FieldAt(stop)>=0?stop:Spread(stop,16)[turn&15];
+    /// <summary>Sends a miner along every stop of a building or vehicle. At the last one it digs or waits.</summary>
+    void March(Unit w,Unit b,int turn){
+        w.pending.Clear();Post(w,Muster(b.rally,turn));
+        foreach(int stop in b.stops)w.pending.Enqueue((1,Muster(stop,turn)));
+    }
+    /// <summary>The same for mercenaries, builders and vehicles.</summary>
+    void March(Unit u,Unit b){
+        Command(u,1,Place(b.rally,b.p));
+        for(int i=0;i<b.stops.Count;i++)Command(u,1+Queued,Place(b.stops[i],Route.At(i==0?b.rally:b.stops[i-1])));
+        int Place(int stop,Vector2 from)=>Wide(u)||FieldAt(stop)>=0?Beside(stop,from):Muster(stop,u.id);
+    }
+    public const int MostStops=16;
+    /// <summary>184 picks the building, 188 the vehicle, 185 sets its point, with the queue bit one more stop. A click on the building or vehicle itself clears it.</summary>
     bool RallyOrder(int op,int cell){
         if(op==184)return buildings.TryGetValue(Anchor(cell),out rallying)&&Rallies(rallying.kind);
         if(op==188){rallying=Force(cell);if(rallying!=null&&rallying.kind!=Transport)rallying=null;return rallying!=null;}
-        var b=rallying;rallying=null;
+        var b=rallying;rallying=null;bool later=op>=Queued;
         if(b==null||b.hp<=0||!Rallies(b.kind))return false;
-        if(buildings.TryGetValue(Anchor(cell),out var self)&&self==b||b.kind==Transport&&Vector2.Distance(b.p,Route.At(cell))<1.3f){b.rally=-1;return true;}
+        if(buildings.TryGetValue(Anchor(cell),out var self)&&self==b||b.kind==Transport&&Vector2.Distance(b.p,Route.At(cell))<1.3f){b.rally=-1;b.stops.Clear();return true;}
         int field=FieldAt(cell);
         if(field<0&&!World.Walkable(cell&255,cell>>8)){refusal="Choose open ground or minerals";return false;}
-        b.rally=field<0?cell:field;return true;
+        if(field>=0)cell=field;
+        if(!later||b.rally<0){b.rally=cell;b.stops.Clear();return true;}
+        if(b.stops.Count+1>=MostStops){refusal="No more than "+MostStops+" stops";return false;}
+        if((b.stops.Count>0?b.stops[^1]:b.rally)!=cell)b.stops.Add(cell);
+        return true;
     }
     /// <summary>The way new units take to the rally point, empty without one.</summary>
     public Stack<int> RallyPath(Unit b,out Vector2 from){

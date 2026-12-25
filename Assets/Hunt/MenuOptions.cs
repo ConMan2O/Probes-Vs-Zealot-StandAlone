@@ -20,8 +20,8 @@ public partial class Hunt {
         quickBlink=PlayerPrefs.GetInt("Nightfall.QuickBlink",0)==1;
         quality=PlayerPrefs.GetInt("Nightfall.Quality",2);level=PlayerPrefs.GetInt("Nightfall.Level",1);
         vsync=PlayerPrefs.GetInt("Nightfall.Vsync",1)==1;limit=Mathf.Clamp(PlayerPrefs.GetInt("Nightfall.Limit",0),0,limits.Length-1);
-        speed=PlayerPrefs.GetInt("Nightfall.Speed",0);pickHunter=PlayerPrefs.GetInt("Nightfall.Side",0)==1;
-        arena=Mathf.Clamp(PlayerPrefs.GetInt("Nightfall.Arena",0),0,arenas.Length-1);ip=PlayerPrefs.GetString("Nightfall.Address","127.0.0.1");
+        pickHunter=PlayerPrefs.GetInt("Nightfall.Side",0)==1;
+        ip=PlayerPrefs.GetString("Nightfall.Address","127.0.0.1");
         ApplyQuality();ApplyPacing();
     }
     void ApplyQuality(){

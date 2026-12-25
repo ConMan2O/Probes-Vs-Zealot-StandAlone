@@ -16,6 +16,7 @@ public partial class Duel
         public float upgrade,upgradeTime,build,buildTime,scan,boost,yieldRate,guns,range;
         public int granted;                         // tier a Generator started at for free
         public int staff,plan,rally=-1;             // rally: cell its new units or passengers go to
+        public readonly List<int> stops=new();      // where they go on to from there, one after the other
         public float hp,reload,shield,lastHurt=-99;
         public int kind,level=1,target=-1;
         public bool held,sacred,engaged;
@@ -136,8 +137,6 @@ public partial class Duel
     }
     public static bool Wide(Unit u)=>u.kind==Hunter||u.kind==Transport;
     Stack<int> Path(Unit u,int cell)=>Route.Travel(u.p,cell,blocks,Wide(u));
-    /// <summary>The way from a point to a cell, for drawing orders that still wait.</summary>
-    public Stack<int> Way(Vector2 from,int cell,bool wide)=>Route.Travel(from,cell,blocks,wide);
     public Vector2 Waypoint(Unit u,int c)=>Route.Point(c,Wide(u));
     void Navigate(Unit u,int op,int cell){
         u.action=op;
@@ -191,6 +190,7 @@ public partial class Duel
             Command(runner,op,cell);
             return;
         }
+        if(plain==185){if(!RallyOrder(op,cell))Deny(op,refusal);return;}
         if(op>=Queued){if(!SquadOrder(op,cell))Deny(op);return;}
         if(op>=64&&op<=72||op>=128&&op<=147){
             if(ride!=null)Deny(op,"Leave the transport first");else Cast(false,op,cell);
@@ -209,7 +209,7 @@ public partial class Duel
             spare.hp=0;KillWorker(spare);return;
         }
         if(op==187){if(!StepOut(cell))Deny(op,refusal);return;}
-        if(op is 184 or 185 or 188){if(!RallyOrder(op,cell))Deny(op,refusal);return;}
+        if(op is 184 or 188){if(!RallyOrder(op,cell))Deny(op,refusal);return;}
         if(op>=166&&op<=183){if(!SquadOrder(op,cell))Deny(op,refusal);return;}
         Facility(op,cell);
     }

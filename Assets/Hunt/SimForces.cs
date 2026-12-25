@@ -59,7 +59,7 @@ public partial class Duel {
                 if(u==null||squad.Contains(u))return false;
                 squad.Add(u);return true;
             }
-            case 178:case 179:case 180:case 181:case 182:case 183:return CargoOrder(plain,cell);
+            case 178:case 179:case 180:case 181:case 182:case 183:return CargoOrder(plain,cell,later);
             case 175:return Board(Force(cell));
             case 176:return Alight();
         }

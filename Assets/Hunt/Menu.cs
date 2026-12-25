@@ -11,11 +11,11 @@ public partial class Hunt {
     VisualElement titleBox,formBox,leaf,brand;
     Wordmark mark;Txt pressKey;Grad shade,veilDown;
     VisualElement titleFoot;
-    bool pickHunter;int level=1,speed;
-    static readonly string[] levels={"Easy","Normal","Hard"},speeds={"x1","x1.5","x2"},speedNotes={"Original pace.","Faster. The hunter hits 25% harder.","Fastest. The hunter hits 50% harder."};
+    bool pickHunter;int level=1;
+    /// <summary>x1.5 in every match. The step stays in the rules and the handshake, so a test can still ask for another.</summary>
+    int speed=1;
+    static readonly string[] levels={"Easy","Normal","Hard"};
     static readonly string[] levelNotes={"Slow to react. Counts up to rank C+.","Plays a sound plan. Counts up to rank A+.","Quick and efficient. Counts for every rank."};
-    static readonly string[] arenaNotes={"Compact, three levels","Ruins with long sight lines","Tight corridors","Largest arena. Gold fields and speed arrows","Mirrored station around a lake","Camping Trip, Temple Ruins and Close Quarters in one, with speed arrows"};
-    static string ArenaNote(int i)=>i<arenaNotes.Length?arenaNotes[i]:"";
     /// <summary>The opening waits for a key once per start of the game.</summary>
     static bool opened;
     float nextGlint;
@@ -68,14 +68,15 @@ public partial class Hunt {
         var before=form;form=next;
         if(!first&&before!=Form.Opening)PageCue();
         if(first)SetLogo(LogoPlace(next));else MoveLogo(next,before==Form.Opening?.75f:.32f);
-        StageShot(next switch{Form.Practice=>"play",Form.Multi or Form.Host or Form.Waiting or Form.Invite=>"host",Form.Join=>"join",Form.Options=>"options",Form.Help=>"help",Form.Quit=>"quit",Form.Career=>"career",Form.Hangar=>"hangar",_=>"home"});
+        StagePair(next is Form.Practice or Form.Host);
+        StageShot(next switch{Form.Practice=>"play",Form.Host=>"play",Form.Multi or Form.Waiting or Form.Invite=>"host",Form.Join=>"join",Form.Options=>"options",Form.Help=>"help",Form.Quit=>"quit",Form.Career=>"career",Form.Hangar=>"hangar",_=>"home"});
         titleFoot.Show(next==Form.Home);if(before==Form.Hangar)StageDress();
         switch(next){
             case Form.Opening:BuildOpening();Shade(.72f,.46f,.06f,0,0);return;
             case Form.Home:StageSide(true);Home(before==Form.Opening);Shade(.86f,.66f,.10f,0,0);break;
-            case Form.Practice:Setup(false);Shade(.94f,.91f,.84f,.06f,0);break;
+            case Form.Practice:Battle(false);Shade(.30f,.04f,0,.04f,.30f);break;
             case Form.Multi:StageSide(true);Multi();Shade(.90f,.82f,.62f,.02f,0);break;
-            case Form.Host:Setup(true);Shade(.94f,.91f,.84f,.06f,0);break;
+            case Form.Host:Battle(true);Shade(.30f,.04f,0,.04f,.30f);break;
             case Form.Join:JoinForm();Shade(.90f,.78f,.30f,0,0);break;
             case Form.Waiting:Waiting();Shade(.90f,.78f,.30f,0,0);break;
             case Form.Invite:Invite();Shade(.90f,.78f,.30f,0,0);break;
@@ -190,7 +191,7 @@ public partial class Hunt {
     }
     void TickTitle(){
         if(titleBox==null||titleBox.panel==null)return;
-        Motion.Tick();TickPageKeys();TickListen();TickPictureAsk();TickBooths();
+        Motion.Tick();TickPageKeys();TickListen();TickPictureAsk();
         if(leaving)return;
         var k=Keyboard.current;
         if(form==Form.Opening){
@@ -209,6 +210,7 @@ public partial class Hunt {
         else if(form==Form.Join)TickJoin();
         startButton?.Breathe();
         if(k!=null&&navs.Count>0&&Application.isFocused)NavKeys(k);
+        if(k!=null&&form is Form.Practice or Form.Host&&Application.isFocused)BattleKeys(k);
         if(Mathf.Abs(W-lastWide)+Mathf.Abs(H-lastTall)>.5f){lastWide=W;lastTall=H;MoveLogo(form,.01f);}
     }
     float lastWide,lastTall;

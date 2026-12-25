@@ -15,20 +15,21 @@ public partial class Hunt {
     sealed class Cmd { public int op;public string icon,key="",need="",badge="",corner="";public bool on;public string act; }
     readonly Cmd[] cmds=new Cmd[Slotted];
     readonly Tile[] cards=new Tile[Slotted];
-    VisualElement cardBox;
+    VisualElement cardBox,cardTag;
     Txt cardTitle,hintText;
     int armedOp;float armedUntil;
     void BuildCard(){
-        cardBox=new VisualElement().Skin("console_"+Faction,76).Pin(matchLayer,float.NaN,float.NaN,-6,-6,412,264);
+        cardBox=new VisualElement().Skin("inset_"+Faction,32).Pin(barBox,float.NaN,BarRim,BarRim,BarRim,CardWide);
         cardBox.name=Side;
-        var tag=new VisualElement().Ghost().Skin("tag",18).Pin(cardBox,18,-25,float.NaN,float.NaN,200,28);
-        cardTitle=Kit.Text(tag,"",12,0,180,15,amber,TextAnchor.MiddleLeft,true,28);
+        // Only a page behind the first one needs a name.
+        cardTag=new VisualElement().Ghost().Skin("tag",18).Pin(matchLayer,float.NaN,float.NaN,BarRim,BarHigh,200,30);
+        cardTitle=Kit.Text(cardTag,"",12,0,180,15,amber,TextAnchor.MiddleLeft,true,30);
         for(int i=0;i<Slotted;i++){
             cmds[i]=new Cmd();
-            var t=cards[i]=new Tile(70).At(cardBox,19+i%Columns*75,20+i/Columns*75,70,70);
+            var t=cards[i]=new Tile(70).At(cardBox,10.5f+i%Columns*75,10+i/Columns*75,70,70);
             t.index=i;t.click=c=>Press(cmds[c.index]);t.alternate=c=>Alternate(cmds[c.index]);t.tip=(c,tip)=>Describe(cmds[c.index],tip);
         }
-        hintText=new Txt(20,amber,TextAnchor.MiddleCenter,true).Pin(matchLayer,0,float.NaN,0,CenterHeight+42,float.NaN,30);
+        hintText=new Txt(20,amber,TextAnchor.MiddleCenter,true).Pin(matchLayer,0,float.NaN,0,BarHigh+22,float.NaN,30);
         BuildShop();BuildPowers();
     }
     void Slot(int i,int op,string icon,string need="",bool on=false,string badge="",string corner="",string act=null){
@@ -214,7 +215,7 @@ public partial class Hunt {
     void TickCard(){
         if(owner!=selected){owner=selected;if(page!=Page.Main){page=Page.Main;mode=0;}dirty=true;}
         if(d.winner!=0)page=Page.Main;
-        cardBox.Show(selected!=null||rockPicked>=0&&!red);
+        cardTag.Show(page!=Page.Main&&shopBox?.Shown()!=true&&powerBox?.Shown()!=true);
         if(slow||dirty){
             dirty=false;FillCard();
             // A new page flows in from the side it was opened: quick, and usable from the first frame.
@@ -223,7 +224,7 @@ public partial class Hunt {
                 bool deeper=page!=Page.Main;cardFace=face;
                 for(int i=0;i<Slotted;i++)cards[i].Arrive((i%Columns+i/Columns)*.012f,deeper?14:0,deeper?0:9);
             }
-            cardTitle.Set(page==Page.Main?selected==null?rockPicked>=0?"Mineral field":"Commands":!red&&selected==me&&d.ride!=null?Duel.Title(d.ride):UnitName(selected):pageNames[(int)page]);
+            cardTitle.Set(pageNames[(int)page]);
             for(int i=0;i<Slotted;i++){
                 var c=cmds[i];
                 if(c.op==0){cards[i].Empty();continue;}
@@ -488,8 +489,8 @@ public partial class Hunt {
             case 179:t.title="Drop miners";t.body="Unloads every miner at once. They walk to the rally point, or stay here as scouts without one.";break;
             case 180:t.title=u.held?"Resume mining":"Hold position";t.body="Toggle between scouting and working at the nearest mineral field.";t.note="Right click a mineral field to work there.";break;
             case 186:t.title="Dismiss";t.body="Sends the miner away and frees its place for a better one. No refund.";t.note="Press twice.";break;
-            case 185 when u.kind==Duel.Transport:t.title="Rally point";t.body="Miners you drop walk straight to this place, also while the vehicle keeps moving. On a mineral field they start mining.";t.note="Click the vehicle itself to remove it.";break;
-            case 185:t.title="Rally point";t.body="New units go straight to this place. Miners sent to minerals start mining there.";t.note="Right click also sets it. Click the building itself to remove it.";break;
+            case 185 when u.kind==Duel.Transport:t.title="Rally point";t.body="Miners you drop walk straight to this place, also while the vehicle keeps moving. On a mineral field they start mining. Shift adds further stops.";t.note="Click the vehicle itself to remove it.";break;
+            case 185:t.title="Rally point";t.body="New units go straight to this place. Miners sent to minerals start mining there. Shift adds further stops, visited one after the other.";t.note="Right click also sets it. Click the building itself to remove it.";break;
             case 181:t.title="Board nearest vehicle";t.body="Loads selected miners within 3 of a transport.";break;
             case 176:t.title="Leave transport";break;
             case 200:t.title="Sell everything";t.body="Returns the full price of all equipment.";break;
@@ -518,7 +519,7 @@ public partial class Hunt {
     readonly List<Arsenal.Item> shown=new();
     void BuildShop(){
         shopBox=null;if(!red)return;
-        shopBox=new VisualElement().Skin("menu",56).Solid().Pin(windowLayer,float.NaN,float.NaN,8,322,560,506);shopBox.name=Side;
+        shopBox=new VisualElement().Skin("menu",56).Solid().Pin(windowLayer,float.NaN,float.NaN,BarRim,BarHigh+6,560,506);shopBox.name=Side;
         Kit.Text(shopBox,"Equipment",24,13,200,24,Color.white,TextAnchor.MiddleLeft,true,34);
         shopNote=Kit.Text(shopBox,"",210,13,280,15,steel,TextAnchor.MiddleRight,false,34);
         var close=new Tile(34).At(shopBox,508,14,34,34);close.Put("Icons/cancel");close.click=_=>Back();
@@ -590,7 +591,7 @@ public partial class Hunt {
     static int PowerSlot(int i)=>i<4?i:Columns+i-4;
     void BuildPowers(){
         powerBox=null;if(red)return;
-        powerBox=new VisualElement().Skin("menu",56).Solid().Pin(windowLayer,float.NaN,float.NaN,8,322,820,438);powerBox.name=Side;
+        powerBox=new VisualElement().Skin("menu",56).Solid().Pin(windowLayer,float.NaN,float.NaN,BarRim,BarHigh+6,820,438);powerBox.name=Side;
         Kit.Text(powerBox,"Choose your powers",26,14,400,25,Color.white,TextAnchor.MiddleLeft,true,36);
         Kit.Text(powerBox,"One from each side, for the whole match",380,14,370,15,steel,TextAnchor.MiddleRight,false,36);
         var close=new Tile(34).At(powerBox,766,15,34,34);close.Put("Icons/cancel");close.click=_=>Back();

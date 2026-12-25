@@ -18,7 +18,7 @@ public partial class Duel {
         return best;
     }
     Unit scout;
-    bool CargoOrder(int op,int id){
+    bool CargoOrder(int op,int id,bool later){
         if(op==182){
             scout=workers.Find(w=>w.id==id&&w.carrier==null);
             return scout!=null;
@@ -26,7 +26,9 @@ public partial class Duel {
         if(op==183){
             var w=scout;scout=null;
             if(w==null||w.hp<=0||w.carrier!=null)return false;
-            Post(w,id);
+            // A queued order waits for the one before it.
+            if(later&&(w.path.Count>0||w.pending.Count>0)){if(w.pending.Count<32)w.pending.Enqueue((1,id));return true;}
+            w.pending.Clear();Post(w,id);
             return true;
         }
         var v=Force(id);
@@ -42,7 +44,7 @@ public partial class Duel {
         }
         if(op==180){
             foreach(var w in workers)if(w.id==id&&w.carrier==null){
-                w.held=!w.held;w.path.Clear();jobs[w].vein=-1;jobs[w].idle=0;
+                w.held=!w.held;w.path.Clear();w.pending.Clear();jobs[w].vein=-1;jobs[w].idle=0;
                 return true;
             }
             return false;
@@ -88,9 +90,9 @@ public partial class Duel {
     }
     void PutDown(Unit w,Unit v,bool held){
         int c=DropCell(v);
-        w.carrier=null;w.screenUntil=0;w.path.Clear();w.p=Open(c)?Route.At(c):v.p;w.held=held;
+        w.pending.Clear();w.carrier=null;w.screenUntil=0;w.path.Clear();w.p=Open(c)?Route.At(c):v.p;w.held=held;
         jobs[w].vein=-1;jobs[w].idle=0;
-        if(v.rally>=0)Post(w,Muster(v,w.id));
+        if(v.rally>=0)March(w,v,w.id);
     }
     bool Disembark(Unit v,bool wreck){
         int count=0;

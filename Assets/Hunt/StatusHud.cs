@@ -6,20 +6,19 @@ using UnityEngine.UIElements;
 public partial class Hunt {
     // ---- top bar
     VisualElement topLeft;
-    Txt clockText,speedText,eventText,eventTime,stackText,earnText;
+    Txt clockText,eventText,eventTime,stackText,earnText;
     readonly Txt[] resources=new Txt[4];
     readonly VisualElement[] pips=new VisualElement[8];
     VisualElement eventBox,stackBox;
     void BuildTopBar(){
-        var left=topLeft=new VisualElement().Skin("top_"+Faction,64).Pin(matchLayer,0,-4,float.NaN,float.NaN,468,64);left.name=Dock;
+        var left=topLeft=new VisualElement().Skin("top_"+Faction,64).Pin(matchLayer,0,-4,float.NaN,float.NaN,438,64);left.name=Dock;
         var menu=new Tile(42).At(left,14,9,42,42);menu.Put("Icons/menu");menu.click=_=>{Sound.Click();TogglePause();};
         menu.tip=(_,t)=>{t.title="Menu";t.key=Keys.Name("pause");t.body=link==null?"Pauses a practice match.":"A LAN match keeps running.";};
         Kit.Icon(left,"Glyphs/clock",70,19,22,steel);
         clockText=Kit.Text(left,"0:00",98,12,80,25,Color.white,TextAnchor.MiddleLeft,true,36);
-        speedText=Kit.Text(left,"",164,12,44,15,steel,TextAnchor.MiddleLeft,false,36);
-        new VisualElement().Ghost().Image("Panels/divider",steel.Fade(.5f)).At(left,206,15,1,32);
+        new VisualElement().Ghost().Image("Panels/divider",steel.Fade(.5f)).At(left,176,15,1,32);
         Explain(new VisualElement(),CoachTip).At(left,64,8,140,46);
-        eventBox=new VisualElement().At(left,212,15,242,30);
+        eventBox=new VisualElement().At(left,182,15,242,30);
         Kit.Icon(eventBox,"Glyphs/event",9,6,18,amber);
         eventText=Kit.Text(eventBox,"",34,0,160,15,pale,TextAnchor.MiddleLeft,false,30);
         eventTime=new Txt(17,amber,TextAnchor.MiddleRight,true).Pin(eventBox,float.NaN,0,4,0,54);
@@ -100,11 +99,10 @@ public partial class Hunt {
     void TickTopBar(){
         clockText.Set(Kit.Clock(d.time));
         if(!slow)return;
-        speedText.Set(d.TimeScale==1?"x1":d.TimeScale==2?"x2":"x1.5");
         bool any=NextEvent(out string label,out float at);
         // Only what is about to happen earns a place on screen.
         any&=at-d.time<=45;
-        eventBox.Show(any);topLeft.style.width=any?468:218;
+        eventBox.Show(any);topLeft.style.width=any?438:188;
         if(any){eventText.Set(label);eventTime.Set(Kit.Clock(at-d.time+.99f),at-d.time<10?fire:amber);}
         if(red){
             resources[0].Num(d.rules.credits);resources[1].Num(d.rules.gas);resources[2].Num(d.rules.Damage);
@@ -132,7 +130,7 @@ public partial class Hunt {
     readonly Tile[] seats=new Tile[16];
     readonly List<Duel.Unit> aboardNow=new();
     readonly int[] seatOf=new int[16];readonly float[] seatLit=new float[16];
-    readonly Tile[] many=new Tile[30],bagTiles=new Tile[6],queueTiles=new Tile[5],powerTiles=new Tile[2];
+    readonly Tile[] many=new Tile[40],bagTiles=new Tile[6],queueTiles=new Tile[5],powerTiles=new Tile[2];
     readonly Txt[] powerNames=new Txt[2];
     readonly Push[] tabs=new Push[10];
     Quads marketChart;VisualElement divide;
@@ -140,43 +138,44 @@ public partial class Hunt {
     float nextPrice;
     Duel.Unit shownUnit;
     void BuildInfo(){
-        infoBox=new VisualElement().Skin("console_"+Faction,76).Pin(matchLayer,float.NaN,float.NaN,float.NaN,-6,764,CenterHeight+6);
-        infoBox.name=Dock;infoBox.style.left=Length.Percent(50);infoBox.style.marginLeft=-392;
+        infoBox=new VisualElement().Skin("inset_"+Faction,32).Pin(barBox,BarRim,BarRim,2*BarRim+CardWide,BarRim);infoBox.name=Dock;
+        var page=infoPage=new VisualElement().Ghost().Pin(infoBox,float.NaN,0,float.NaN,0,InfoWide);page.style.left=Length.Percent(50);page.style.marginLeft=-InfoWide/2;
         for(int i=0;i<10;i++){
             int n=(i+1)%10;
-            tabs[i]=new Push(n.ToString(),()=>Recall(n),15).At(infoBox,0,-31,62,30);tabs[i].Show(false);
+            tabs[i]=new Push(n.ToString(),()=>Recall(n),15).Pin(matchLayer,0,float.NaN,float.NaN,BarHigh,62,32);tabs[i].name=Dock;tabs[i].Show(false);
             tabs[i].tip=t=>{t.title="Group "+n;t.key=n.ToString();t.body="Select this group. Press twice to centre on it. Ctrl+"+n+" saves the selection, Shift+"+n+" adds to it.";};
         }
-        singleBox=new VisualElement().Ghost().Fill(infoBox);
-        manyBox=new VisualElement().Ghost().Fill(infoBox);
+        singleBox=new VisualElement().Ghost().Fill(page);
+        manyBox=new VisualElement().Ghost().Fill(page);
         for(int i=0;i<many.Length;i++){
-            var t=many[i]=new Tile(53).At(manyBox,192+i%10*56,17+i/10*56,53,53);t.index=i;
+            var t=many[i]=new Tile(53).At(manyBox,TextLeft+i%10*58,10+i/10*56,53,53);t.index=i;
             t.click=PickMember;t.tip=MemberTip;
         }
-        var well=portraitWell=new VisualElement().Skin("well",30).At(infoBox,15,16,166,166);
+        var well=portraitWell=new VisualElement().Skin("well",30).At(page,8,8,224,224);
         if(!studioWall)studioWall=Studio(red,false);if(!studioGlass)studioGlass=Studio(red,true);
-        new VisualElement().Ghost().At(well,3,3,160,160).style.backgroundImage=studioWall;
-        portraitBox=new VisualElement().Ghost().At(well,3,3,160,160);
+        var frame=new VisualElement().Ghost().At(well,3,3,218,218);frame.style.overflow=Overflow.Hidden;
+        portraitWall=new VisualElement().Ghost().Pin(frame,-14,-14,-14,-14);portraitWall.style.backgroundImage=studioWall;wallFor="";
+        portraitBox=new VisualElement().Ghost().At(well,3,3,218,218);
         portraitBox.style.backgroundImage=Background.FromRenderTexture(portraitView);
-        portraitShade=new VisualElement().Ghost().At(well,3,3,160,160);portraitShade.style.backgroundImage=studioGlass;
+        portraitShade=new VisualElement().Ghost().At(well,3,3,218,218);portraitShade.style.backgroundImage=studioGlass;
         Explain(well,t=>{var u=selected;if(u==null){if(rockPicked>=0){t.title=FieldName;t.body=FieldNote;}return;}u=Shown;t.title=UnitName(u);t.body=Describe(u);t.note="Click to centre the camera";});
         well.RegisterCallback<PointerDownEvent>(e=>{if(selected!=null){SetLock(false);focus=Smooth(selected);}else if(rockPicked>=0){SetLock(false);focus=Duel.Rock(rockPicked);}});
-        nameText=Kit.Text(singleBox,"",196,15,240,23,Color.white,TextAnchor.MiddleLeft,true,30);
-        kindText=Kit.Text(singleBox,"",330,17,166,15,steel,TextAnchor.MiddleRight,false,28);
-        lifeBar=new Bar(mint,15).At(singleBox,196,48,300,22);
+        nameText=Kit.Text(singleBox,"",TextLeft,10,240,25,Color.white,TextAnchor.MiddleLeft,true,30);
+        kindText=Kit.Text(singleBox,"",TextLeft+140,12,190,16,steel,TextAnchor.MiddleRight,false,28);
+        lifeBar=new Bar(mint,16).At(singleBox,TextLeft,47,330,26);
         // The same blocks as on the bars in the field.
-        for(int i=1;i<20;i++){var cut=new VisualElement().Ghost().At(lifeBar,2+296*i/20,2,2,18);cut.style.backgroundColor=new Color(.01f,.03f,.04f,.5f);}
+        for(int i=1;i<20;i++){var cut=new VisualElement().Ghost().At(lifeBar,2+326*i/20,2,2,22);cut.style.backgroundColor=new Color(.01f,.03f,.04f,.5f);}
         lifeBar.text.BringToFront();BuildCargo();
-        shieldBar=new Bar(new Color(.35f,.75f,1),13).At(singleBox,196,71,300,16);
-        workBar=new Bar(amber,14).At(singleBox,196,71,300,19);
-        stateText=Kit.Text(singleBox,"",196,93,300,15,amber,TextAnchor.MiddleLeft,false,20);
+        shieldBar=new Bar(new Color(.35f,.75f,1),13).At(singleBox,TextLeft,76,330,18);
+        workBar=new Bar(amber,14).At(singleBox,TextLeft,78,330,20);
+        stateText=Kit.Text(singleBox,"",TextLeft,93,330,16,amber,TextAnchor.MiddleLeft,false,20);
         for(int i=0;i<6;i++){
             int n=i;
-            var zone=Explain(new VisualElement(),t=>{t.title=factNames[n];FactTip(n,t);}).At(singleBox,196+i%3*101,118+i/3*31,99,29);
-            facts[i]=(Kit.Icon(zone,"Glyphs/damage",0,4,21,steel),Kit.Text(zone,"",27,0,74,17,pale,TextAnchor.MiddleLeft,false,29),zone);
+            var zone=Explain(new VisualElement(),t=>{t.title=factNames[n];FactTip(n,t);}).At(singleBox,TextLeft+i%3*111,152+i/3*38,109,34);
+            facts[i]=(Kit.Icon(zone,"Glyphs/damage",0,5,24,steel),Kit.Text(zone,"",31,0,78,18,pale,TextAnchor.MiddleLeft,false,34),zone);
         }
-        divide=new VisualElement().Ghost().Image("Panels/divider",steel.Fade(.5f)).At(singleBox,509,26,1,146);
-        VisualElement Aside(){var v=new VisualElement().Ghost().At(singleBox,518,16,230,168);v.Show(false);return v;}
+        divide=new VisualElement().Ghost().Image("Panels/divider",steel.Fade(.5f)).At(singleBox,TextLeft+344,20,1,200);
+        VisualElement Aside(){var v=new VisualElement().Ghost().At(singleBox,TextLeft+354,36,230,168);v.Show(false);return v;}
         sidePower=Aside();sideBag=Aside();sideQueue=Aside();sideMarket=Aside();sideText=Aside();
         for(int i=0;i<2;i++){
             powerTiles[i]=new Tile(72).At(sidePower,18+i*108,14,72,72);powerTiles[i].index=i;powerTiles[i].tip=PowerSlotTip;
@@ -201,16 +200,17 @@ public partial class Hunt {
         marketChart=new Quads().Pin(chartWell,6,6,6,6);
         marketNote=Kit.Text(sideMarket,"",2,116,226,16,pale,TextAnchor.UpperLeft,false,44);marketNote.style.whiteSpace=WhiteSpace.Normal;
         sideNote=new Txt(16,new Color(.77f,.84f,.88f),TextAnchor.UpperLeft,false).Wrap().Pin(sideText,4,4,2,0);
-        shownUnit=null;prices.Clear();
+        shownUnit=null;prices.Clear();FitRadar();
     }
-    VisualElement portraitWell;Texture2D studioWall,studioGlass;
+    const float InfoWide=840,TextLeft=250;
+    VisualElement portraitWell,portraitWall,infoPage;string wallFor;Texture2D studioWall,studioGlass;
     /// <summary>What the middle panel shows: inside a vehicle that is the vehicle.</summary>
     Duel.Unit Shown=>!red&&selected==d.runner&&d.ride!=null?d.ride:selected;
     void BuildCargo(){
         cargoBox=new VisualElement().Ghost().Fill(singleBox);
-        cargoText=Kit.Text(cargoBox,"",196,74,300,15,steel,TextAnchor.MiddleLeft,false,22);
+        cargoText=Kit.Text(cargoBox,"",TextLeft,78,330,16,steel,TextAnchor.MiddleLeft,false,22);
         for(int i=0;i<16;i++){
-            var t=seats[i]=new Tile(46).At(cargoBox,196,96,46,46);t.index=i;seatOf[i]=0;
+            var t=seats[i]=new Tile(46).At(cargoBox,TextLeft,104,46,46);t.index=i;seatOf[i]=0;
             t.click=c=>{
                 if(c.index>=aboardNow.Count)return;var u=aboardNow[c.index];
                 if(u==d.runner)Issue(176);else Issue(187,u.id);
@@ -222,7 +222,7 @@ public partial class Hunt {
                 tip.note=u==d.runner?"Click to leave the vehicle.":Shown.rally>=0?"Click to unload. Walks to the rally point.":"Click to unload. Starts to mine when minerals are close by.";
             };
         }
-        blinkTile=new Tile(58).At(cargoBox,689,17,58,58);
+        blinkTile=new Tile(70).At(cargoBox,InfoWide-78,10,70,70);
         blinkTile.click=_=>Command(173);
         blinkTile.tip=(_,t)=>{t.title="Blink";t.body="Jumps up to 8 toward the pointer with everyone aboard.";};
     }
@@ -235,10 +235,10 @@ public partial class Hunt {
         aboardNow.Clear();if(d.ride==v)aboardNow.Add(d.runner);
         foreach(var w in d.workers)if(w.carrier==v)aboardNow.Add(w);
         int cap=Duel.Capacity(v.level),row=cap>10?8:cap;
-        float size=cap<=5?84:cap<=10?52:44,gap=cap<=5?8:3;
+        float size=cap<=5?104:cap<=10?55:60,gap=cap<=5?8:3;
         for(int i=0;i<16;i++){
             var t=seats[i];t.Show(i<cap);if(i>=cap)continue;
-            t.style.width=t.style.height=size;t.style.left=196+i%row*(size+gap);t.style.top=(cap>10?95:98)+i/row*(size+2);
+            t.style.width=t.style.height=size;t.style.left=TextLeft+i%row*(size+gap);t.style.top=(cap>10?106:108)+i/row*(size+3);
             if(i>=aboardNow.Count){t.Empty();t.Health(-1);seatOf[i]=0;continue;}
             var u=aboardNow[i];
             t.Put(u==d.runner?"Icons/runner":UnitIcon(u),"",false,u==d.runner);t.Health(u.hp/MaxHealth(u));
@@ -281,7 +281,7 @@ public partial class Hunt {
         var u=Shown;
         bool group=selection.Count>1;
         // Nothing selected, nothing in the way.
-        infoBox.Show(u!=null||field);singleBox.Show((u!=null||field)&&!group);manyBox.Show(group);portraitWell.Show(u!=null||field);
+        singleBox.Show((u!=null||field)&&!group);manyBox.Show(group);portraitWell.Show(u!=null||field);
         if(field)SetPortrait(d.Rich(rockPicked)?"CrystalRich":"Crystal","Idle");
         if(u!=null)SetPortrait(ModelName(u),u.kind<0?"Idle":VisualState(u));
         TickCargo(group?null:u);
@@ -294,7 +294,7 @@ public partial class Hunt {
             if(shieldMax>0)shieldBar.Set(u.shield/shieldMax);
             float left=u.build>0?u.build:u.upgrade>0?u.upgrade:0,total=u.build>0?u.buildTime:u.upgradeTime;
             Timers(u);bool timed=left<=0&&running.Count>0;
-            workBar.Show(left>0||timed);workBar.style.top=shieldMax>0?90:73;
+            workBar.Show(left>0||timed);workBar.style.top=shieldMax>0?97:77;
             if(left>0)workBar.Set(total>0?1-left/total:0,amber);
             else if(timed){workBar.Set(running[0].part,new Color(.58f,.61f,.64f));workBar.text.Set(running[0].name+"  "+Mathf.CeilToInt(running[0].left)+"s");}
             if(u==d.runner)for(int i=0;i<2;i++)TickPower(i,powerTiles[i],powerNames[i]);
@@ -307,7 +307,7 @@ public partial class Hunt {
             int n=(i+1)%10;var members=groups[n];
             tabs[i].Show(members.Count>0);
             if(members.Count==0)continue;
-            tabs[i].style.left=14+at++*66;
+            tabs[i].style.left=infoBox.layout.x+at++*66;
             tabs[i].Set(Kit.Int(n),Kit.Int(members.Count));
             tabs[i].On(members.Count==selection.Count&&members.Contains(selected));
         }
@@ -339,7 +339,7 @@ public partial class Hunt {
             d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
         Timers(u);if(running.Count>1)state=running[1].name+"  "+Mathf.CeilToInt(running[1].left)+"s";
         stateText.Set(state,Own(u)?amber:fire);
-        stateText.style.top=(shieldBar.Shown()?20:0)+(workBar.Shown()?19:0)+74;
+        stateText.style.top=(shieldBar.Shown()?21:0)+(workBar.Shown()?22:0)+78;
         stateText.Show(!cargo);
         for(int i=0;i<6;i++)facts[i].zone.Show(false);
         divide.Show(!cargo);

@@ -649,6 +649,30 @@ public static partial class SimTests
         d.Order(false,184,hub); d.Order(false,185,ground); d.Order(false,92,hub); Wait(d,14);
         var merc = d.forces.Find(u => u.kind == Duel.Merc);
         Check("mercenary rallies",merc != null && Vector2.Distance(merc.p,Route.At(ground)) < 6);
+        // Several stops in a row: open ground, a field, back to open ground, and a field to end at.
+        const int more = 185+Duel.Queued; int hired = d.workers.Count;
+        d.Order(false,184,cell); d.Order(false,more,ground); Same("a first stop given with Shift",ground,depot.rally); Same("nothing behind it",0,depot.stops.Count);
+        foreach (int c in new[]{ ground,field,ground,field }) { d.Order(false,184,cell); d.Order(false,more,c); }
+        Check("stops kept in order",depot.stops.Count == 3 && depot.stops[0] == field && depot.stops[1] == ground && depot.stops[2] == field,string.Join(" ",depot.stops));
+        d.Order(false,82,cell); int waited = 0; while (d.workers.Count == hired && waited++ < 200) Wait(d,.1f);
+        var walker = d.workers[^1]; bool ground1 = false, field1 = false, ground2 = false; Same("three stops ahead",3,walker.pending.Count);
+        for (int i=0; i<900 && !d.Digging(walker); i++)
+        {
+            Wait(d,.1f); bool there = Vector2.Distance(walker.p,Route.At(ground)) < 3.5f, rock = Vector2.Distance(walker.p,Duel.Rock(field)) < 3;
+            if (!ground1) ground1 = there; else if (!field1) field1 = rock; else if (!ground2) ground2 = there;
+        }
+        Check("walked every stop and digs at the last",ground1 && field1 && ground2 && d.Digging(walker) && walker.pending.Count == 0,ground1+" "+field1+" "+ground2);
+        // A miner takes a queue of its own, and a plain order drops it.
+        d.Order(false,182,walker.id); d.Order(false,183,ground); d.Order(false,182,walker.id); d.Order(false,183+Duel.Queued,field); Same("one order waits",1,walker.pending.Count);
+        Wait(d,20+near/2); Check("back at work after its queue",d.Digging(walker));
+        d.Order(false,182,walker.id); d.Order(false,183,ground); d.Order(false,182,walker.id); d.Order(false,183+Duel.Queued,field);
+        d.Order(false,182,walker.id); d.Order(false,183,ground); Same("a plain order drops the queue",0,walker.pending.Count);
+        d.Order(false,184,cell); d.Order(false,153,cell); int crew = d.forces.Count; waited = 0; while (d.forces.Count == crew && waited++ < 200) Wait(d,.1f);
+        Same("a builder gets the stops too",3,d.forces[^1].pending.Count);
+        for (int i=0; i<40; i++) { d.Order(false,184,cell); d.Order(false,more,i%2 == 0 ? ground : field); }
+        Same("no endless list",Duel.MostStops-1,depot.stops.Count);
+        d.Order(false,184,cell); d.Order(false,185,ground); Same("a plain point starts over",0,depot.stops.Count);
+        d.Order(false,184,cell); d.Order(false,more,field); d.Order(false,184,cell); d.Order(false,185,cell); Same("clearing drops the stops",0,depot.stops.Count);
     }
 
     // Mineral fields are solid on every map, and no base is cut off by them.

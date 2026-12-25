@@ -44,7 +44,7 @@ public partial class Hunt {
         var box=PauseSheet(w,560);
         Rise(Ink.Caps(box,link==null?"Paused":"Menu",0,0,w,46,Color.white,TextAnchor.MiddleCenter,60,.18f),.02f);
         var rule=new Grad(false,(0,Ink.teal.Fade(0)),(.5f,Ink.teal.Fade(.9f)),(1,Ink.teal.Fade(0))).At(box,0,70,w,1.5f);rule.style.scale=new Scale(new Vector2(0,1));Motion.Play(rule,9,.4f,p=>rule.style.scale=new Scale(new Vector2(p,1)),.05f);
-        Rise(Ink.Say(box,arenas[arena]+"     "+speeds[speed]+(link==null?"     "+levels[level]:"     The match keeps running"),0,82,w,16,Ink.dim,TextAnchor.MiddleCenter,24));
+        Rise(Ink.Say(box,arenas[arena]+(link==null?"     "+levels[level]:"     The match keeps running"),0,82,w,16,Ink.dim,TextAnchor.MiddleCenter,24));
         float y=130;turn=1;
         void Item(string t,Action go,bool bad=false){var n=new Nav(t,go,25,bad,true).At(box,0,y,w,58);n.Enter(wave,0,12);wave+=.03f;y+=62;navs.Add(n);n.hover=on=>{if(on){nav=navs.IndexOf(n);foreach(var o in navs)if(o!=n)o.Point(false);}};}
         Item("Resume",()=>{Sound.Close();ClosePause();});
@@ -60,7 +60,7 @@ public partial class Hunt {
     bool wantRematch,peerRematch,swapSides;
     Txt endNote;Btn rematch,swapped;float endAt;
     void TickScreens(){
-        Motion.Tick();if(menuOpen)TickPageKeys();TickListen();TickPictureAsk();TickBooths();
+        Motion.Tick();if(menuOpen)TickPageKeys();TickListen();TickPictureAsk();
         if(menuOpen&&pauseBox!=null&&navs.Count>0&&Keyboard.current!=null&&Application.isFocused)NavKeys(Keyboard.current);
         if(d.winner==0)return;
         if(endAt<=0){endAt=Time.unscaledTime+OutroTime;ClosePause();mode=0;page=Page.Main;return;}

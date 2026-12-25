@@ -87,9 +87,7 @@ public partial class Hunt {
 
     // ---- the cheats
     void DebugInfinite(bool hunter)=>DebugCheats.Infinite(d,hunter);
-    void DebugRestart(bool hunter,int nextArena){
-        arena=nextArena;Practice(hunter);
-    }
+    void DebugRestart(bool hunter)=>Practice(hunter);
     void DebugSingleStep(){
         debugFrozen=true;Simulate();
         // Show the end of the step, not a blend from the one before.
@@ -223,9 +221,8 @@ public partial class Hunt {
         Page(1);
         Head("Match");
         DebugEntryRow(null,0,
-            ("Restart",()=>DebugRestart(red,arena),null,Allow.Practice,"Same side, arena, speed and difficulty."),
-            ("Other side",()=>DebugRestart(!red,arena),null,Allow.Practice,"Restarts as the other side."),
-            ("Next arena",()=>DebugRestart(red,(arena+1)%arenas.Length),null,Allow.Practice,"Restarts on the next arena."));
+            ("Restart",()=>DebugRestart(red),null,Allow.Practice,"Same side and difficulty."),
+            ("Other side",()=>DebugRestart(!red),null,Allow.Practice,"Restarts as the other side."));
         DebugEntryRow(null,0,
             Do("Release "+HunterName,()=>{if(d.DebugRelease())Simulate();else Refuse("The "+HunterName+" is already loose");},"Skips the rest of the head start."));
         DebugEntryRow("Time",60,

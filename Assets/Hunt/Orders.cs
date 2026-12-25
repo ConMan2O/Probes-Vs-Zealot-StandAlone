@@ -196,15 +196,15 @@ public partial class Hunt {
         return found!=null;
     }
     /// <summary>Every selected Depot and Mercenary Center sends its new units there, a vehicle the miners it drops.</summary>
-    void SetRally(int cell){
+    void SetRally(int cell,bool later=false){
         if(red)return;
         bool any=false,field=d.FieldAt(cell)>=0,own=false;
         foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){any=true;own|=b.kind>=0?Route.Cell(b.p)==d.Anchor(cell):Vector2.Distance(b.p,Route.At(cell))<1.3f;}
         if(!any)return;
         if(!own&&!field&&!World.Walkable(cell&255,cell>>8)){Refuse("Choose open ground or minerals");return;}
-        foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){if(b.kind>=0)Issue(184,Route.Cell(b.p));else Issue(188,b.id);Issue(185,cell);}
+        foreach(var b in selection)if(Own(b)&&Duel.Rallies(b.kind)){if(b.kind>=0)Issue(184,Route.Cell(b.p));else Issue(188,b.id);Issue(185+(later&&!own?Duel.Queued:0),cell);}
         Point(cell,false);
-        Tell(own?"Rally point removed":field?"Rally point set on this mineral field":"Rally point set");
+        Tell(own?"Rally point removed":later?field?"Then on to this mineral field":"One more rally point":field?"Rally point set on this mineral field":"Rally point set");
         Sound.Ack(false);
     }
     static bool Hurt(Duel.Unit u)=>u.build<=0&&(u.hp<Duel.MaxLife(u)||u.shield<Duel.MaxShield(u));
@@ -227,13 +227,13 @@ public partial class Hunt {
             Point(cell,false);
             foreach(var w in selection)lifts.Remove(w);
             foreach(var w in selection)if(w.kind==Duel.Miner&&w.carrier==null){
-                Issue(182,w.id);Issue(183,cell);
+                Issue(182,w.id);Issue(183+(Shift?Duel.Queued:0),cell);if(!Shift)chained.Remove(w);
             }
-            mode=0;Sound.Ack(false);return;
+            if(!Shift)mode=0;Sound.Ack(false);return;
         }
         bool hero=selection.Contains(me);
         if(op==0){
-            if(!hero&&!HasSquad){SetRally(cell);return;}
+            if(!hero&&!HasSquad){SetRally(cell,Shift);return;}
             op=1;
             if(red&&d.active){
                 int anchor=d.Anchor(target!=null&&target.kind>=0?Route.Cell(target.p):cell);
@@ -290,7 +290,7 @@ public partial class Hunt {
             if(!Shift)mode=0;
             return;
         }
-        if(op==185)SetRally(cell);
+        if(op==185)SetRally(cell,Shift);
         if(op==1||op==15||op==16)Drive(op,cell,Shift);
         if(!Shift)mode=0;
     }

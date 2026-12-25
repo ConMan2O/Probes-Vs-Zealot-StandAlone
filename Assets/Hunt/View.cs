@@ -148,7 +148,7 @@ public partial class Hunt {
             // Lower and more cinematic up close, more tactical from high up.
             float pitch=tilt+(distance<10?-11*Mathf.InverseLerp(10,4,distance):6*Mathf.InverseLerp(10,22,distance));
             cam.transform.rotation=Quaternion.Euler(Mathf.Clamp(pitch,28,80),heading,0);
-            cam.transform.position=new Vector3(cameraCenter.x,lockHeight,cameraCenter.y)-cam.transform.forward*(distance*2.74f)-cam.transform.up*(distance*CenterHeight*scale/Screen.height);
+            cam.transform.position=new Vector3(cameraCenter.x,lockHeight,cameraCenter.y)-cam.transform.forward*(distance*2.74f)-cam.transform.up*(distance*BarHigh*scale/Screen.height);
             DirectCamera();
             ApplyShake();
         }

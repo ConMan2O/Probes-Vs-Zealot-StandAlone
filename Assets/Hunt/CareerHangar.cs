@@ -144,9 +144,9 @@ public partial class Hunt {
         // One unit alone in the light.
         var other=stageHunter?probeRig:zealotRig;bool alone=show&&sideTime>1.7f;
         if(other.gameObject.activeSelf==alone)other.gameObject.SetActive(!alone);
-        if(truckRig.gameObject.activeSelf==show)truckRig.gameObject.SetActive(!show);
+        bool parked=!show&&!stagePair;if(truckRig.gameObject.activeSelf!=parked)truckRig.gameObject.SetActive(parked);
         (stageHunter?zealotRig:probeRig).gameObject.SetActive(true);
-        if(sideTime>2){
+        if(sideTime>2&&!stagePair&&pairTime>=PairTime){
             var rig=stageHunter?zealotRig:probeRig;var mark=stageHunter?zealotFront:probeFront;
             rig.transform.rotation=Quaternion.Euler(0,mark.w+stageSpin,0);
         }

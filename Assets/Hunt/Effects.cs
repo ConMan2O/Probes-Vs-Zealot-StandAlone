@@ -49,7 +49,11 @@ public partial class Hunt {
     static Color Lit(Color c){var l=c.linear*1.5f;l.a=c.a;return l;}
     void Trail(Vector2 a,Vector2 b,Color color,float width=.06f){
         var way=b-a;float n=way.magnitude;if(n<.05f)return;
-        fx.Draw(Vfx.Mark.Line,(Pos(a)+Pos(b))*.5f,Lit(color),n*.5f+width,width,0,.1f,way/n,Mathf.Abs(Duel.H(a)-Duel.H(b))*.5f+.6f);
+        // Deep enough for every cliff and pit it crosses.
+        float low=1e9f,high=-1e9f;int steps=Mathf.CeilToInt(n);
+        for(int i=0;i<=steps;i++){float h=Duel.H(a+way*((float)i/steps));low=Mathf.Min(low,h);high=Mathf.Max(high,h);}
+        var mid=(Pos(a)+Pos(b))*.5f;mid.y+=(low+high-Duel.H(a)-Duel.H(b))*.5f;
+        fx.Draw(Vfx.Mark.Line,mid,Lit(color),n*.5f+width,width,0,.1f,way/n,(high-low)*.5f+.6f);
     }
     void Effects(){
         used=0;

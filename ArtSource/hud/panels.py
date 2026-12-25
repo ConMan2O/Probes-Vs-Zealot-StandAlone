@@ -34,6 +34,21 @@ def console(name,metal,trim,lightc,w=256,h=256,c=(30,30,30,30),seed=1):
         q=(u+v)*.7071-(c[k]+8)*.7071; s=abs((u-v)*.7071)
         put(im,hexc(lightc),np.exp(-np.maximum(abs(q-10)-1.4,0)/2.2)*np.clip((c[k]*.62-s)/3,0,1)*.95)
     png(OUT/f"{name}.png",im)
+def bar(name,metal,trim,w=128,h=512):
+    """the bottom bar: one piece of dark steel from edge to edge, lit along its upper rim"""
+    x,y=G(w,h); im=comp(w,h); m=hexc(metal); im[...,3]=1
+    im[...,:3]=np.clip(m[None,None,:]*(.92-.42*y/h+noise(h,w,9,.7,4)*.02)[...,None],0,1)
+    put(im,np.zeros(3),cv(y-2)); put(im,m*2.4+.05,cv(abs(y-3.4)-1.1)*.9); put(im,hexc("020408"),cv(abs(y-5.6)-.8)*.8); put(im,hexc(trim),cv(abs(y-7.4)-.7)*.55)
+    png(OUT/f"{name}.png",im)
+def inset(name,metal,trim,w=128,h=128,c=14):
+    """a window cut into the bar: bevelled lip, thin trim, dark glass"""
+    x,y=G(w,h); d=cham(x,y,2,2,w-2,h-2,(c,)*4); im=comp(w,h); m=hexc(metal); lit=y/h
+    put(im,np.zeros(3),np.exp(-np.maximum(d,0)/1.3)*.55*(d<3))
+    put(im,hexc("060a10")[None,None,:]*(1.25-.5*y/h)[...,None],cv(d))
+    put(im,m*2.1+.04,band(d,-1.6,0)*(.10+.75*lit)); put(im,np.zeros(3),band(d,-1.6,0)*(1-lit)*.7)
+    put(im,np.zeros(3),band(d,-16,-1.6)*np.clip((d+16)/14,0,1)**2*.55)
+    put(im,hexc(trim),band(d,-3.6,-2.2)*.42)
+    png(OUT/f"{name}.png",im)
 def glass(name,fill,edge,w=96,h=96,c=(14,14,14,14),a=.9,edgea=.8,shade=.25,inner=0,top=0):
     x,y=G(w,h); d=cham(x,y,2,2,w-2,h-2,c); im=comp(w,h); f=hexc(fill)
     put(im,f[None,None,:]*(1+shade*(1-2*y/h))[...,None],cv(d)*a)
@@ -111,7 +126,8 @@ def logo():
     png(OUT/"logo.png",im)
 if __name__=="__main__":
     P=("31414f","2f8f9c","46efff"); Q=("3a3230","a04a28","ff7a30")
-    console("console_probe",*P); console("console_hunter",*Q,seed=7)
+
+    bar("bar_probe","2c3945","2f8f9c"); bar("bar_hunter","37302f","a04a28"); inset("inset_probe","31414f","2f8f9c"); inset("inset_hunter","3a3230","a04a28")
     console("top_probe",*P,w=192,h=96,c=(0,0,26,26),seed=3); console("top_hunter",*Q,w=192,h=96,c=(0,0,26,26),seed=9)
     glass("well","050a11","22313f",inner=16,a=.95,edgea=1,shade=.1); glass("tip","0a121b","4a6a80",a=.965,shade=.35,top=10)
     glass("menu","070d15","2c4658",w=128,h=128,c=(0,28,0,28),a=.90,shade=.3,top=14)

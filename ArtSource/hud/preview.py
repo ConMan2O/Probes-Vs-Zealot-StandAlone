@@ -8,7 +8,7 @@ def place(n,x,y,w,h,b):
     q=rd(O/(n+".png"));H,W=q.shape[:2]
     f=lambda S,s_:np.concatenate([np.arange(b),np.linspace(b,S-b-1,s_-2*b),np.arange(S-b,S)]).astype(int)
     q=q[f(H,h)][:,f(W,w)]; s[y:y+h,x:x+w]=s[y:y+h,x:x+w]*(1-q[...,3:])+q[...,:3]*q[...,3:]
-place("console_probe",10,10,640,300,60);place("console_hunter",670,10,640,300,60);place("top_probe",10,320,500,90,40)
+place("bar_probe",10,10,640,300,60);place("bar_hunter",670,10,640,300,60);place("top_probe",10,320,500,90,40)
 t=rd(O.parent/"Icons/chrono.png").reshape(128,2,128,2,3).mean((1,3))
 for i,n in enumerate(["slot","slot_hover","slot_on","slot_off","slot_empty","slot_down"]):
     if n!="slot_empty":s[430:558,10+i*140:138+i*140]=t

@@ -106,7 +106,7 @@ public partial class Duel {
             else{
                 Deploy(op,cell);
                 var fresh=forces[^1];
-                if(b.rally>=0)Command(fresh,1,Wide(fresh)?goal:FieldAt(b.rally)>=0?goal:Muster(b,fresh.id));
+                if(b.rally>=0)March(fresh,b);
             }
         }
         if(op>=158)Raise(Fx.UpgradeDone,b.p,b,op-157,b.kind);
