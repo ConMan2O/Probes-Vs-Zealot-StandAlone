@@ -1,6 +1,6 @@
 """The Zealot, a knight of the far future. blender -b -P knight.py -- <base|Skin[,Skin..]> <steps> [clips]   (see run)
 Swords are aimed by hand: `sword` puts the wrist somewhere and points the blade along a direction in the world."""
-import sys,os; sys.path[:0]=[(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"),(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-units")]; import ac,bpy
+import sys,os; sys.path[:0]=[(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-common"),(__import__('os').path.abspath(__file__).replace(chr(92),'/').split('/ArtSource/')[0]+"/ArtSource/art-units")]; import ac,bpy,arms,numpy as np
 from math import *
 from mathutils import Vector, Matrix
 import knight_geo as hg
@@ -22,11 +22,14 @@ def foot(P,s,ball,pitch=0,yaw=0,knee=(.12,-1,0),toe=None):
     sx=1 if s=='L' else -1; q=ac.Euler([radians(pitch),0,radians(yaw*sx)],'XYZ').to_matrix(); a=Vector((ball[0]*sx,ball[1],ball[2]+BALL[2]))+q@Vector((FO.x*sx,FO.y,FO.z))
     P.ik('Thigh_'+s,'Shin_'+s,'Foot_'+s,a,(knee[0]*sx,knee[1],knee[2]),(pitch,0,yaw*sx)); g=max(0,1-ball[2]*2.2); P.rot('Toe_'+s,-pitch*g+(toe or 0))
 def axes(a,b): a=a.normalized(); b=(b-a*b.dot(a)).normalized(); return Matrix((a,b,a.cross(b))).transposed()
+ARMS={}
+TRUNK=dict(c=(0,0,.45),r=(.27,.22))
+def arm(P,s):
+    if s not in ARMS: ARMS[s]=arms.Arm(P,s,HANDT)
+    return ARMS[s]
 def sword(P,s,wrist,d,pole=(.6,.8,-.2),roll=0):
     """x outward for both sides. The edge lies in the plane of forearm and blade; roll turns it round the blade"""
-    sx=1 if s=='L' else -1; m=lambda v:Vector((v[0]*sx,v[1],v[2])); P.ik('UpperArm_'+s,'Forearm_'+s,'Hand_'+s,m(wrist),m(pole),None,(sx*.45,.90,0))
-    D=P.world('Forearm_'+s)[0]; f0=m(W0-E0).normalized(); f1=D@f0; d=m(d).normalized(); p=m(pole).normalized(); b=(f1-d*f1.dot(d))+(p-d*p.dot(d))*.25
-    P.q['Hand_'+s]=D.transposed()@Matrix.Rotation(radians(roll*sx),3,d)@axes(d,b)@axes(Vector((0,-1,0)),f0).transposed()
+    a=arm(P,s); sx=a.sx; C=arms.A3(P.world('Chest')[0]); F=a.fan(np.array(P.world('UpperArm_'+s)[1]),C,np.array((wrist[0]*sx,wrist[1],wrist[2])),np.array((d[0]*sx,d[1],d[2]),float),pole,roll,True); arms.put(P,a,F)
 def torso(P,hip,pitch,yaw,roll=(0,0,0),look=(0,0),tilt=0,neck=.5):
     """hip offset, then (hips, spine, chest) pitch and yaw; the head keeps its own direction in the world"""
     P.loc('Hips',*hip); [P.rot(b,pitch[i],roll[i],yaw[i]) for i,b in enumerate(('Hips','Spine','Chest'))]
@@ -46,10 +49,9 @@ def drape(P,fly=8,wave=2.,ph=0.,side=0.,lift=0.,skirt=None):
     P.rot('TassetF',min(0,.80*(min(tl,tr)+hp)))
 def core(P,v): P.scale('Core',v)
 def blades(P,s): [P.scale('Blade_'+b,(1.05 if s>1 else max(s,.10),s,1.05 if s>1 else max(s,.10))) for b in'LR']
-def seq(f,*k): return ac.spline(f,list(k))
-def swing(P,s,f,keys):
-    """keys (frame, wrist, blade direction, pole[, roll])"""
-    v=ac.spline(f,[(k[0],(*k[1],*Vector(k[2]).normalized(),*k[3],k[4] if len(k)>4 else 0)) for k in keys]); sword(P,s,v[:3],v[3:6],v[6:9],v[9])
+def seq(f,*k): return float(arms.hermite(f,[q[0] for q in k],[[q[1]] for q in k],[i for i,q in enumerate(k) if len(q)>2])[0])      # a third value = dead stop
+def free(clip,P,f): arm(P,'L'); arm(P,'R'); clip.pose(P,f,ARMS)
+hump=lambda f,a,b:sin(pi*min(1,max(0,(f-a)/(b-a))))
 # ---------------------------------------------------------------- the stance: left foot forward, both swords low and wide
 FLAT=-40       # at rest the flat of the blades, with the burning core, is turned to the game camera
 FL,FR=((.17,-.34,0),4),((.24,.27,0),34); HP=(0,-.01,-.085); PI,YA=(4,5,4),(-9,-5,-6)
@@ -61,13 +63,24 @@ def idle(P,t,f):
     torso(P,add(HP,(.018*sway,.006*cos(a),.008*br)),(PI[0]-.4*br,PI[1]-.7*br,PI[2]-1.3*br),(YA[0]+sway,YA[1]+look*.04,YA[2]+look*.10),(1.1*sway,-.6*sway,-.5*sway),(4+.6*lag,look)); feet(P)
     sword(P,'L',add(SL[0],(.008*sway,.010*lag,.014*lag+.02*tw)),add(SL[1],(.02*lag+.10*tw,0,.015*lag+.16*tw)),SL[2],FLAT); sword(P,'R',add(SR[0],(.008*lag,-.008*lag,.014*br)),add(SR[1],(0,.02*lag,.012*br)),SR[2],FLAT)
     sym(P,'Shoulder',0,-1.6*br); sym(P,'Pauldron',0,-1.2*lag); P.rot('PauldronLow_R',0,1.4*lag); drape(P,9+1.5*lag,2.6,2*a,1.5*sway); core(P,1+.10*br)
+KL=((.525,-.10,1.10),(.40,-.50,-.70),(.75,.60,-.1)); KR=((.525,.0,1.115),(.50,-.40,-.70),(.75,.60,-.1))
+def stand(P,br=0.,lag=0.,sway=0.,look=0.,nod=0.,crouch=0.,open_=0.,yaw=0.):
+    """the statue: tall on both feet, chest out, chin down. crouch gathers, open_ throws the chest out"""
+    torso(P,(.010*sway,-.005+.02*crouch,-.036+.0035*br-.075*crouch-.012*open_),(2+4*crouch-1*open_,1-.5*br+7*crouch-3*open_,-1-1.5*br+7*crouch-5*open_),(-5+.4*sway+yaw*.4,-4+yaw*.3,-4+look*.10+yaw*.3),(.7*sway,-.4*sway,-.4*sway),(8+.5*lag+nod,3+look))
+    foot(P,'L',(.185,-.235,0),0,10); foot(P,'R',(.225,.150,0),0,32,(.30,-1,0)); sym(P,'Shoulder',0,-1-1.9*br+3*crouch-4*open_); sym(P,'Pauldron',0,-1.2*lag+4*crouch-7*open_); P.rot('PauldronLow_R',0,1.3*lag)
 def stalk(P,t,f):
-    """title screen: tall and patient, blades hanging, cape stirring in a slow wind"""
-    a=2*pi*t; br=sin(2*a); lag=sin(2*a-.8); sway=sin(a); look=sin(a-.5)
-    torso(P,(.030*sway,-.01,-.055+.010*br),(3-.6*br,4-.9*br,4-1.6*br),(-6+1.5*sway,-3,-3+2*look),(1.8*sway,-1.0*sway,-1.0*sway),(8+lag,2+10*look),1.5*look)
-    foot(P,'L',(.17,-.30,0),0,8); foot(P,'R',(.22,.20,0),8,28,(.30,-1,0))
-    sword(P,'L',(.54+.010*lag,-.14,1.13+.016*lag),(.42,-.52,-.58+.02*br),(.7,.7,-.1),FLAT); sword(P,'R',(.56,-.04-.010*lag,1.12+.016*sin(2*a-1)),(.54,-.50,-.58),(.7,.7,-.1),FLAT)
-    sym(P,'Shoulder',0,-1-2*br); sym(P,'Pauldron',0,-1.5*lag); P.rot('PauldronLow_R',0,1.6*lag); drape(P,20+4*lag,6,2*a,5+3*sway); core(P,1+.18*br)
+    """title screen and hangar: a statue that is alive. Planted feet, slow breath, the visor turns a little and rests; cape in a slow wind"""
+    a=2*pi*t; br=sin(2*a); lag=sin(2*a-.9)+sin(.9); sway=sin(a); look=ac.curve(t,[(0,0),(.10,0),(.26,-5),(.44,-5),(.60,4),(.80,4),(.96,0),(1,0)])
+    stand(P,br,lag,sway,look); sword(P,'L',add(KL[0],(.003*sway,.003*br,.007*lag)),add(KL[1],(.004*lag,0,.006*lag)),KL[2],FLAT); sword(P,'R',add(KR[0],(-.003*sway,-.003*br,.007*lag)),add(KR[1],(.004*lag,0,.006*lag)),KR[2],FLAT)
+    wind(P,2*a); core(P,1+.16*br)
+def wind(P,ph,fly=0.,side=0.): drape(P,15+2*(sin(ph-.6)+sin(.6))+fly,4.5,ph,4+1.2*sin(ph*.5)+side)
+def show_body(P,f): stand(P,0,0,0,0,seq(f,(0,0),(22,5),(30,7),(35,-3),(42,-1),(60,0)),seq(f,(0,0),(20,.75),(30,1,1),(34.5,-.05),(39,.18),(60,0)),seq(f,(0,0),(30,0,1),(34,1),(43,.75),(60,0)),seq(f,(0,0),(22,8),(30,9,1),(35,2),(60,0)))
+SHOW=arms.Free('Show',show_body,TRUNK,
+ R=[(0,KR[0],KR[1],dict(pole=KR[2],roll=FLAT,stop=1)),(10,(.44,-.32,1.18),(.18,-.86,-.30)),(17,(.22,-.47,1.33),(-.25,-.80,.42)),(23,(.19,-.45,1.41),(-.50,-.32,.80),dict(stop=1)),(30,(.17,-.42,1.40),(-.54,-.26,.80),dict(stop=1)),(32.2,(.34,-.44,1.36),(.42,-.86,.20)),(34,(.64,-.12,1.22),(.76,-.36,-.50),dict(stop=1)),(43,(.62,-.08,1.19),(.72,-.37,-.55),dict(stop=1)),(60,KR[0],KR[1],dict(pole=KR[2],roll=FLAT,stop=1))],
+ L=[(0,KL[0],KL[1],dict(pole=KL[2],roll=FLAT,stop=1)),(10,(.44,-.38,1.18),(.16,-.88,-.30)),(17,(.22,-.60,1.33),(-.25,-.82,.42)),(23,(.19,-.535,1.40),(-.50,-.32,.80),dict(stop=1)),(30,(.17,-.505,1.39),(-.54,-.26,.80),dict(stop=1)),(32.2,(.34,-.52,1.36),(.42,-.88,.20)),(34,(.64,-.20,1.22),(.74,-.44,-.50),dict(stop=1)),(43,(.62,-.16,1.19),(.70,-.45,-.55),dict(stop=1)),(60,KL[0],KL[1],dict(pole=KL[2],roll=FLAT,stop=1))])
+def show(P,t,f):
+    """picked in the menu: both blades rise and cross before the visor, he gathers (23-30), tears them apart and stops dead on 34"""
+    free(SHOW,P,f); wind(P,0,seq(f,(0,0),(30,-4),(36,26),(44,12),(60,0))); core(P,1+seq(f,(0,0),(30,.5),(34,1.0),(60,0))); blades(P,1+.05*hump(f,28,46))
 V_RUN=4.1; N_RUN=24; T_RUN=N_RUN/30; DUTY=.34
 def move(P,t,f):
     """a charge in full plate: long low strides, swords carried back, cape flat in the wind"""
@@ -79,62 +92,76 @@ def move(P,t,f):
         else:
             y,z,pt=ac.spline(p,[(s,(y0+v*s,.014,58.)),(.44,(.78,.26,96.)),(.57,(.46,.42,94.)),(.72,(-.16,.36,40.)),(.86,(-.66,.20,-8.)),(.95,(-.66,.07,-14.)),(1,(y0,0.014,-9.))],tan={0:(v,1.5,300),6:(v*.7,-1.1,60)}); z=max(z,0)
         foot(P,sd,(.115+.02*min(1,z*3),y,z),pt,3,(.06,-1,.12),toe=(-14*sin(pi*min(1,max(0,(p-s)/(1-s)))) if p>s else 0))
-    for sd,o in(('L',pi),('R',0)): q=cos(a+o+.05); sword(P,sd,(.50-.03*q,.10-.24*q,1.02+.06*q*q),(.34+.05*q,.86,-.10-.16*q),(.75,.45,.40))
+    for sd,o in(('L',pi),('R',0)): q=cos(a+o+.05); sword(P,sd,(.50-.02*q,.0-.12*q,1.10+.03*q*q),(.52+.03*q,.80,-.22-.06*q),(-.82,.15,-.55))
     sym(P,'Shoulder',4,-3,0); P.rot('Pauldron_L',5*cos(a+pi-.5),-3+3*sin(2*a+.3),0); P.rot('Pauldron_R',5*cos(a-.5),3-3*sin(2*a+.3),0); P.rot('PauldronLow_R',4*cos(a-.9),3*sin(2*a),0)
     drape(P,62+5*sin(2*a-.4),8,2*a,5*sin(a-.4),skirt=44); core(P,1.12)
+def attack_body(P,f):
+    p=seq(f,(0,13),(1.8,9),(4,27),(6,24),(8,18),(10,29),(12,25),(20,13)); y=seq(f,(0,-20),(1.8,-50),(4,24),(5.8,42),(7.4,40),(10,-26),(12,-42),(20,-20))
+    d=seq(f,(0,0),(1.8,.05),(4,-.24),(7,-.25),(10,-.33),(13,-.25),(20,0)); h=seq(f,(0,0),(1.8,-.025),(4,-.10),(7,-.075),(10,-.12),(14,-.05),(20,0)); r=seq(f,(0,0),(1.8,-3),(4,4),(7,3),(10,-4),(13,-2),(20,0))
+    torso(P,add(HP,(0,d,h)),(p*.36,p*.32,p*.32),(y*.34,y*.30,y*.36),(0,r,r),(6+(p-13)*.15,y*.16),y*.04)
+    k=ac.curve(f,[(0,0),(1.0,0),(4,1,'out'),(12.5,1),(18.5,0)]); up=hump(f,1,4)+.8*hump(f,12.5,18.5); foot(P,'L',(.17,-.34-.27*k,.07*up),-6*hump(f,2,4.6),4); foot(P,'R',(.24,.27-.01*k,0),16+26*k,34,(.28,-1,0))
+    sym(P,'Pauldron',0,-2-4*hump(f,0,16)); P.rot('Shoulder_R',0,0,seq(f,(0,0),(1.8,10),(4.5,-14),(8,-10),(13,4),(20,0))); P.rot('Shoulder_L',0,0,seq(f,(0,0),(4,-4),(7,-10),(10.4,14),(13,8),(20,0)))
+ATT=arms.Free('Attack',attack_body,TRUNK,
+ R=[(0,SR[0],SR[1],dict(pole=SR[2],roll=FLAT)),(1.9,(.62,.24,1.26),(.80,.52,-.02)),(3.1,(.56,-.36,1.27),(.78,-.62,.0)),(4,(.16,-.66,1.32),(-.10,-.99,.06)),(5.2,(-.14,-.52,1.40),(-.82,-.52,.20)),(7,(-.20,-.44,1.40),(-.93,-.18,.26)),(9.2,(.10,-.48,1.22),(-.45,-.84,-.15)),(11.5,(.46,-.20,1.10),(.52,-.62,-.55)),(14,(.55,-.02,1.09),(.56,-.52,-.62)),(20,SR[0],SR[1],dict(pole=SR[2],roll=FLAT))],
+ L=[(0,SL[0],SL[1],dict(pole=SL[2],roll=FLAT)),(3,(.54,-.20,1.13),(.40,-.72,-.52)),(5.4,(.62,.04,1.34),(.74,-.10,.36)),(7.4,(.58,.08,1.60),(.50,.36,.74)),(8.9,(.46,-.46,1.58),(.36,-.60,.66)),(10,(.12,-.70,1.34),(-.14,-.98,-.08)),(11.3,(-.10,-.58,1.12),(-.72,-.62,-.32)),(13,(-.06,-.50,1.08),(-.66,-.62,-.44)),(16,(.30,-.42,1.08),(-.02,-.84,-.55)),(20,SL[0],SL[1],dict(pole=SL[2],roll=FLAT))])
 def attack(P,t,f):
-    """right sword falls across from the shoulder (frame 4), the left answers backhanded (frame 10), then back on guard"""
-    pit=lambda f:seq(f,(0,13),(1.8,2),(4,34),(6,33),(8,22),(10,27),(12.5,20),(20,13)); yw=lambda f:seq(f,(0,-20),(1.8,-56),(4,42),(5.6,52),(7.4,44),(10,-46),(12,-58),(15,-40),(20,-20)); p,y=pit(f),yw(f)
-    d=seq(f,(0,0),(1.8,.06),(4,-.26),(7,-.24),(10,-.34),(13,-.24),(20,0)); h=seq(f,(0,0),(1.8,.02),(4,-.13),(7,-.09),(10,-.13),(14,-.05),(20,0))
-    torso(P,add(HP,(0,d,h)),(p*.36,p*.32,p*.32),(y*.32,y*.30,y*.38),(0,seq(f,(0,0),(1.8,-5),(4,7),(10,-7),(20,0)),seq(f,(0,0),(1.8,-6),(4,8),(10,-8),(20,0))),(6+(p-13)*.2,y*.22),y*.06)
-    k=ac.curve(f,[(0,0),(1.2,0),(4,1,'out'),(13,1),(19,0)]); up=sin(pi*min(1,max(0,(f-1.2)/2.8)))+sin(pi*min(1,max(0,(f-13)/6))); foot(P,'L',(.17,-.34-.26*k,.08*max(0,up)),0,4); foot(P,'R',(.24,.27-.04*k,0),16+30*k,34,(.28,-1,0))
-    swing(P,'R',f,[(0,*SR),(1.8,(.46,.12,2.02),(.30,.75,.60),(.9,.2,.3)),(3.2,(.40,-.46,1.86),(.25,-.55,.80),(1,.1,.0)),(4,(.10,-.66,1.42),(-.35,-.92,-.18),(.9,.0,-.4)),(5.6,(-.16,-.42,1.06),(-.72,-.30,-.62),(.8,.0,-.5)),(8.5,(-.02,-.36,1.08),(-.70,-.45,-.55),(.8,.1,-.5)),(12.5,(.44,-.10,1.06),(.45,-.60,-.62),(.7,.7,-.2)),(20,*SR)])
-    swing(P,'L',f,[(0,*SL),(2.4,(.52,-.10,1.18),(.45,-.60,-.50),(.7,.7,-.1)),(5.5,(.34,-.20,1.30),(-.20,.35,.55),(.9,.4,.0)),(7.6,(-.02,-.40,1.36),(-.80,.10,.30),(.8,.0,-.5)),(9.2,(.26,-.66,1.36),(-.35,-.92,.05),(.8,.1,-.5)),(10,(.52,-.56,1.40),(.55,-.82,.12),(.6,.5,-.6)),(12,(.72,-.02,1.46),(.92,.35,.15),(.4,.6,-.7)),(15,(.66,-.10,1.28),(.75,-.45,-.30),(.6,.7,-.3)),(20,*SL)])
-    dy=yw(f)-yw(max(0,f-1.8)); drape(P,12+min(34,abs(dy)*.9+max(0,pit(max(0,f-1.5))-p)*.8),3,f*.7,max(-30,min(30,-dy*.7))); sym(P,'Pauldron',0,-2-4*sin(pi*t)); blades(P,1+.10*sin(pi*min(1,t*1.2))); core(P,1+.4*sin(pi*t))
+    """right sword cuts level from its own side (frame 4), the hips turn back and the left falls across (frame 10), then on guard. The hips lead, the blades follow"""
+    free(ATT,P,f); yw=lambda f:seq(f,(0,-20),(1.8,-50),(4,24),(5.8,42),(7.4,40),(10,-26),(12,-42),(20,-20)); dy=yw(f)-yw(max(0,f-2.2)); drape(P,12+min(30,abs(dy)*.45),3,f*.5,max(-26,min(26,-dy*.4))); blades(P,1+.08*hump(f,0,14)); core(P,1+.4*sin(pi*t))
+def attack2_body(P,f):
+    p=seq(f,(0,13),(2,3),(4,34),(6,36),(9,10),(11.5,6),(20,13)); y=seq(f,(0,-20),(2,-12),(4,0),(9,0),(20,-20)); d=seq(f,(0,0),(2,.05),(4,-.34),(6.5,-.38),(9,-.36),(13,-.25),(20,0)); h=seq(f,(0,0),(2,-.03),(3,.01),(4.4,-.16),(6.5,-.18),(9,-.05),(13,-.03),(20,0))
+    torso(P,add(HP,(0,d,h)),(p*.36,p*.32,p*.32),(y*.4,y*.25,y*.35),(0,0,0),(5+(p-13)*.2,0)); k=ac.curve(f,[(0,0),(1,0),(4,1,'out'),(12.5,1),(18.5,0)]); u=hump(f,1,4)+.6*hump(f,12.5,18.5)
+    foot(P,'L',(.17,-.34-.30*k,.12*u),-6*hump(f,2,4.6),6,(.16,-1,0)); foot(P,'R',(.24,.27-.03*k,.03*hump(f,1.4,4)),16+30*k,30,(.28,-1,0)); sym(P,'Pauldron',0,-2-5*hump(f,0,16)); sym(P,'Shoulder',0,0,seq(f,(0,0),(2,-9),(4.4,13),(6.5,14),(9,-9),(13,-4),(20,0)))
+def shear(G,e): return [(0,G[0],G[1],dict(pole=G[2],roll=FLAT)),(2,(.68,.10,1.34),(.93,.32,.12)),(3.1,(.58,-.46,1.32+e),(.62,-.78,.06)),(4,(.20,-.74,1.28+e),(-.22,-.97,.0)),(5.2,(.04,-.70,1.23+e),(-.76,-.64,-.04)),(6.8,(.0,-.69,1.21+e),(-.82,-.56,-.06),dict(stop=1)),(8.1,(.32,-.64,1.32+e*.6),(.20,-.97,.06)),(9,(.64,-.38,1.40),(.84,-.52,.14)),(10.8,(.74,-.06,1.42),(.95,.24,.18)),(14.5,(.64,-.06,1.24),(.76,-.46,-.40)),(20,G[0],G[1],dict(pole=G[2],roll=FLAT))]
+SHEAR=arms.Free('Attack2',attack2_body,TRUNK,R=shear(SR,.05),L=shear(SL,-.05))
 def attack2(P,t,f):
-    """a leap of one step, both swords come down together (frame 4) and tear open to the sides (frame 9)"""
-    pit=lambda f:seq(f,(0,13),(2,-8),(4,46),(6,48),(9,20),(11.5,10),(20,13)); yw=lambda f:seq(f,(0,-20),(2,-6),(4,0),(9,0),(20,-20)); p,y=pit(f),yw(f)
-    d=seq(f,(0,0),(2,.04),(4,-.36),(7,-.38),(9,-.40),(13,-.26),(20,0)); h=seq(f,(0,0),(2,.07),(3,.07),(4.3,-.20),(7,-.24),(9.5,-.07),(13,-.03),(20,0))
-    torso(P,add(HP,(0,d,h)),(p*.36,p*.32,p*.32),(y*.4,y*.25,y*.35),(0,0,0),(5+(p-13)*.25,0)); k=ac.curve(f,[(0,0),(1,0),(4,1,'out'),(13,1),(19,0)]); u=sin(pi*min(1,max(0,(f-1)/3)))+.6*sin(pi*min(1,max(0,(f-13)/6)))
-    foot(P,'L',(.17,-.34-.32*k,.15*u),12*u,6,(.16,-1,0)); foot(P,'R',(.24,.27-.10*k,.05*sin(pi*min(1,max(0,(f-1)/3)))),16+32*k,30,(.28,-1,0))
-    for s,g,q in(('L',SL,.0),('R',SR,.05)): swing(P,s,f,[(0,*g),(2,(.26,.06,2.12-q),(.15,.80,.55),(.95,.0,.3)),(3.1,(.24,-.50,1.92-q),(.10,-.45,.88),(1,.0,-.1)),(4.2,(.12,-.70,1.28),(.0,-.95,-.28),(.9,.1,-.4)),(6,(.04,-.52,1.00+q),(-.42,-.72,-.52),(.9,.2,-.4)),(7.6,(.06,-.54,1.12+q),(-.55,-.80,-.10),(.9,.1,-.4)),(9,(.58,-.48,1.36),(.70,-.70,.10),(.6,.5,-.6)),(11,(.76,.0,1.42),(.92,.32,.12),(.4,.6,-.7)),(14.5,(.64,-.08,1.26),(.72,-.45,-.36),(.6,.7,-.3)),(20,*g)])
-    dp=pit(max(0,f-1.6))-p; drape(P,14+max(0,min(60,dp*1.1+30*max(0,sin(pi*min(1,max(0,(f-1.5)/5)))))),3,f*.7); sym(P,'Pauldron',0,-2-5*sin(pi*t)); blades(P,1+.12*sin(pi*min(1,t*1.2))); core(P,1+.6*sin(pi*t))
+    """a long step, both blades close like shears (frame 4), lie crossed for a breath and tear open (frame 9)"""
+    free(SHEAR,P,f); drape(P,14+seq(f,(0,0),(2.4,4),(4.6,34),(7.5,14),(10,30),(15,10),(20,0)),3,f*.5); blades(P,1+.10*hump(f,0,15)); core(P,1+.6*sin(pi*t))
 def hit(P,t,f):
-    k=ac.curve(f,[(0,0),(1.6,1,'out'),(5,.45),(10,0)]); j=ac.curve(f,[(0,0),(2.6,1,'out'),(6,.4),(10,0)]); p,y=13-26*k,-20+24*k
-    torso(P,add(HP,(-.02*k,.10*k,-.04*j)),(p*.40,p*.30,p*.30),(y*.45,y*.23,y*.32),(0,-4*k,-6*k),(6-12*j,14*j),-8*j); feet(P,-5*k,16-8*k)
-    sword(P,'L',add(SL[0],(.10*k,.12*k,.12*j)),add(SL[1],(.35*k,.10*k,.25*j)),SL[2]); sword(P,'R',add(SR[0],(.06*k,.08*k,.10*j)),add(SR[1],(.30*k,.05*k,.20*j)),SR[2]); drape(P,10-6*k+14*j,3,f*.8,8*j); sym(P,'Pauldron',0,-7*k); core(P,1+.5*k)
+    """struck: the chest gives, the guard stays; two frames in, a slow recovery"""
+    k=seq(f,(0,0),(2,1,1),(5,.40),(10,0)); j=seq(f,(0,0),(3,1,1),(6,.36),(10,0)); p,y=13-17*k,-20+17*k
+    torso(P,add(HP,(-.015*k,.07*k,-.035*j)),(p*.40,p*.30,p*.30),(y*.45,y*.23,y*.32),(0,-3*k,-4*k),(6-9*j,8*j),-6*j); feet(P,-4*k,16-6*k)
+    sword(P,'L',add(SL[0],(.045*k,.07*k,.055*j)),add(SL[1],(.16*k,.05*k,.13*j)),SL[2],FLAT); sword(P,'R',add(SR[0],(.03*k,.05*k,.05*j)),add(SR[1],(.14*k,.03*k,.12*j)),SR[2],FLAT); drape(P,9-4*k+11*j,2.6,f*.5,6*j); sym(P,'Shoulder',0,5*k); sym(P,'Pauldron',0,-5*j); core(P,1+.5*k)
+def cast_body(P,f):
+    g=seq(f,(0,0),(5.5,1),(6.6,1),(9,0),(28,0)); o=seq(f,(0,0),(6.6,0),(9,1),(18,.92),(28,0)); p=13+13*g-13*o; y=-20*(1-seq(f,(0,0),(6,1),(18,1),(28,0)))
+    torso(P,add(HP,(0,.03*g-.03*o,-.07*g+.005*o)),(p*.36,p*.32,p*.32),(y*.4,y*.25,y*.35),(0,0,0),(6+9*g-9*o,0)); feet(P,-5*g,16-6*g+5*o); sym(P,'Shoulder',0,3*g-5*o); sym(P,'Pauldron',0,4*g-9*o)
+def ward(G,z): return [(0,G[0],G[1],dict(pole=G[2],roll=FLAT)),(2.6,(.40,-.36,1.20),(.05,-.90,-.12)),(5.4,(.19,-.46-z,1.40),(-.46,-.34,.80),dict(stop=1)),(6.6,(.17,-.44-z,1.39),(-.50,-.30,.80),dict(stop=1)),(7.9,(.40,-.50-z*.5,1.38),(.42,-.80,.38)),(9.2,(.64,-.22,1.32),(.86,-.42,.02),dict(stop=1)),(18,(.64,-.18,1.28),(.84,-.42,-.10),dict(stop=1)),(28,G[0],G[1],dict(pole=G[2],roll=FLAT))]
+CAST=arms.Free('Cast',cast_body,TRUNK,R=ward(SR,.0),L=ward(SL,.085))
 def cast(P,t,f):
     """blades crossed before the visor, thrown open on frame 9 of 28"""
-    C=lambda *k:ac.curve(f,list(k)); g=C((0,0),(6,1),(9,0,'in')); o=C((6.4,0),(9.4,1,'out'),(18,.92),(28,0)); p=13+C((0,0),(6,14),(9.4,-28,'out'),(18,-24),(28,0)); y=-20*(1-C((0,0),(6,1),(18,1),(28,0))); tr=.6*sin(f*2.7)*o
-    torso(P,add(HP,(0,.02*g-.03*o,-.08*g+.05*o)),(p*.36,p*.32,p*.32+tr),(y*.4,y*.25,y*.35),(0,0,0),(6+10*g-14*o+tr,0)); feet(P,-6*g,16-6*g+6*o)
-    for s,G,z in(('L',SL,.0),('R',SR,.05)): swing(P,s,f,[(0,*G),(6,(.10,-.40-z,1.42),(-.52,-.22,.82),(.9,.2,-.4)),(9.4,(.64,-.22,1.30),(.86,-.36,-.10),(.5,.7,-.5)),(18,(.66,-.18,1.26),(.86,-.34,-.20),(.5,.7,-.5)),(28,*G)])
-    drape(P,10+44*C((7,0),(11,1,'out'),(18,.8),(28,0)),3+5*o,f*.8); sym(P,'Shoulder',0,-6*o); sym(P,'Pauldron',0,5*g-12*o); core(P,1+1.0*o-.3*g); blades(P,1+.10*o)
+    free(CAST,P,f); o=seq(f,(0,0),(6.6,0),(9,1),(18,.92),(28,0)); drape(P,10+seq(f,(0,0),(7,0),(11,40),(18,28),(28,0)),3+3*o,f*.5); core(P,1+1.0*o-.3*hump(f,0,8)); blades(P,1+.10*o)
+def death_body(P,f):
+    G=-.765
+    hz=seq(f,(0,-.085),(7,-.06),(18,-.425),(20.5,-.40),(24,-.415,1),(30,-.42),(39,G+.01),(41.5,G+.045,1),(45,G,1),(58,G)); hy=seq(f,(0,0),(8,.15),(18,-.02),(24,-.05),(30,-.07),(39,-.42),(44,-.44,1),(58,-.44)); pit=seq(f,(0,13),(7,-10),(18,24),(23,17),(30,31),(39,91),(41.5,86,1),(45,90,1),(58,90))
+    P.loc('Hips',seq(f,(0,0),(24,.03),(39,0)),hy,hz); w=seq(f,(0,.36),(18,.34),(30,.38),(39,.92),(45,.94,1),(58,.94)); P.rot('Hips',pit*w,seq(f,(0,0),(24,4),(32,-2),(39,-4,1),(58,-4)),seq(f,(0,-9),(8,5),(24,-5),(39,2),(58,3))); q=pit*(1-w)*.5; P.rot('Spine',q,0,seq(f,(0,-5),(8,5),(58,0))); P.rot('Chest',q,seq(f,(0,0),(24,4),(39,0)),seq(f,(0,-6),(8,8),(24,-7),(58,3)))
+    P.rot('Neck',seq(f,(0,-3),(8,-8),(18,12),(24,6),(30,18),(39,-20),(45,-12,1),(58,-10)),0,seq(f,(0,6),(30,0),(41,10),(58,12))); P.rot('Head',seq(f,(0,-6),(8,-12),(18,14),(24,8),(30,24),(39,-24),(45,-14,1),(58,-14)),0,seq(f,(0,10),(30,0),(41,20),(58,26)))
+    k=ac.curve(f,[(9,0),(18,1)]); g=ac.curve(f,[(30,0),(39,1)]); s1=ac.curve(f,[(1,0),(6.5,1)]); s2=ac.curve(f,[(5.5,0),(10.5,1)])
+    foot(P,'L',(.17-.02*s1,-.34+.52*s1+.32*g,.07*hump(f,1,6.5)+.05*k+.03*g),10*hump(f,1,6.5)+72*k+10*g,4+2*k,(.14+.5*g,-1,-.3*k+.25*g)); foot(P,'R',(.24-.06*s2,.27+.10*s2+.26*g,.05*hump(f,5.5,10.5)+.05*k+.03*g),16+58*k+8*g,34-24*k,(.16+.4*g,-1,-.3*k+.25*g)); sym(P,'Shoulder',0,seq(f,(0,0),(8,-3),(18,5),(30,9),(39,0),(58,0)))
+FALL=arms.Free('Death',death_body,dict(c=(0,0,.45),r=(.25,.20)),
+ R=[(0,SR[0],SR[1],dict(pole=SR[2],roll=FLAT)),(7,(.56,.02,1.22),(.62,-.66,-.20)),(13,(.42,-.36,1.18),(.35,-.74,-.55)),(18,(.27,-.52,1.02),(.14,-.56,-.82),dict(stop=1)),(24,(.27,-.53,1.00),(.14,-.57,-.81),dict(stop=1)),(30,(.27,-.55,.94),(.14,-.62,-.76)),(35,(.34,-.98,.52),(.24,-.95,-.12)),(39,(.36,-1.42,.17),(.34,-.94,-.03)),(41.5,(.37,-1.45,.15),(.36,-.93,.0),dict(stop=1)),(58,(.37,-1.45,.15),(.36,-.93,.0),dict(stop=1))],
+ L=[(0,SL[0],SL[1],dict(pole=SL[2],roll=FLAT)),(7,(.58,-.02,1.24),(.66,-.66,-.10)),(13,(.52,-.20,.96),(.50,-.76,-.42)),(18,(.48,-.18,.74),(.42,-.84,-.36)),(20.5,(.48,-.20,.72),(.42,-.84,-.36),dict(stop=1)),(30,(.48,-.24,.64),(.42,-.84,-.34)),(35,(.58,-.56,.36),(.66,-.74,-.16)),(39,(.60,-.72,.29),(.84,-.54,-.10)),(41.5,(.60,-.73,.25),(.85,-.52,-.13),dict(stop=1)),(58,(.60,-.73,.25),(.85,-.52,-.13),dict(stop=1))])
 def death(P,t,f):
-    """run through: staggers, drops to its knees, holds itself up for a breath, falls on its face; the lights go out"""
-    S=lambda *k:ac.spline(f,list(k)); C=lambda *k:ac.curve(f,list(k)); G=-.79
-    hz=C((0,-.085),(7,-.03),(18,-.50,'in'),(21,-.47),(24,-.49),(30,-.49),(39,G+.02,'in'),(42,G+.05,'out'),(45,G+.02),(58,G+.02)); hy=C((0,0),(8,.13),(18,.08),(30,.05),(39,-.26),(58,-.26)); pit=C((0,13),(8,-20),(18,26),(23,10),(30,28),(39,93,'in'),(42,86,'out'),(46,90),(58,90))
-    P.loc('Hips',C((0,0),(24,.03),(39,0)),hy,hz); P.rot('Hips',pit*C((0,.36),(18,.34),(30,.40),(39,.94),(58,.94)),C((0,0),(18,0),(24,5),(32,-3),(39,-4),(58,-4)),C((0,-9),(8,9),(24,-5),(58,3))); q=pit*C((0,.32),(18,.33),(30,.30),(39,.03),(58,.03)); P.rot('Spine',q,0,C((0,-5),(8,8),(58,0))); P.rot('Chest',q,C((0,0),(24,5),(39,0)),C((0,-6),(8,12),(24,-7),(58,3)))
-    P.rot('Neck',C((0,-3),(8,-12),(18,14),(24,4),(30,20),(39,-22),(44,-12),(58,-10)),0,C((0,6),(30,0),(40,10),(58,12))); P.rot('Head',C((0,-6),(8,-20),(18,16),(24,6),(30,24),(39,-26),(43,-14),(58,-14)),0,C((0,10),(30,0),(41,22),(58,26)))
-    k=C((7,0),(18,1,'in')); g=C((30,0),(39,1,'in'))
-    for s,(p,y) in(('L',FL),('R',FR)): foot(P,s,(p[0],p[1]+(.38-p[1])*k+(.72-.38)*g,.045*k*(1-g)+.02*g),(0 if s=='L' else 16)*(1-k)+72*k+18*g,y*(1-k)+6*k,(.14,-1,-.3*k-.6*g))
-    lf=lambda q:max(0,q)
-    for s,G0,e in(('L',SL,0),('R',SR,.05)): swing(P,s,f,[(0,*G0),(8,(.66,.12,1.50-e),(.80,-.45,.30),(.4,.6,-.7)),(18,(.52,-.16,.70+e),(.45,-.88,-.12),(.8,.6,.1)),(24,(.50,-.16,.64+e),(.45,-.88,-.12),(.8,.6,.1)),(30,(.48,-.22,.60+e),(.45,-.88,-.10),(.8,.6,.1)),(39,(.62,-1.00+e*4,.17),(.60,-.80,-.02),(.8,.4,.6),60),(43,(.62,-.99+e*4,.145),(.60,-.80,-.02),(.8,.4,.6),70),(58,(.62,-.99+e*4,.145),(.60,-.80,-.02),(.8,.4,.6),70)])
-    core(P,C((0,1),(8,1.6),(18,.9),(23,1.1),(30,.9),(41,.4),(56,.05))); sym(P,'Pauldron',0,C((0,-2),(8,-10),(18,7),(22,-2),(39,6),(43,-5),(58,-2)))
+    """run through: two steps back, drops to its knees and holds itself up on the right sword, then goes down on its face; the lights go out"""
+    C=lambda *k:ac.curve(f,list(k)); g=C((30,0),(39,1,'in')); free(FALL,P,f)
+    core(P,C((0,1),(8,1.6),(18,.9),(23,1.1),(30,.9),(41,.4),(56,.05))); sym(P,'Pauldron',0,seq(f,(0,-2),(8,-7),(18,6),(22,-2),(39,6),(43,-4),(58,-2)))
     drape(P,C((0,9),(8,-2),(18,34),(24,10),(30,12),(39,60),(46,84),(58,84)),2*(1-g),f*.5)
     if g>0:
         for c in 'ABC':
             for j in range(4): P.aim(f'Cape{c}{j+1}',(C((30,12+6*j),(37,112-12*j),(45,76+3*j,'out'),(58,76+3*j)),0,{'A':-8,'B':0,'C':8}[c]*g))
             for j in range(3): P.aim(f'Skirt{c}{j+1}',(C((30,14),(38,110),(45,80),(58,80)),0,0))
+def spawn_body(P,f):
+    if f<9: P.loc('Root',0,0,ac.curve(f,[(0,4.2),(9,0,'in')]))
+    c=seq(f,(0,.32),(6,.24),(9,.72),(10.6,1,1),(13,.93),(18,.96),(31,.02),(38,0)); p=13+seq(f,(0,6),(6,2),(10.4,24,1),(18,21),(29,-6),(38,0)); y=-20*ac.curve(f,[(20,0),(38,1)]); fl=1-ac.curve(f,[(6.5,0),(9,1)])
+    torso(P,add(HP,(0,.06*c,-.40*c)),(p*.36,p*.32,p*.32),(y*.45,y*.23,y*.32),(0,0,0),(4+16*c-9*seq(f,(0,0),(20,0),(28,1),(38,0)),0)); u=ac.curve(f,[(0,1),(22,1),(28,0)]); v=ac.curve(f,[(0,1),(26,1),(33,0)])
+    foot(P,'L',(.17+.05*u,-.34-.06*u,.10*fl+.045*hump(f,22,28)),20*fl+8*hump(f,22,28),4+8*u,(.20,-1,0)); foot(P,'R',(.24-.04*v,.27+.13*v,.16*fl+.05*hump(f,26,33)),16+44*c*v+10*fl,34-22*v,(.22,-1,-.1)); sym(P,'Shoulder',0,seq(f,(0,-8),(8,-5),(11,8),(18,4),(27,-3),(38,0))); sym(P,'Pauldron',0,seq(f,(0,-10),(9,-8),(11.5,7),(18,2),(27,-6),(38,0)))
+LAND=arms.Free('Spawn',spawn_body,TRUNK,
+ R=[(0,(.42,-.44,1.60),(.08,-.22,-.97),dict(pole=(.95,.35,.30))),(6.5,(.42,-.42,1.70),(.06,-.18,-.98),dict(pole=(.95,.35,.35),stop=1)),(9,(.38,-.52,1.14),(.03,-.27,-.96)),(10.4,(.38,-.53,1.02),(.03,-.30,-.95),dict(stop=1)),(19,(.38,-.53,1.03),(.03,-.30,-.95),dict(stop=1)),(24,(.42,-.44,1.32),(.10,-.45,-.88)),(29,(.54,-.16,1.24),(.48,-.68,-.50)),(38,SR[0],SR[1],dict(pole=SR[2],roll=FLAT))],
+ L=[(0,(.70,.04,1.62),(.80,.42,.35)),(6.5,(.72,.02,1.68),(.80,.40,.42),dict(stop=1)),(10.6,(.70,.14,1.02),(.80,.52,.06),dict(stop=1)),(18,(.70,.15,1.00),(.80,.52,.03),dict(stop=1)),(27,(.64,-.04,1.20),(.80,-.42,-.20)),(38,SL[0],SL[1],dict(pole=SL[2],roll=FLAT))])
 def spawn(P,t,f):
-    """falls out of the sky, lands on frame 9 on one knee with the right sword driven into the ground, rises on guard"""
-    C=lambda *k:ac.curve(f,list(k)); P.loc('Root',0,0,C((0,4.2),(9,0,'in')) if f<9 else 0); c=C((8,.10),(10,1,'out'),(12,.94),(18,.97),(31,0),(38,0)); w=C((8,1),(11,0)); p=13+C((0,-10),(8,-6),(10.4,26,'out'),(18,22),(28,-10),(38,0)); y=-20*C((20,0),(38,1))
-    torso(P,add(HP,(0,.06*c,-.40*c+.04*w)),(p*.36,p*.32,p*.32),(y*.45,y*.23,y*.32),(0,0,0),(4+18*c-10*C((20,0),(27,1),(38,0)),0))
-    foot(P,'L',(.17+.05*c,-.34-.06*c+.10*w,0),30*w,4+8*c,(.20,-1,0)); foot(P,'R',(.24-.04*c,.27+.13*c-.06*w,0),16+26*w+44*c,34-22*c,(.22,-1,-.1))
-    swing(P,'R',f,[(0,(.62,.10,1.80),(.45,.55,.70),(.4,.7,-.5)),(7,(.48,-.10,2.00),(.10,-.30,.95),(.6,.6,-.4)),(10,(.40,-.50,1.02),(.03,-.32,-.95),(.8,.5,.1)),(18,(.40,-.50,1.00),(.03,-.32,-.95),(.8,.5,.1)),(24,(.48,-.32,1.20),(.25,-.55,-.78),(.8,.6,.1)),(29,(.60,-.10,1.24),(.65,-.60,-.30),(.6,.7,-.2)),(38,*SR)])
-    swing(P,'L',f,[(0,(.62,.10,1.80),(.60,.60,.50),(.4,.7,-.5)),(7,(.66,.08,1.76),(.70,.60,.40),(.4,.7,-.5)),(10,(.66,.22,1.00),(.72,.66,.02),(.4,.6,.5)),(18,(.66,.24,.97),(.72,.66,.0),(.4,.6,.5)),(27,(.66,-.04,1.24),(.80,-.45,-.15),(.5,.7,-.2)),(38,*SL)])
-    drape(P,C((0,140),(8,150),(11,88,'out'),(16,34),(22,30),(30,14),(38,9)),4*C((0,1),(20,.5),(38,.6)),f*.9,0,skirt=C((0,95),(8,100),(12,50,'out'),(20,26),(38,7))); sym(P,'Pauldron',0,C((0,-10),(9,-8),(11,8,'out'),(18,2),(27,-7),(38,0)))
+    """falls out of the sky behind the point of its sword, lands on frame 9 on one knee and drives it into the ground, rises on guard"""
+    C=lambda *k:ac.curve(f,list(k)); free(LAND,P,f)
+    drape(P,C((0,140),(8,150),(11,88,'out'),(16,34),(22,30),(30,14),(38,9)),3*C((0,1),(20,.5),(38,.6)),f*.7,0,skirt=C((0,95),(8,100),(12,50,'out'),(20,26),(38,7)))
     blades(P,C((0,.05),(3,.05),(8,1.10,'out'),(12,1))); core(P,C((0,.4),(9,2.0,'out'),(20,1.1),(27,1.7),(38,1)))
-CLIPS=[('Idle',150,idle,True),('Stalk',180,stalk,True),('Move',N_RUN,move,True),('Attack',20,attack,False),('Attack2',20,attack2,False),('Hit',10,hit,False),('Cast',28,cast,False),('Death',58,death,False),('Spawn',38,spawn,False)]
+CLIPS=[('Idle',150,idle,True),('Stalk',180,stalk,True),('Show',60,show,False),('Move',N_RUN,move,True),('Attack',20,attack,False),('Attack2',20,attack2,False),('Hit',10,hit,False),('Cast',28,cast,False),('Death',58,death,False),('Spawn',38,spawn,False)]
 def animate(o,only=None):
     r=ac.rig(o,{**BONES,**hg.cloth_bones()},'Hunter')
     for n,fr,fn,lp in CLIPS:
@@ -152,7 +179,7 @@ def portrait(r,o,name,glow):
         l=bpy.data.lights.new(n,'AREA'); l.energy=e; l.color=c; l.size=.8; q=bpy.data.objects.new(n,l); bpy.context.collection.objects.link(q); q.location=at; q.rotation_euler=(Vector((0,-.2,1.75))-q.location).to_track_quat('-Z','Y').to_euler()
     h=r.pose.bones['Head'].head; ac._cam((h.x-.03,h.y+.02,h.z-.045),2.35,-21,-2,22); s.render.image_settings.color_mode='RGBA'; bpy.context.scene.render.image_settings.color_depth='8'; p=f'{OUT}/Portraits/{name}.png'; s.render.resolution_x=s.render.resolution_y=512; s.render.resolution_percentage=100; s.render.image_settings.file_format='PNG'; s.render.filepath=p; os.makedirs(os.path.dirname(p),exist_ok=True); bpy.ops.render.render(write_still=True)
     s.render.film_transparent=False; bpy.data.objects['AC_stage'].hide_render=False
-SHEETS=dict(Idle=(35,14),Stalk=(25,10),Move=(90,8),Attack=(35,40),Attack2=(35,30),Hit=(60,14),Cast=(30,14),Death=(60,16),Spawn=(35,14))
+SHEETS=dict(Idle=(35,14),Stalk=(25,10),Show=(25,10),Move=(90,8),Attack=(35,40),Attack2=(35,30),Hit=(60,14),Cast=(30,14),Death=(60,16),Spawn=(35,14))
 def sheets(r,names):
     for n in names:
         N=dict((c[0],c[1]) for c in CLIPS)[n]; fr=dict(Attack=[0,1,2,3,4,5,6,8,9,10,12,15],Attack2=[0,1,2,3,4,5,7,8,9,10,12,15],Hit=[0,1,2,3,4,5,6,7,8,9,10,10],Spawn=[4,8,9,10,12,15,19,22,24,26,30,38],Death=[0,4,8,12,16,18,22,27,32,36,39,58]).get(n) or [round(N*i/12) for i in range(12)]; look(SC+f"a_{n}.png",r,n,fr,(0,-.15,1.1),5.0,*SHEETS[n])

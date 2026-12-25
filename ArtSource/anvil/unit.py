@@ -11,7 +11,7 @@ def portrait(r, o):
     h = r.pose.bones['Head'].head; ac._cam((h.x-.01, h.y+.02, h.z-.115), 3.35, -21, 0, 22); s.render.image_settings.color_mode = 'RGBA'; s.render.image_settings.color_depth = '8'; os.makedirs(OUT+'/Portraits', exist_ok=True); ac._render(f'{OUT}/Portraits/{NAME}.png', 512, 512)
     s.render.film_transparent = False; bpy.data.objects['AC_stage'].hide_render = False; [bpy.data.objects.remove(bpy.data.objects[n]) for n in ('p1', 'p2', 'p3')]; bpy.data.actions.remove(bpy.data.actions['Portrait'])
 def lamps(): L = bpy.data.objects; ac.stage(); L['AC_key'].data.energy = 4; L['AC_key'].rotation_euler = [radians(a) for a in (38, 14, 28)]; L['AC_rim'].data.energy = 2.2; L['AC_rim'].rotation_euler = [radians(a) for a in (-62, 0, -25)]; L['AC_fill'].data.energy = .8; bpy.context.scene.view_settings.exposure = 1.2
-KEY = dict(Idle=[0, 37, 75, 105, 140], Stalk=[0, 45, 90, 120, 135], Move=[0, 5, 10, 15, 20], Attack=[1, 3, 4, 6, 10], Attack2=[2, 3, 4, 5, 13], Hit=[0, 1, 2, 5, 9], Cast=[3, 6, 9, 14, 23], Death=[6, 19, 28, 42, 58], Spawn=[8, 9, 11, 26, 38])
+KEY = dict(Idle=[0, 37, 75, 105, 140], Stalk=[0, 45, 90, 120, 135], Show=[0, 17, 28, 34, 38], Move=[0, 5, 10, 15, 20], Attack=[1, 3, 4, 6, 10], Attack2=[2, 3, 4, 5, 13], Hit=[0, 1, 2, 5, 9], Cast=[3, 6, 9, 14, 23], Death=[6, 19, 28, 42, 58], Spawn=[8, 9, 11, 26, 38])
 def sheet(r):
     lamps(); p = TMP+'/big.png'; pic = lambda v, w, h: (ac._cam(*v), ac._render(p, w, h), ac._px(p))[2]; T = []
     ac.use(r, 'Idle', 0); c = (0, -.12, 1.05)

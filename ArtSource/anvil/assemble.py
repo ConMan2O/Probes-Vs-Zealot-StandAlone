@@ -24,7 +24,7 @@ class Figure:
         if not s.arm: s.rig()
         if name == 'bind':
             for pb in s.arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
-        else: n, f = name.split('@'); s.anim.show(s.arm, n, float(f))
+        else: n, f = name.split('@'); s.anim.pose(s.arm, n, float(f))
         bpy.context.view_layer.update()
 c1 = (0, 0, 1.06)
 VW = dict(front=(c1, 6.2, 0, 3, 85), three=(c1, 6.2, -32, 8, 85), side=(c1, 6.2, 90, 3, 85), back=(c1, 6.2, 180, 5, 85), backq=(c1, 6.2, 148, 12, 85), game=(c1, 6.6, 0, 55, 85), head=((0, -.05, 1.83), 1.5, -20, 6, 85), headf=((0, -.05, 1.83), 1.3, 0, 2, 85), bust=((0, 0, 1.55), 3.1, -26, 8, 85), core=((0, -.2, 1.42), 1.9, 18, 4, 85), packv=((0, .3, 1.55), 2.6, 155, 18, 85), pel=((0, 0, .92), 2.4, -30, 4, 85),
