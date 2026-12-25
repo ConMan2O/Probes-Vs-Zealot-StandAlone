@@ -155,7 +155,7 @@ public partial class Hunt {
         var well=portraitWell=new VisualElement().Skin("well",30).At(page,8,8,224,224);
         if(!studioWall)studioWall=Studio(red,false);if(!studioGlass)studioGlass=Studio(red,true);
         var frame=new VisualElement().Ghost().At(well,3,3,218,218);frame.style.overflow=Overflow.Hidden;
-        portraitWall=new VisualElement().Ghost().Pin(frame,-14,-14,-14,-14);portraitWall.style.backgroundImage=studioWall;wallFor="";
+        portraitWall=new VisualElement().Ghost().Pin(frame,-14,-14,-14,-14);portraitWall.style.backgroundImage=studioWall;wallFor="";wallStands=false;
         portraitBox=new VisualElement().Ghost().At(well,3,3,218,218);
         portraitBox.style.backgroundImage=Background.FromRenderTexture(portraitView);
         portraitShade=new VisualElement().Ghost().At(well,3,3,218,218);portraitShade.style.backgroundImage=studioGlass;
@@ -207,7 +207,7 @@ public partial class Hunt {
     /// <summary>The strips under the resources are as wide as the bar above them.</summary>
     float SideWide=>red?596:536;
     Txt manyName,manyNote;
-    VisualElement portraitWell,portraitWall,infoPage;string wallFor;Texture2D studioWall,studioGlass;
+    VisualElement portraitWell,portraitWall,infoPage;string wallFor;bool wallStands;Texture2D studioWall,studioGlass;
     /// <summary>What the middle panel shows: inside a vehicle that is the vehicle.</summary>
     Duel.Unit Shown=>!red&&selected==d.runner&&d.ride!=null?d.ride:selected;
     void BuildCargo(){

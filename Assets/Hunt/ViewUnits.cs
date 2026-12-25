@@ -72,7 +72,7 @@ public partial class Hunt {
     public event System.Action<Duel.Unit,ViewEvent> Viewed;
 
     // Ground speed in metres per second at which each Move clip was authored.
-    static float Stride(string model)=>Skins.Body(model)=="Hunter_Harrow"?5.1f:Skins.Body(model) is "Hunter_Anvil" or "Hunter_Oni"?4.1f:Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>4.1f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
+    static float Stride(string model)=>Skins.Suit(model)=="Hunter_Harrow"?5.1f:Skins.Suit(model) is "Hunter_Anvil" or "Hunter_Oni"?4.1f:Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>4.1f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
     static bool Hovers(string model)=>model.StartsWith("Runner")||model=="Constructor";
 
     /// <summary>Call right before every simulation step so frames can blend between steps.</summary>
@@ -109,7 +109,7 @@ public partial class Hunt {
         echoes.Clear();
         Forget();ClearPlans();views.Clear();models.Clear();miners.Clear();corpses.Clear();gone.Clear();
         viewCursor=0;viewTime=-1;
-        Sound.Weight=Skins.Body(HeroModel(true)) switch{"Hunter_Anvil"=>.74f,"Hunter_Harrow"=>1.12f,"Hunter_Oni"=>1.04f,_=>1};
+        Sound.Weight=Skins.Suit(HeroModel(true)) switch{"Hunter_Anvil"=>.74f,"Hunter_Harrow"=>1.12f,"Hunter_Oni"=>1.04f,_=>1};
         Track(d.runner,HeroModel(false));Track(d.hunter,HeroModel(true));
     }
     UnitView Track(Duel.Unit u,string model){

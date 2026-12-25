@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class HuntImport : AssetPostprocessor
 {
     const string Root = "Assets/Hunt/Art/Resources/";
-    public override uint GetVersion() => 13;
+    public override uint GetVersion() => 14;
     bool Ours => assetPath.StartsWith(Root);
 
     void OnPreprocessModel()
@@ -53,14 +53,14 @@ public sealed class HuntImport : AssetPostprocessor
         if (!Ours || !assetPath.Contains("/Tex/")) return;
         var t = (TextureImporter)assetImporter;
         string file = Path.GetFileNameWithoutExtension(assetPath);
-        bool normal = file.EndsWith("_Normal"), mask = file.EndsWith("_Mask"), glow = file.EndsWith("_Emission");
+        bool normal = file.EndsWith("_Normal"), mask = file.EndsWith("_Mask"), zones = file.EndsWith("_Zones"), glow = file.EndsWith("_Emission");
         // The two main units fill the title screen and the portrait. Small things that stand in rows stay light.
         bool hero = file.StartsWith("Hunter_") || file.StartsWith("Runner_");
         bool small = file.StartsWith("Wall") || file.StartsWith("Mine_") || file.StartsWith("Mine2_") || file.StartsWith("Crystal") || file.StartsWith("Pallet") || file.StartsWith("Crate") || file.StartsWith("Rock")
             || file.StartsWith("Pipe") || file.StartsWith("Vent") || file.StartsWith("Lamp") || file.StartsWith("Antenna") || file.StartsWith("Container") || file.StartsWith("Beacon");
         t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-        t.sRGBTexture = !normal && !mask;
-        t.alphaSource = mask ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+        t.sRGBTexture = !normal && !mask && !zones;
+        t.alphaSource = mask || zones ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
         t.alphaIsTransparency = false;
         t.mipmapEnabled = true;
         t.anisoLevel = 4;

@@ -74,11 +74,11 @@ public partial class Hunt {
             int shown=Mathf.Min(3,order.Count);float gx=wide/2+208,gy=y+h+24;
             for(int i=0;i<shown;i++){
                 var r=order[i];
-                var card=new Pick(r.kind==Reward.Kind.Hunter?Ink.ember:Ink.gold,()=>{hangarTab=Array.IndexOf(hangarKinds,r.kind);Exit("",Form.Hangar);}){body=.92f,line=.55f}.At(box,gx,gy+i*92,304,84);
+                var card=new Pick(r.kind==Reward.Kind.Hunter?Ink.ember:Ink.gold,()=>{hangarTab=HangarTab(r.kind);Exit("",Form.Hangar);}){body=.92f,line=.55f}.At(box,gx,gy+i*92,304,84);
                 Thumb(r,68,false).At(card,8,8,68,68);
                 Ink.Caps(card,"New "+(r.Skin?"skin":r.Sort.Replace("Portrait ","")),88,10,206,16,Ink.gold,TextAnchor.MiddleLeft,20,.12f);
                 var t=Ink.Say(card,r.name,88,30,206,20,Color.white,TextAnchor.MiddleLeft,28);t.style.unityFontDefinition=Kit.Head;
-                Ink.Say(card,(r.kind==Reward.Kind.Hunter?HunterName+", ":r.kind==Reward.Kind.Runner?ProbeName+", ":"")+(r.Skin?r.Where:r.Price),88,56,206,16,Ink.text,TextAnchor.MiddleLeft,20);
+                Ink.Say(card,(r.Skin?r.Sort+", ":"")+(r.Skin?r.Where:r.Price),88,56,206,16,Ink.text,TextAnchor.MiddleLeft,20);
                 if(!quick){
                     card.Enter(i*.22f,70,0,.36f);if(i==0)Sound.Learn();
                     Motion.Play(card,19,.01f,_=>{},.30f+i*.22f,card.Shine);

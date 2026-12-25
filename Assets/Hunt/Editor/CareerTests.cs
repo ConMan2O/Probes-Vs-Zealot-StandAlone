@@ -87,7 +87,7 @@ public static partial class SimTests
         Check("most early levels give something", gifts >= 26, gifts);
         var s = new Profile { experience = 500 }; m.seconds = 20; var none = s.Book(m, false);
         Check("short match leaves no trace", !none.counted && s.experience == 500 && s.Played == 0);
-        Check("network room for rewards", Reward.Of(Reward.Kind.Runner).Count < 16 && Reward.Of(Reward.Kind.Hunter).Count < 16 && Reward.Of(Reward.Kind.Title).Count < 32 && Reward.Of(Reward.Kind.Frame).Count < 16 && Reward.Of(Reward.Kind.Banner).Count < 16 && Reward.Of(Reward.Kind.Glow).Count < 16);
+        Check("network room for rewards", Reward.Of(Reward.Kind.Runner).Count < 16 && Reward.Of(Reward.Kind.Hunter).Count < 256 && Reward.Of(Reward.Kind.Title).Count < 32 && Reward.Of(Reward.Kind.Frame).Count < 16 && Reward.Of(Reward.Kind.Banner).Count < 16 && Reward.Of(Reward.Kind.Glow).Count < 16);
     }
 
     static void CareerFile()
@@ -117,13 +117,16 @@ public static partial class SimTests
 
     static void Cards()
     {
-        var a = new Card { level = 137, points = 4321, runner = "r.Nova", hunter = "h.Infinite", title = "t.Endless", frame = "f.night", banner = "b.crown", glow = "g.Daybreak" }; var b = new Card();
+        var a = new Card { level = 137, points = 4321, runner = "r.Nova", hunter = "h.Oni_Ghost", title = "t.Endless", frame = "f.night", banner = "b.crown", glow = "g.Daybreak" }; var b = new Card();
         bool ok = true; for (int i = 0; i < Card.Words; i++) ok &= b.Take(i, a.Word(i));
         Check("card survives the wire", ok && a.Equals(b));
         Check("card refuses the wrong order", !new Card().Take(0, a.Word(1)) && !new Card().Take(1, Link.Life) && !new Card().Take(0, 0));
-        var wild = new Card(); wild.Take(0, a.Word(0) & ~0x3fffff); wild.Take(2, a.Word(2) | 0x3fffff);
+        var wild = new Card(); wild.Take(0, a.Word(0) & ~0x3fffff); wild.Take(2, a.Word(2) | 0x3fffff); wild.Take(3, a.Word(3) | 0x3fffff);
         Check("wild values become plain ones", wild.level == 1 && wild.runner == "" && wild.hunter == "" && wild.frame == "" && Skins.Model(true, wild.hunter) == "Hunter");
         Check("a missing skin falls back", Skins.Model(true, "h.Nothing") == "Hunter" && Skins.Model(false, null) == "Runner" && Skins.Model(true, "h.Nothing", "g.Jade") == "Hunter~Jade" && Skins.Model(true, null, "t.Legend") == "Hunter" && Skins.Model(false, null, "g.Jade") == "Runner" && Skins.Body("Hunter_Frost~Jade") == "Hunter_Frost" && Skins.Plain("Hunter_Frost") == "Hunter" && Skins.Plain("Runner_Rust") == "Runner" && Skins.Plain("Wall2") == "Wall2");
+        Check("a chroma stands on its body", Skins.Suit("Hunter_Harrow_Bone~Jade") == "Hunter_Harrow" && Skins.Suit("Hunter_Frost") == "Hunter" && Skins.Suit("Hunter_Oni") == "Hunter_Oni" && Skins.Suit("Wall2") == "Wall2" && Reward.SuitOf("h.Anvil_Titan") == "h.Anvil" && Reward.SuitOf("h.Frost") == "" && Reward.SuitOf("") == "");
+        bool dyed = true; string bare = ""; foreach (var r in Reward.Of(Reward.Kind.Hunter)) if (r.Suit != "" && r.Chroma && Skins.Paint(r.Model) == null) { dyed = false; bare += r.id + " "; }
+        Check("every chroma has colours and a zone map", dyed, bare);
         var dice = new System.Random(3); bool near = true; var me = new Profile { experience = 9000, points = 700 };
         for (int i = 0; i < 300; i++) { var c = Card.Rival(me, dice); near &= Math.Abs(c.level - me.Level) <= 3 && Math.Abs(c.points - 700) <= 150; }
         Check("computer opponents are near", near);

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum Clip { Idle, Move, Work, Ride, Stalk, Attack, Hit, Cast, Build, Spawn, Death, Attack2, None }
+public enum Clip { Idle, Move, Work, Ride, Stalk, Attack, Hit, Cast, Build, Spawn, Death, Attack2, Show, None }
 
 /// <summary>
 /// Plays a model's clips by weight without per-frame allocations and fills in with procedural
@@ -9,11 +9,13 @@ public enum Clip { Idle, Move, Work, Ride, Stalk, Attack, Hit, Cast, Build, Spaw
 public sealed class ModelRig : MonoBehaviour
 {
     const int Loops = 5;
-    static readonly string[] Names = { "Idle", "Move", "Work", "Ride", "Stalk", "Attack", "Hit", "Cast", "Build", "Spawn", "Death", "Attack2" };
+    static readonly string[] Names = { "Idle", "Move", "Work", "Ride", "Stalk", "Attack", "Hit", "Cast", "Build", "Spawn", "Death", "Attack2", "Show" };
     public string model;
     public Transform body;
     public Renderer[] parts;
     public float height = 1;
+    /// <summary>Burning air around a blade. Gone while the model wears a cloak, a hologram or a glimmer.</summary>
+    public Renderer heat;
     public Clip Base { get; private set; } = Clip.Idle;
     public Clip Shot { get; private set; } = Clip.None;
     public Clip State => Shot != Clip.None ? Shot : Base;
@@ -290,8 +292,10 @@ public sealed class ModelRig : MonoBehaviour
         damage = wear; finish = tint;
         if (!special) Apply(true);
     }
+    void OnDestroy() { if (heat) Destroy(heat.sharedMaterial); }
     void Apply(bool shadows)
     {
+        if (heat) heat.enabled = !special;
         for (int i = 0; i < parts.Length; i++)
         {
             var set = (Material[])materials[i].Clone();

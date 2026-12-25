@@ -119,7 +119,7 @@ public partial class Hunt {
         if(!stageOn)return;
         if(stagePair||pairTime<PairTime){
             StageGlide(1.1f);if(!stagePair){PairFrom();return;}
-            if(hunter)zealotRig.Fire(Clip.Attack,.9f);else probeRig.Fire(Clip.Cast);
+            if(hunter)zealotRig.Fire(Clip.Show);else probeRig.Fire(Clip.Cast);
             flourish=9;return;
         }
         sideTime=0;flourish=9;StageGlide(1.9f);
@@ -155,7 +155,7 @@ public partial class Hunt {
         if(launching)return;
         if(!stageOn){done?.Invoke();return;}
         stageIntro=-1;launching=true;launchTime=0;launched=done;poseFrom=poseNow;
-        zealotRig.Fire(Clip.Attack);probeRig.Fire(Clip.Cast);
+        zealotRig.Fire(Clip.Show);probeRig.Fire(Clip.Cast);
     }
     void StageGlide(float time){poseFrom=poseNow;poseTo=Framing(stageShot,stageHunter);poseTime=0;poseLength=time;}
 
@@ -282,7 +282,7 @@ public partial class Hunt {
         }
         if(sideTime<DropAt){Set(zealotRig,zealotFront+new Vector4(0,60,0,0));return;}
         // The clip drops from four metres and touches the ground on its ninth frame: Harrow at 30 frames a second, the others at 24. The rest of the height is added here.
-        if(!landing){landing=true;zealotRig.Fire(Clip.Spawn,(Skins.Body(stageWorn[1])=="Hunter_Harrow"?.30f:.375f)/FallTime);StageImpact(zealotFront,1,-FallTime);Sound.Play("hunter_land",.9f);}
+        if(!landing){landing=true;zealotRig.Fire(Clip.Spawn,(Skins.Suit(stageWorn[1])=="Hunter_Harrow"?.30f:.375f)/FallTime);StageImpact(zealotFront,1,-FallTime);Sound.Play("hunter_land",.9f);}
         float left=1-(sideTime-DropAt)/FallTime;
         Set(zealotRig,zealotFront+new Vector4(0,9*Mathf.Max(0,left),0,0));
         if(!landed&&left<=0){landed=true;quake=1;StageBurst(zealotFront+new Vector4(-.2f,-.7f,-.4f,0));}
@@ -327,8 +327,8 @@ public partial class Hunt {
         probeLight.transform.position=probeRig.transform.position+Vector3.up*.35f;probeLight.intensity=7*idle;
         var h=truckRig.transform;headLight.transform.SetPositionAndRotation(h.position+h.forward*1.25f+Vector3.up*.55f,h.rotation*Quaternion.Euler(7,0,0));
         moonLight.intensity=3.1f+charge*3;
-        // A locked skin keeps its secret: only the rim of light behind it stays.
-        if(stageDim>0){float k=1-.88f*Smoother(stageDim);emberLight.intensity*=k;faceLight.intensity*=k;tealLight.intensity=26*k;probeLight.intensity*=k;}else tealLight.intensity=26;
+        // A locked skin stands a little back in the dark, but can be looked at.
+        if(stageDim>0){float k=1-.42f*Smoother(stageDim);emberLight.intensity*=k;faceLight.intensity*=k;tealLight.intensity=26*k;probeLight.intensity*=k;}else tealLight.intensity=26;
         gateGlow.intensity=charge*charge*160;
     }
     readonly Quaternion[] chunkTurn=new Quaternion[5];

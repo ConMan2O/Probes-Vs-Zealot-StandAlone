@@ -1,9 +1,6 @@
-"""Night foundry yard seen from slightly above: slab ground, cliff edge, far structure lights, haze, moonlight."""
+"""Buildings: building ground in a foundry yard at the cliff edge, slabs turned 24 degrees like the building, far works, moonlight."""
 from kit import *
-AMBER = (1, .5, .18); MOON = (.55, .7, 1)
-
-def lamp(x, y, z=0, h=3.4, on=True):
-    with group((x, y, z)): cyl(.07, h, (0, 0, h / 2), steel()); box((.5, .5, .25), (0, 0, .12), concrete()); box((.5, .22, .12), (.18, 0, h), dark()); on and box((.36, .16, .03), (.2, 0, h - .07), glow((1, .72, .42), 14)); on and spot((.2, 0, h - .12), (.3, 0, 0), 100, (1, .72, .42), 420, .8)
+TURN = 24; AMBER = (1, .5, .18); MOON = (.55, .7, 1)
 
 def works(x, y, z, s, seed):
     """far factory block as a stepped silhouette with a few small lights"""
@@ -12,50 +9,47 @@ def works(x, y, z, s, seed):
         for i in range(5):
             w, d, h = q.uniform(2.5, 6), q.uniform(2, 4), q.uniform(3, 9); X = (i - 2) * 3.6; box((w, d, h), (X, 0, h / 2), dark(), bevel=.15); box((w * .6, d * .7, 1.2), (X, 0, h + .6), steel(), bevel=.1)
             for k in range(3): box((q.uniform(.5, 1.2), .1, .22), (X + q.uniform(-w / 2.6, w / 2.6), -d / 2 - .06, q.uniform(1, h - .6)), glow(AMBER, 3 if q.random() < .6 else .8))
-        for i in range(2): X = q.uniform(-8, 8); cyl(.7, 15, (X, 1.5, 7.5), dark(), r2=.45); cyl(.6, .5, (X, 1.5, 14.6), steel()); cyl(.12, .2, (X, .9, 13.4), glow((1, .16, .06), 30))
+        for i in range(2): X = q.uniform(-8, 8); cyl(.7, 15, (X, 1.5, 7.5), dark(), r2=.45); cyl(.6, .5, (X, 1.5, 14.6), steel()); cyl(.12, .2, (X, .9, 13.4), glow((1, .16, .06), 7 if seed in (1, 4) else 0))
 
 def build():
-    camera((-1.2, -6.2, 3.7), (.3, 10, .5), 34, 6.8, .009)
-    for i in range(-6, 7):
-        for j in range(-3, 5): box((1.96, 1.96, .3), (i * 2 + .3, j * 2 + .4, -.15 + R.uniform(-.012, .012)), concrete(), (R.uniform(-.3, .3), R.uniform(-.3, .3), 0), .035)
-    rk = rock("cliff", (.06, .064, .072)); edge = 9.3
-    for i in range(16): boulder(R.uniform(1.1, 1.9), ((i - 8) * 1.7, edge + R.uniform(.2, .9), -1.3 + R.uniform(-.2, .15)), rk, i % 5, (1.2, 1, 1))
-    for i in range(-8, 3):
-        x = i * 1.5; box((.12, .12, 1.0), (x, 8.7, .5), steel()); box((.2, .2, .12), (x, 8.7, .05), dark())
-    for z in (.55, .98): cyl(.04, 15, (-4.5, 8.7, z), steel(), "X")
+    stand(.022); conc = deck("slab", (.10, .102, .106), .8, crack=.8, tone=.5); st = decal("oil", (.014, .012, .011), .7, .5, blob=True); yel = decal("yellow", (.5, .32, .05), .8, .75, .5); mark = decal("tyremark", (.008, .008, .009), .6, .8, .44, 3, .35, .3, 60)
+    rk = rock("cliff", (.06, .064, .072)); hy = paint("hazard", (.36, .23, .045), .6, 0, wear=.4, grime=1); E = 8.4
+    with group((0, 0, 0), (0, 0, TURN)):
+        for i in range(-4, 7):
+            for j in range(-3, 4):
+                if j * 2.3 + 1.15 < E: box((2.27, 2.27, .3), (i * 2.3 + .35, j * 2.3 - .3, -.15 + R.uniform(-.008, .008)), conc, (R.uniform(-.15, .15), R.uniform(-.15, .15), 0), .022)
+        # building ground: painted square with corner marks, anchor plates, a covered duct
+        for a in (-1, 1):
+            for b in (-1, 1):
+                patch(1.3, .12, (a * 2.45, b * 3.04, .012), yel); patch(.12, 1.3, (a * 3.04, b * 2.45, .0125), yel); box((.5, .5, .035), (a * 2.72, b * 2.72, .014), steel(), bevel=.012); [cyl(.045, .05, (a * 2.72 + c, b * 2.72 + d, .035), plate(), verts=6, bevel=.008) for c in (-.16, .16) for d in (-.16, .16)]
+        for k in range(26): box((.56, .44, .03), (-3.95, -6 + k * .46, .006), steel(), bevel=.008)
+        for x, y, r in ((-2.4, -1.4, 1.6), (1.9, -2.2, 1.8), (.3, .4, 2.6), (-2.8, 3.6, 2.2), (3.6, 1.2, 1.7)): patch(r, r * 1.2, (x, y, .014), st, r * 80)
+        patch(.42, 11, (-1.2, 1, .0135), mark, 9); patch(.42, 11, (.5, .8, .0135), mark, 9)
+        # edge: kerb, rail, lamps, stacked goods
+        box((40, .42, .34), (3, E + .1, .1), conc, bevel=.05)
+        for i in range(-5, 12): box((.09, .09, 1.05), (i * 1.45 + .4, E + .1, .72), steel()); box((.24, .24, .05), (i * 1.45 + .4, E + .1, .29), dark())
+        for z in (.75, 1.22): cyl(.035, 26, (4, E + .1, z), steel(), "X")
+        for i in range(22): boulder(R.uniform(1., 1.7), ((i - 6) * 1.4, E + R.uniform(1.0, 1.7), -1.5 + R.uniform(-.2, .15)), rk, i % 5, (1.2, 1, 1))
+        for x, y, w, h, m in ((3.9, 6.9, 1.5, .8, plate()), (4.1, 7.0, 1.2, 1.5, steel()), (5.9, 7.2, 1.3, 1.1, plate())): box((w, 1, h), (x, y, h / 2), m, (0, 0, 4), .05)
+        cyl(.36, 1.05, (7.2, 7.3, .53), plate()); cyl(.36, 1.05, (8.0, 7.5, .53), hy)
+        for k, (a, z) in enumerate(((0, .16), (.34, .16), (.17, .44))): cyl(.15, 2.8, (-.3, 6.6 + a, z), steel(), "X")
+        for x, z in ((.2, 1), (8.1, 1)):      # lamps on the rail line, light turned down on the ground
+            cyl(.06, 3.7, (x, E - .35, 1.85), steel()); box((.3, .3, .3), (x, E - .35, .15), conc); box((.24, .62, .1), (x, E - .6, 3.7), dark()); box((.16, .42, .03), (x, E - .66, 3.64), glow((1, .70, .40), 7)); spot((x, E - .66, 3.58), (x, E - 1.0, 0), 105, (1, .68, .38), 420, .9)
+    # gantry leg on the right, tank on the left: dark frames of the view
+    for x, y in ((5.1, 8.8), (5.6, 11.6)): box((.34, .34, 7), (x, y, 3.5), steel(), (0, 0, TURN), .03)
     # valley, far works, far cliffs
-    def ground(u, v): x, y = (u - .5) * 320, 14 + v * 260; return (x, y, -16 + 5 * fbm(Vector((x * .03, y * .03, 1))) + max(0, abs(x) - 60) * .2)
+    def ground(u, v): x, y = (u - .5) * 320, 16 + v * 260; return (x, y, -16 + 5 * fbm(Vector((x * .03, y * .03, 1))) + max(0, abs(x) - 60) * .2)
     sheet(ground, 90, 70, rk)
-    for a in ((-24, 52, -13, 1.5, 1), (24, 62, -13, 1.8, 2), (-2, 118, -13, 1.9, 3), (62, 120, -13, 2.2, 4), (-70, 125, -12, 2.3, 5)): works(*a)
-    def far(u, v): x = (u - .5) * 520; return (x, 230 - 30 * v, -16 + v * (34 + 18 * fbm(Vector((x * .012, 3, v * .6))) + abs(x) * .06))
+    for a in ((-8.5, 46, -9, .95, 1), (9.5, 52, -10, 1.15, 2), (-1, 118, -13, 1.6, 3), (31, 120, -13, 1.9, 4), (-30, 125, -12, 2.0, 5)): works(*a)
+    def far(u, v): x = (u - .5) * 520; return (x, 230 - 30 * v, -16 + v * (28 + 16 * fbm(Vector((x * .016, 3, v * .6))) + abs(x) * .06))
     sheet(far, 110, 26, rk)
-    # sky with a veiled moon
-    m = bpy.data.materials.new("sky"); N = Nodes(m); P = N("ShaderNodeNewGeometry", 0); d = N("ShaderNodeVectorMath", 1, _set={"operation": "DISTANCE"}, i0=P, i1=(-62, 300, 84))
-    c = N.noise(P, .012, 7, (1, 1, 2.6)); e = N.math("ADD", N.math("MULTIPLY", N.ramp(d, 0, 190, 1, 0), N.ramp(c, .35, .7, .12, 1.)), N.math("MULTIPLY", N.ramp(d, 5, 11, 1, 0), .8))
-    N.out(N("ShaderNodeEmission", Color=(.5, .66, .9, 1), Strength=N.math("ADD", N.math("MULTIPLY", e, 1.1), .05))); box((900, 1, 500), (0, 301, 120), m, bevel=0)
-    # rock bluffs across the gap with works on top
-    def bluff(sx, y0, top, seed):
-        for i in range(26):
-            k = i % 3; r = R.uniform(3.2, 5.2) * (1 + .25 * k); x = sx * (8.5 + (i // 3) * 4.6 + R.uniform(-1, 1) + (2 - k) * -1.2)
-            boulder(r, (x, y0 + (2 - k) * -1.6 + R.uniform(-.8, .8), top - r * .8 - (2 - k) * 5.5 + R.uniform(-.5, .5)), rk, (i + seed) % 6, (1.1, 1, 1.5), 5, .12)
-    bluff(-1, 24, 2.6, 3); bluff(1, 27, 3.4, 4); works(-15, 33, 1.6, .62, 7); works(19, 40, 2.4, .7, 8)
-    area((-6, 14, 12), (-22, 30, -4), 8, MOON, 7000); area((4, 16, 14), (22, 36, -2), 8, MOON, 8000); spot((1.5, 5, 11), (0, .6, 0), 50, MOON, 5200, .9, .8)
-    # floor: furnace channel, drain grates, tyre marks, wet patches
-    for x in (-2.9, 3.5): box((.5, 15, .02), (x, 1.5, .012), steel(), bevel=.004); [box((.42, .05, .03), (x, -5 + k * .3, .02), dark(), bevel=.004) for k in range(46)]
-    # near sides: tanks, pipes, gantry
-    for x, y, r, h in ((-6.9, 6.6, 1.2, 3.0), (6.9, 7.0, 1.3, 4.0)):
-        cyl(r, h, (x, y, h / 2), plate(), bevel=.12, verts=48); [cyl(r + .05, .12, (x, y, z), steel(), verts=48) for z in (.4, h * .5, h - .4)]; cyl(r * .6, .4, (x, y, h + .15), steel())
-    for z in (.35, .7): tube([(-9, 7.4, z), (-6, 7.4, z), (-4.9, 7.4, z), (-4.7, 7.9, z), (-4.7, 9, z)], .13, steel())
-    for x in (4.3, 7.4):
-        for y in (3.2, 6.0): box((.28, .28, 4.6), (x, y, 2.3), steel(), bevel=.03)
-        box((.3, 3.6, .4), (x, 4.6, 4.6), plate())
-    box((4.6, .5, .5), (5.6, 4.4, 5.0), plate(), bevel=.04); chain([(5.2, 4.4, 4.8), (5.2, 4.4, 2.6)], .1, steel()); box((.5, .4, .4), (5.2, 4.4, 2.4), dark())
-    box((1.5, 1.1, 1), (4.6, 2.6, .5), plate(), (0, 0, 14), .05)
-    for x, y, r, k in ((-9.6, 8.4, 3.0, 1), (-8.2, 10.6, 2.6, 2), (-11, 11, 4.4, 3), (10.8, 10.4, 3.2, 4), (5.4, 9.9, 1.5, 2), (7.4, 10.3, 2.1, 5)): boulder(r, (x, y, .3), rk, k, (1, 1, 1.25), 5)
-    with group((-6.5, 4.6, 0), (0, 0, -14)):      # small casting furnace
-        box((3.2, 2.6, 3.0), (0, 0, 1.5), plate(), bevel=.12); box((2.4, 1.9, 1), (0, 0, 3.4), steel(), bevel=.1); cyl(.45, 3.5, (-.4, .3, 5), steel()); box((.1, 1.3, .5), (1.62, 0, .95), glow((1, .3, .07), 5)); [box((.14, .07, .56), (1.66, a, .95), dark()) for a in (-.4, 0, .4)]; area((1.8, 0, 1), (5, .4, 0), .6, (1, .38, .12), 420, 1.3); area((0, -3, 5), (0, 0, 1.5), 1, (.6, .72, 1), 260)
-    area((3.4, .2, 5.5), (6.2, 4.6, 2), 1.2, (.6, .72, 1), 900); lamp(-3.3, 8.0); lamp(3.5, 7.9)
-    sun((.32, -.75, -.5), MOON, 6, 1.2); world((.012, .02, .035), 1); area((-2, -7, 6), (0, 3, 0), 5, MOON, 500)
-    area((0, 60, 1), (0, 0, 12), 60, (.45, .6, .85), 42000, 16)
-    haze(.008, (-160, 9.9, -17), (160, 229, 26), (.8, .9, 1), .45, (-8, 24)); haze(.012, (-12, -6, .0), (12, 9.8, 6), (.8, .9, 1), .5)
-    return dict(mean=.165)
+    for i in range(30):
+        s = 1 if i % 2 else -1; k = i // 2 % 3; r = R.uniform(2, 3.2); boulder(r, (s * (6.3 + (i // 6) * 2.4 + R.uniform(-.6, .6) - k * .6), 27 + (i // 6) * 3 + R.uniform(-1, 1), (1.4 if s < 0 else 2.2) - r * .8 - k * 3.2), rk, i % 6, (1.1, 1, 1.4), 5, .12)
+    m = bpy.data.materials.new("sky"); N = Nodes(m); P = N("ShaderNodeNewGeometry", 0); d = N("ShaderNodeVectorMath", 1, _set={"operation": "DISTANCE"}, i0=P, i1=(-38, 300, 26))
+    c = N.noise(P, .02, 7, (1, 1, 2.6)); e = N.math("ADD", N.math("MULTIPLY", N.ramp(d, 0, 130, 1, 0), N.ramp(c, .35, .7, .12, 1.)), N.math("MULTIPLY", N.ramp(d, 2.4, 5, 1, 0), .4))
+    N.out(N("ShaderNodeEmission", Color=(.5, .66, .9, 1), Strength=N.math("ADD", N.math("MULTIPLY", e, .34), .03))); box((900, 1, 500), (0, 301, 120), m, bevel=0)
+    pool((.70, .82, 1), 7600, (.1, -.5, 0), 48)
+    area((-1, 3, 6), (2.2, 9, .6), 2, MOON, 330)
+    sun((.32, .55, -.6), MOON, .5, 1.2); world((.012, .02, .035), .6); area((0, 95, -6), (0, 60, 40), 80, (.45, .6, .85), 16000, 16)
+    haze(.007, (-160, 13, -17), (160, 229, 26), (.8, .9, 1), .45, (-8, 24)); haze(.008, (-9, -4, .0), (12, 12.8, 6), (.8, .9, 1), .4)
+    return dict(mean=.145, vignette=.5, contrast=1.3)

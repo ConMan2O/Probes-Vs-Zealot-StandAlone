@@ -162,7 +162,7 @@ public partial class Hunt {
         Item("Play","Practice against the computer on either side.",()=>Show(Form.Practice));
         Item("Multiplayer","One against one on your local network.",()=>Show(Form.Multi));
         Item("Career","Your level, your rank and what comes next.",()=>Show(Form.Career));
-        Item("Hangar","Skins, frames, banners and titles you have earned.",()=>Show(Form.Hangar));
+        Item("Hangar","Skins and their chromas, frames, banners and titles.",()=>Show(Form.Hangar));
         Item("How to play","Rules, controls and a plan for your first match.",()=>Show(Form.Help));
         Item("Options","Hotkeys, picture, sound and the look of your unit.",()=>Show(Form.Options));
         Item("Quit","Leave the game.",()=>Show(Form.Quit));

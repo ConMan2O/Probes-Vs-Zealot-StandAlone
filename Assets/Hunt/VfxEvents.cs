@@ -278,7 +278,7 @@ public partial class Hunt {
         var p=High(u.p,.6f);
         if(u==d.hunter){
             // The effects follow its fall: struck upright, first on its knees, then on its face. It stays in view all the time.
-            var body=Skins.Body(HeroModel(true));float knee=body=="Hunter_Harrow"?.6f:.75f,face=body switch{"Hunter_Harrow"=>1.35f,"Hunter_Anvil"=>1.8f,"Hunter_Oni"=>1.95f,_=>1.65f};
+            var body=Skins.Suit(HeroModel(true));float knee=body=="Hunter_Harrow"?.6f:.75f,face=body switch{"Hunter_Harrow"=>1.35f,"Hunter_Anvil"=>1.8f,"Hunter_Oni"=>1.95f,_=>1.65f};
             var chest=High(u.p,1.7f);var ground=Pos(u.p);
             fx.Flash(Vfx.Burst,chest,emberHot,1.2f,3.4f,.16f);fx.Sparks(chest,Vector3.up*.5f,1,34,amberHot,7,.11f,.8f);fx.Debris(chest,7,4.5f,.32f);
             fx.Leave(Mark.Wave,ground,Dim(emberHot,.5f),.6f,.6f,.16f,0,0,null,1.2f,.5f,8);fx.Light(chest,new Color(1,.55f,.25f),70,9,.5f);

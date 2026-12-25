@@ -55,18 +55,19 @@ public static class HuntArt
     }
     public static bool Exists(string name) => Prefab(name) || Dressed(name);
     /// <summary>A suit that shares the body of its hero and only brings its own colours.</summary>
-    static bool Dressed(string name) => Skins.Plain(name) != name && Resources.Load<Texture2D>("Tex/" + name + "_BaseColor");
+    static bool Dressed(string name) => Skins.Plain(name) != name && (Resources.Load<Texture2D>("Tex/" + name + "_BaseColor") || Skins.Paint(name) != null);
 
     static readonly Dictionary<(Material, string), Material> Burning = new();
     /// <summary>The same suit with its glow in another colour.</summary>
-    static Material Burn(Material mat, string glow)
+    static Material Burn(Material mat, string glow, Color? natural = null)
     {
+        if (glow == null && natural is Color fire) glow = "#" + ColorUtility.ToHtmlStringRGB(fire);
         if (glow == null || !mat) return mat;
         if (Burning.TryGetValue((mat, glow), out var made) && made) return made;
-        var tone = Reward.Find("g." + glow); var map = mat.HasProperty("_EmissionMap") ? mat.GetTexture("_EmissionMap") : null;
+        var tone = Reward.Find("g." + glow)?.Tone ?? natural; var map = mat.HasProperty("_EmissionMap") ? mat.GetTexture("_EmissionMap") : null;
         if (tone == null || !map || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return mat;
         const UnityEngine.Experimental.Rendering.GraphicsFormat format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB;
-        var paint = new Material(Resources.Load<Shader>("HuntGlow")); paint.SetVector("_Tone", tone.Tone.linear);
+        var paint = new Material(Resources.Load<Shader>("HuntGlow")); paint.SetVector("_Tone", tone.Value.linear);
         // Kept until the game closes, so not larger than needed: the glow is soft anyway.
         int wide = Mathf.Min(1024, map.width), high = Mathf.Min(1024, map.height);
         var board = new RenderTexture(wide, high, 0, format) { useMipMap = true, autoGenerateMips = false };
@@ -83,6 +84,7 @@ public static class HuntArt
     static Material Atlas(string name)
     {
         if (Atlases.TryGetValue(name, out var mat) && mat) return mat;
+        if (Skins.Paint(name) is { } dye) return Atlases[name] = Paint(name, dye);
         mat = Resources.Load<Material>("Mat/" + name + "_Lit");
         if (!mat)
         {
@@ -93,6 +95,42 @@ public static class HuntArt
             Dress(mat, map, Map("_Normal"), Map("_Mask"), Map("_Emission"));
         }
         return Atlases[name] = mat;
+    }
+    /// <summary>A chroma: the material of the body with its colours painted anew on the graphics card. Relief and polish are shared.</summary>
+    static Material Paint(string name, Skins.Dye dye)
+    {
+        string suit = Skins.Suit(name); var body = Atlas(suit);
+        if (!body || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return body;
+        ForgetPaint();
+        var map = body.GetTexture("_BaseMap");
+        const UnityEngine.Experimental.Rendering.GraphicsFormat format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB;
+        int wide = Mathf.Min(2048, map.width), high = Mathf.Min(2048, map.height);
+        var brush = new Material(Resources.Load<Shader>("HuntDye"));
+        brush.SetTexture("_Zones", Kit.Tex("Tex/" + suit + "_Zones")); brush.SetVector("_Mid", Skins.Middle(name));
+        var tones = new Vector4[4]; for (int i = 0; i < 4; i++) { var c = dye.tones[i].linear; tones[i] = c * Mathf.Lerp(1, .42f, c.maxColorComponent * 3.2f); } brush.SetVectorArray("_Dye", tones);
+        var board = new RenderTexture(wide, high, 0, format) { useMipMap = true, autoGenerateMips = false };
+        var last = RenderTexture.active; Graphics.Blit(map, board, brush); board.GenerateMips(); RenderTexture.active = last;
+        var own = new Texture2D(wide, high, format, UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain) { name = name + " paint", wrapMode = map.wrapMode, filterMode = FilterMode.Trilinear, anisoLevel = map.anisoLevel };
+        own.Apply(true, true); Graphics.CopyTexture(board, own);
+        board.Release(); Object.Destroy(board); Object.Destroy(brush);
+        var mat = new Material(body) { name = name + "_Lit" }; mat.SetTexture("_BaseMap", own);
+        Painted.Add((name, own)); return mat;
+    }
+    static readonly List<(string name, Texture2D map)> Painted = new();
+    /// <summary>Looking through the hangar paints one chroma after the other. Those nobody wears any more give their memory back.</summary>
+    static void ForgetPaint()
+    {
+        if (Painted.Count < 4) return;
+        var used = new HashSet<string>();
+        foreach (var rig in Object.FindObjectsByType<ModelRig>(FindObjectsInactive.Include)) used.Add(rig.model);
+        for (int i = 0; i < Painted.Count && Painted.Count >= 4; i++)
+        {
+            var (name, map) = Painted[i]; if (used.Contains(name)) continue;
+            Painted.RemoveAt(i--); Atlases.Remove(name);
+            foreach (var key in new List<(Material, string)>(Burning.Keys)) if (key.Item1 && key.Item1.GetTexture("_BaseMap") == map) { if (Burning[key]) { Object.Destroy(Burning[key].GetTexture("_EmissionMap")); Object.Destroy(Burning[key]); } Burning.Remove(key); }
+            foreach (var key in new List<Material>(Veiled.Keys)) if (!key || key.HasProperty("_BaseMap") && key.GetTexture("_BaseMap") == map) { if (Veiled[key]) Object.Destroy(Veiled[key]); Veiled.Remove(key); }
+            Object.Destroy(map);
+        }
     }
     public static void Dress(Material mat, Texture map, Texture normal, Texture mask, Texture emission)
     {
@@ -221,6 +259,32 @@ public static class HuntArt
         if (rig) rig.Override(waiting ? queued : valid ? planned : blocked, false);
     }
 
+    static Mesh edge;
+    /// <summary>The air burns around the katana.</summary>
+    static Renderer Heat(GameObject instance, Color tone)
+    {
+        Transform blade = null; foreach (var t in instance.GetComponentsInChildren<Transform>(true)) if (t.name == "Blade_R") blade = t;
+        var shader = Resources.Load<Shader>("HuntBlade"); if (!blade || !shader) return null;
+        if (!edge)
+        {
+            // The line of the cutting edge, from the guard to the tip, in metres of the blade bone.
+            const int n = 14; var at = new Vector3[n * 2]; var way = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var tris = new int[(n - 1) * 6];
+            for (int i = 0; i < n; i++)
+            {
+                float k = Mathf.Lerp(-.04f, 1.12f, i / (n - 1f));
+                for (int s = 0; s < 2; s++) { at[i * 2 + s] = BladeEdge(k); way[i * 2 + s] = (BladeEdge(k + .05f) - BladeEdge(k - .05f)).normalized; uv[i * 2 + s] = new Vector2(s * 2 - 1, k); }
+                if (i < n - 1) { int a = i * 2, b = i * 6; tris[b] = a; tris[b + 1] = a + 1; tris[b + 2] = a + 2; tris[b + 3] = a + 2; tris[b + 4] = a + 1; tris[b + 5] = a + 3; }
+            }
+            edge = new Mesh { name = "Blade heat", vertices = at, normals = way, uv = uv, triangles = tris }; edge.RecalculateBounds(); var box = edge.bounds; box.Expand(.5f); edge.bounds = box;
+        }
+        var o = new GameObject("Heat"); o.transform.SetParent(blade, false); var size = blade.lossyScale; o.transform.localScale = new Vector3(1 / size.x, 1 / size.y, 1 / size.z);
+        o.AddComponent<MeshFilter>().sharedMesh = edge; var r = o.AddComponent<MeshRenderer>();
+        r.sharedMaterial = new Material(shader) { name = "Blade heat" }; r.sharedMaterial.SetColor("_Tone", tone);
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        return r;
+    }
+    static Vector3 BladeEdge(float k) => new(0, 1.35f * k, 0);
+
     public static GameObject Spawn(string name, Vector3 position)
     {
         float scale = 1;
@@ -228,7 +292,8 @@ public static class HuntArt
         if (mark > 0) { glow = name.Substring(mark + 1); name = name.Substring(0, mark); }
         string file = name;
         string suit = !Prefab(name) && Dressed(name) ? name : null;
-        if (suit != null) file = Skins.Plain(name);
+        if (suit != null) file = Skins.Suit(name);
+        Color? natural = Skins.Paint(name)?.glow;
         while (!Prefab(file))
         {
             if (!Substitute.TryGetValue(file, out var other)) throw new System.InvalidOperationException("Missing model " + name);
@@ -246,10 +311,11 @@ public static class HuntArt
         foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
         {
             var materials = renderer.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++) materials[i] = suit != null ? Burn(Atlas(suit), glow) : Burn(Finish(materials[i], file), glow);
+            for (int i = 0; i < materials.Length; i++) materials[i] = suit != null ? Burn(Atlas(suit), glow, natural) : Burn(Finish(materials[i], file), glow);
             renderer.sharedMaterials = materials;
         }
-        root.AddComponent<ModelRig>().Setup(suit ?? file, body, instance);
+        var rig = root.AddComponent<ModelRig>(); rig.Setup(suit ?? file, body, instance);
+        if (Skins.Suit(name) == "Hunter_Oni") rig.heat = Heat(instance, Reward.Find("g." + glow)?.Tone ?? Skins.Tone(name) ?? Color.red);
         return root;
     }
 }

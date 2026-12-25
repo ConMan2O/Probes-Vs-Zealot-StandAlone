@@ -28,7 +28,7 @@ Buildings you have seen stay visible in the fog the way you last saw them. A clo
 
 ## Zealot bodies
 
-The Hangar offers the black knight in several finishes and three bodies of their own. Each has its own model, moves and portrait. They change the look only, never the rules.
+The Hangar offers four Zealot skins, Crimson, Harrow, Anvil and Oni, each with its own model, moves and portrait. Every skin comes with its own chromas, and any glow colour can be worn on top. They change the look only, never the rules.
 
 - **Harrow:** a reaper with a light scythe.
 - **Anvil:** a siege walker with a hammer.

@@ -293,8 +293,49 @@ def camera(loc, target, lens=34, focus=3., blur=.016):
     o.location = loc; o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); c.lens = lens; c.sensor_width = 36; c.clip_start = .05; c.clip_end = 2000
     f = lens / 1000; c.dof.use_dof = True; c.dof.focus_distance = focus; c.dof.aperture_fstop = f * f / (blur * .036 * (focus - f)); c.dof.aperture_blades = 7; return o
 
+def stand(blur=.019, focus=11.2):
+    """the camera of the live portrait: something that stands at (0, 0, 0) is seen with exactly this view (24 degrees, 12.5 m away, 2.9 m high, 7 degrees down)"""
+    o = camera((0, -12.5, 2.9), (0, 0, 0), 18 / math.tan(math.radians(12)), focus, blur); o.rotation_euler = (math.radians(83), 0, 0); return o
+
+def pool(color=(1, .97, .92), power=2600, at=(0, 0, 0), wide=40, frm=(-3.2, -4.2, 9.)):
+    """soft light on the floor around the model, from above and the front left"""
+    return spot(tuple(a + b for a, b in zip(at, frm)), at, wide, color, power, 1., .9)
+
+def deck(name, color, rough=.72, crack=.5, stain=.6, scale=1., speck=.5, tone=.4, metal=0.):
+    """worn ground slab: stains, fine grain, scuffs, hair cracks, every slab a little different; never mirrors"""
+    if name in _mat: return _mat[name]
+    m = _mat[name] = bpy.data.materials.new(name); N = Nodes(m); g = N.t.nodes.new("ShaderNodeNewGeometry"); P, nor = g.outputs[0], g.outputs[1]
+    big = N.noise(P, .55 * scale, 7); mid = N.noise(P, 2.6 * scale, 8, rough=.68); fine = N.noise(P, 34 * scale, 4); scr = N.noise(P, 6 * scale, 5, (1, .06, 1))
+    c = N.mix(N.ramp(mid, .3, .7), [x * .62 for x in color], [x * 1.4 for x in color]); c = N.mix(N.math("MULTIPLY", N("ShaderNodeObjectInfo", 5), tone), c, [x * .5 for x in color])
+    c = N.mix(N.math("MULTIPLY", N.ramp(big, .48, .68), stain), c, [x * .3 for x in color]); c = N.mix(N.math("MULTIPLY", N.ramp(fine, .56, .72), speck * .5), c, [min(1, x * 2.1) for x in color])
+    c = N.mix(N.math("MULTIPLY", N.ramp(scr, .6, .74), .12), c, [min(1, x * 1.9) for x in color])
+    w = N("ShaderNodeVectorMath", _set={"operation": "ADD"}, i0=P, i1=N("ShaderNodeVectorMath", _set={"operation": "SCALE"}, i0=N("ShaderNodeTexNoise", 1, Vector=P, Scale=1.6, Detail=7), Scale=.8))
+    v = N("ShaderNodeTexVoronoi", _set={"feature": "DISTANCE_TO_EDGE"}, Vector=w, Scale=.42); k = N.math("MULTIPLY", N.math("MULTIPLY", N.ramp(v, .002, .009, 1, 0), N.ramp(big, .42, .52)), crack)
+    c = N.mix(k, c, [x * .12 for x in color])
+    bev = N("ShaderNodeBevel", _set={"samples": 4}, Radius=.03); e = N.ramp(N.math("SUBTRACT", 1., N("ShaderNodeVectorMath", 1, _set={"operation": "DOT_PRODUCT"}, i0=bev, i1=nor)), .02, .16); c = N.mix(N.math("MULTIPLY", e, .5), c, [min(1, x * 2.) for x in color])
+    h = N.math("SUBTRACT", N.math("ADD", N.math("MULTIPLY", fine, .35), mid), N.math("MULTIPLY", k, 1.2))
+    N.out(N("ShaderNodeBsdfPrincipled", Base_Color=c, Metallic=metal, Roughness=N.ramp(N.math("ADD", big, N.math("MULTIPLY", mid, .5)), .55, 1., rough + .12, rough - .14), Normal=N("ShaderNodeBump", Strength=.45, Distance=.016, Height=h))); return m
+
+def decal(name, color, cover=.85, rough=.8, wear=.5, scale=7., fx=0., fy=0., tread=0., blob=False):
+    """thin layer on the ground with worn holes: paint, tyre marks, oil. fx, fy = soft edge as a part of the width / length"""
+    if name in _mat: return _mat[name]
+    m = _mat[name] = bpy.data.materials.new(name); N = Nodes(m); P = N("ShaderNodeNewGeometry", 0); G = N("ShaderNodeTexCoord", 0); X, Y = (N("ShaderNodeSeparateXYZ", i, i0=G) for i in (0, 1))
+    a = N.math("ADD", N.math("MULTIPLY", N.noise(P, scale, 9, rough=.72), .7), N.math("MULTIPLY", N.noise(P, scale * .16, 4), .3)); al = N.ramp(a, wear * .6 + .14, wear * .6 + .24)
+    dx, dy = (N.math("SUBTRACT", .5, N.math("ABSOLUTE", N.math("SUBTRACT", q, .5))) for q in (X, Y))
+    if fx: al = N.math("MULTIPLY", al, N.ramp(dx, 0, fx))
+    if fy: al = N.math("MULTIPLY", al, N.ramp(dy, 0, fy))
+    if tread: al = N.math("MULTIPLY", al, N.ramp(N.math("SINE", N.math("MULTIPLY", N.math("ADD", N.math("MULTIPLY", Y, tread), N.math("MULTIPLY", dx, 1.6)), 6.283)), -.9, .9, .55, 1.))
+    if blob: r = N("ShaderNodeVectorMath", 1, _set={"operation": "DISTANCE"}, i0=G, i1=(.5, .5, 0)); r = N.math("ADD", r, N.math("MULTIPLY", N.math("SUBTRACT", N.noise(P, 2.2, 6), .5), .5)); al = N.math("MULTIPLY", N.ramp(r, .2, .42, 1, 0), N.ramp(a, .2, .5, .6, 1))
+    c = N.mix(N.ramp(N.noise(P, 3, 6), .3, .7), [x * .55 for x in color], color)
+    N.out(N("ShaderNodeMixShader", i0=N.math("MULTIPLY", al, cover), i1=N("ShaderNodeBsdfTransparent"), i2=N("ShaderNodeBsdfPrincipled", Base_Color=c, Roughness=rough))); return m
+
+def patch(w, l, loc, mat, rot=0):
+    """flat rectangle on the ground, w across, l along"""
+    return place(_cached(("patch", w, l), lambda: _flat(w, l)), mat, loc, (0, 0, rot))
+def _flat(w, l): me = bpy.data.meshes.new("patch"); me.from_pydata([(-w / 2, -l / 2, 0), (w / 2, -l / 2, 0), (w / 2, l / 2, 0), (-w / 2, l / 2, 0)], [], [(0, 1, 2, 3)]); me.update(); return me
+
 # ---------------------------------------------------------------- render, grade
-def render(path, size=512, samples=160, mean=.165, bloom=.10, vignette=.25, contrast=1.22, sat=.85, tint=(1, 1, 1), bounces=6):
+def render(path, size=512, samples=160, mean=.165, bloom=.10, vignette=.25, contrast=1.22, sat=.85, tint=(1, 1, 1), bounces=6, expo=None):
     s = bpy.context.scene; s.render.engine = "CYCLES"; p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "OPTIX"; p.get_devices()
     for d in p.devices: d.use = d.type == "OPTIX"
     c = s.cycles; c.device = "GPU"; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .012; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
@@ -304,7 +345,7 @@ def render(path, size=512, samples=160, mean=.165, bloom=.10, vignette=.25, cont
     r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_depth = "16"; r.image_settings.color_mode = "RGB"; r.filepath = path + ".exr"; bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(path + ".exr"); a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); os.remove(path + ".exr")
     a = np.maximum(a.reshape(size, size, 4)[::-1, :, :3], 0); print("raw mean", a.mean(), "max", a.max())
-    png.write(path, grade(a, mean, bloom, vignette, contrast, sat, tint)); print("wrote", os.path.basename(path), stats(png.read(path)))
+    b, e = grade(a, mean, bloom, vignette, contrast, sat, tint, expo); png.write(path, b); print("wrote", os.path.basename(path), stats(png.read(path))); return e
 
 def _blur(a, s):
     n = int(3 * s) + 1; k = np.exp(-np.arange(-n, n + 1) ** 2 / (2 * s * s)); k /= k.sum(); m = a.shape[0] + 2 * n; f = np.fft.rfft(k, m + len(k))
@@ -312,16 +353,17 @@ def _blur(a, s):
         b = np.moveaxis(a, ax, -1); b = np.pad(b, [(0, 0), (0, 0), (n, n)], "edge"); b = np.fft.irfft(np.fft.rfft(b, m + len(k), axis=-1) * f, m + len(k), axis=-1)[..., 2 * n:2 * n + a.shape[ax]]; a = np.moveaxis(b, -1, ax)
     return a
 
-def grade(a, mean, bloom, vignette, contrast, sat, tint):
+def grade(a, mean, bloom, vignette, contrast, sat, tint, expo=None):
     """exposure to a wanted mean code value, soft shoulder below clipping, glow, vignette, desaturation, dither"""
     n = a.shape[0]; g = sum(w * _blur(np.minimum(a, 8 * a.mean() + 2), n * s) for w, s in ((.5, .008), (.3, .03), (.2, .09))); a = a * (1 - bloom) + g * bloom
     y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; a = a * (1 - vignette * np.clip((x * x + y * y) / 1.6, 0, 1))[..., None] * np.array(tint)
-    a = np.maximum(a - .55 * np.percentile(a, 2, (0, 1)), 0); l = png.luma(a)[..., None]; a = np.maximum(l + (a - l) * sat, 0); lo, hi = 1e-3, 1e4
+    black = expo[1] if expo else .55 * np.percentile(a, 2, (0, 1)); a = np.maximum(a - black, 0); l = png.luma(a)[..., None]; a = np.maximum(l + (a - l) * sat, 0); lo, hi = 1e-3, 1e4
     def curve(e):
         v = a * e; m = v.max(-1, keepdims=True); t = .8 * (1 - np.exp(-(m / .8) ** contrast)); return png.srgb(v * (t / np.maximum(m, 1e-6)))
     for _ in range(36):
         e = (lo * hi) ** .5; lo, hi = (e, hi) if png.luma(curve(e)).mean() < mean else (lo, e)
-    print("exposure %.2f" % e); return curve(e) + (np.random.default_rng(1).random((n, n, 1)) - .5) / 255 * 1.2
+    if expo: e = expo[0]
+    print("exposure %.2f" % e); return curve(e) + (np.random.default_rng(1).random((n, n, 1)) - .5) / 255 * 1.2, (e, black)
 
 def stats(a):
     n = a.shape[0]; l = png.luma(a); q = lambda x0, x1, y0, y1: round(float(l[int(y0 * n):int(y1 * n), int(x0 * n):int(x1 * n)].mean()), 3)
