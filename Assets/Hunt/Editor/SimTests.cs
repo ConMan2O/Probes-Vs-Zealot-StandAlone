@@ -493,7 +493,14 @@ public static partial class SimTests
         Same("mines back to normal",d.GasMultiplier,d.Pace(mine),.001);
         double before = d.rules.minerals;
         gen = Build(d,0); Same("returns one tier lower",5,gen.level); Same("with that life",300000,gen.hp); Check("for free",d.rules.minerals >= before);
-        d.Order(false,150,Route.Cell(gen.p)); gen = Build(d,0); Same("after a salvage it starts again",1,gen.level);
+        // Called off while it is going up, it keeps its tier for the next try.
+        d.HurtField(gen,Rules.HP(0,5)+10); int spot = Free(d,0); Put(d,0,spot); Same("then tier 4",4,d.buildings[spot].level);
+        d.Order(false,165,spot); Check("called off",!d.buildings.ContainsKey(spot)); Same("still tier 4 next",4,d.FirstTier);
+        gen = Build(d,0); Same("and it is",4,gen.level); Same("free tiers are worth no gas",0,Duel.Worth(gen).gas); Same("nor minerals",0,Duel.Worth(gen).ore);
+        gen.level = 5; Same("a paid tier is",Rules.Cost(0,5),Duel.Worth(gen).gas); gen.level = 4;
+        // Chrono Boost runs out for a miner that waits or rides, too.
+        var idle = d.workers[0]; d.Order(false,180,idle.id); Check("it waits",idle.held); idle.boost = 5; Wait(d,6); Same("boost runs out",0,idle.boost);
+        before = d.rules.minerals; d.Order(false,150,Route.Cell(gen.p)); Same("salvage pays nothing for it",before,d.rules.minerals); gen = Build(d,0); Same("after a salvage it starts again",1,gen.level);
         foreach (int id in new[] { 9,10,24,26,28 }) Check("retired "+id,d.Requirement(id) != "");
     }
 

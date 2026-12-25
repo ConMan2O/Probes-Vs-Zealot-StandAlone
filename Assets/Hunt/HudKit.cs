@@ -234,6 +234,8 @@ public sealed class Bar:VisualElement {
         trail=new VisualElement().Ghost().Pin(well,0,0,float.NaN,0);trail.style.backgroundColor=new Color(1,.86f,.62f,.75f);
         fill=new VisualElement().Ghost().Image("Panels/fill",tone=color).Pin(well,0,0,float.NaN,0);
         text=new Txt(size,Color.white,TextAnchor.MiddleCenter,false).Fill(this);
+        // Darker behind the number, so it reads over a bright bar and its cuts.
+        text.style.textShadow=new TextShadow{offset=new Vector2(0,1),blurRadius=3,color=new Color(0,0,0,1)};
     }
     public void Set(float value,Color? color=null){
         value=float.IsNaN(value)?0:Mathf.Clamp01(value);

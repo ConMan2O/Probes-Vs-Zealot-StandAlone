@@ -40,10 +40,14 @@ public partial class Hunt {
             if(Cover(q.x,q.z)>q.y-.35f)return r;
             foreach(var m in World.Minerals)if((new Vector2(m.x,m.z)-flat).sqrMagnitude<3.6f&&World.Height(m.x,m.z)+2.6f>q.y)return r;
             foreach(var b in d.buildings.Values)if((b.p-flat).sqrMagnitude<2.6f&&Duel.H(b.p)+2.6f>q.y)return r;
-            if((d.home-flat).sqrMagnitude<14&&Duel.H(d.home)+4>q.y)return r;
+            // Vehicles and the other hero stand in the way as well.
+            foreach(var f in d.forces)if(f.kind==Duel.Transport&&Blocks(f,aim,flat,1.1f+.25f*f.level)&&Duel.H(f.p)+2.2f>q.y)return r;
+            if(d.active&&Blocks(d.hunter,aim,flat,1.3f)&&Duel.H(d.hunter.p)+3>q.y)return r;
+            if((d.home-flat).sqrMagnitude<8.5f&&Duel.H(d.home)+4>q.y)return r;
         }
         return reach;
     }
+    static bool Blocks(Duel.Unit u,Vector3 aim,Vector2 at,float wide)=>u.hp>0&&(u.p-new Vector2(aim.x,aim.z)).sqrMagnitude>.1f&&(u.p-at).sqrMagnitude<wide*wide;
     /// <summary>How much of a unit is hidden from a camera at this place, from the feet to the horns: 0 is all in view.</summary>
     static float Hidden(Vector3 eye,Vector2 p,float tall){
         float ground=Duel.H(p);int hit=0;
@@ -107,7 +111,7 @@ public partial class Hunt {
             cam.fieldOfView=Mathf.Lerp(30,40,rise);
         }else if(outroAt>0&&d.winner!=0){
             float t=now-outroAt;
-            Stand(Fallen,heading+cineLead+t*3.2f,cineTilt,4.4f-Mathf.Min(t,6)*.12f,Ease(t/1.7f));
+            Stand(Fallen,heading+cineLead+t*3.2f,cineTilt,(Fallen==d.hunter?4.4f:2.7f)-Mathf.Min(t,6)*.1f,Ease(t/1.7f));
             cam.fieldOfView=Mathf.Lerp(40,34,Ease(t/1.7f));
         }
         void Stand(Duel.Unit u,float yaw,float pitch,float far,float weight){

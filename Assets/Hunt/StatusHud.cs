@@ -165,7 +165,7 @@ public partial class Hunt {
         kindText=Kit.Text(singleBox,"",330,17,166,15,steel,TextAnchor.MiddleRight,false,28);
         lifeBar=new Bar(mint,15).At(singleBox,196,48,300,22);
         // The same blocks as on the bars in the field.
-        for(int i=1;i<20;i++){var cut=new VisualElement().Ghost().At(lifeBar,2+296*i/20,2,2,18);cut.style.backgroundColor=new Color(.01f,.03f,.04f,.8f);}
+        for(int i=1;i<20;i++){var cut=new VisualElement().Ghost().At(lifeBar,2+296*i/20,2,2,18);cut.style.backgroundColor=new Color(.01f,.03f,.04f,.5f);}
         lifeBar.text.BringToFront();BuildCargo();
         shieldBar=new Bar(new Color(.35f,.75f,1),13).At(singleBox,196,71,300,16);
         workBar=new Bar(amber,14).At(singleBox,196,71,300,19);
@@ -288,7 +288,7 @@ public partial class Hunt {
         if(u!=null&&!group){
             float max=MaxHealth(u),f=u.hp/max;
             if(shownUnit!=u){lifeBar.Snap();shieldBar.Snap();workBar.Snap();}
-            lifeBar.Set(f,f<.28f?new Color(1,.25f,.15f):f<.6f?new Color(1,.75f,.25f):new Color(.25f,.9f,.55f));
+            lifeBar.Set(f,f<.28f?new Color(1,.25f,.15f):f<.6f?new Color(.88f,.60f,.16f):new Color(.15f,.68f,.40f));
             float shieldMax=u==d.hunter?0:Duel.MaxShield(u);
             shieldBar.Show(shieldMax>0);
             if(shieldMax>0)shieldBar.Set(u.shield/shieldMax);

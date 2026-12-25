@@ -458,8 +458,7 @@ public partial class Hunt {
             case 5:UpgradeTip(u,t);break;
             case 7:t.title="Destroy";t.body="Removes the structure at once without a refund.";t.note="Press twice.";break;
             case 150:t.title="Salvage";t.body="Removes the structure and returns everything it cost.";t.note="Press twice.";
-                t.Row("Gas",Rules.TotalGas(u.kind,u.level)>0||u.kind<4?Kit.Compact(Rules.TotalGas(u.kind,u.level)):Kit.Compact(Duel.Plans[u.plan].gas));
-                if(Rules.TotalOre(u.kind,u.level)>0)t.Row("Minerals",Kit.Compact(Rules.TotalOre(u.kind,u.level)));
+                var worth=Duel.Worth(u);t.Row("Gas",Kit.Compact(worth.gas));if(worth.ore>0)t.Row("Minerals",Kit.Compact(worth.ore));
                 if(u.kind==0&&u.level>1)t.note="Press twice. Leaves a pallet worth "+Kit.Compact(Duel.PalletWorth(u.level-1))+" minerals for the "+HunterName+".";break;
             case 74:t.title="Salvage the base";t.body="After 5 seconds returns the full cost of generators, walls, turrets, markets and depots. You can cancel.";break;
             case 75:t.title="Cancel salvage";break;

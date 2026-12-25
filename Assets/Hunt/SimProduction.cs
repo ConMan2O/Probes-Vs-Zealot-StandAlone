@@ -255,6 +255,8 @@ public partial class Duel {
             case 165:{
                 if(b.build<=0)return Deny(op);
                 rules.minerals+=Plans[b.plan].gas;ore+=Plans[b.plan].ore;
+                // A Generator that came back keeps its tier for the next try.
+                if(b.kind==0&&b.granted>1)fallen=b.granted+1;
                 Raise(Fx.UpgradeCancelled,b.p,b,b.level,b.kind);
                 Remove(b);return true;
             }

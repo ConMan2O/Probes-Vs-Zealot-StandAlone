@@ -179,11 +179,11 @@ public partial class Duel {
     public const float LoadTime=4;
     void TickWorkers(){
         foreach(var u in workers){
+            u.boost=Decay(u.boost);
             if(u.carrier!=null)continue;
             float pace=Pace(u);
             if(u.held){if(u.path.Count>0)Move(u,4*pace);continue;}
             var j=jobs[u];
-            u.boost=Decay(u.boost);
             if(j.vein<0){
                 if(u.path.Count>0){Move(u,4*pace);continue;}
                 if(j.idle>0){j.idle=Decay(j.idle);continue;}

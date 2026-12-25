@@ -135,8 +135,8 @@ public partial class Hunt {
         }
         marks.Commit();
         float life=me.hp/MaxHealth(me);
-        hurtGlow=Mathf.MoveTowards(hurtGlow,0,Time.unscaledDeltaTime*1.3f);
-        float low=life<.35f&&d.winner==0?(.35f-life)/.35f*(.45f+.25f*Mathf.Sin(now*5)):0;
-        vignette.style.unityBackgroundImageTintColor=new Color(1,.1f,.05f,Mathf.Clamp01(Mathf.Max(hurtGlow,low)));
+        hurtGlow=Mathf.MoveTowards(hurtGlow,0,Time.unscaledDeltaTime*.8f);
+        float low=life<.35f&&d.winner==0?(.35f-life)/.35f*(.30f+.08f*Mathf.Sin(now*3)):0;
+        vignette.style.unityBackgroundImageTintColor=new Color(.80f,.06f,.03f,Mathf.Clamp01(Mathf.Max(hurtGlow,low)));
     }
 }

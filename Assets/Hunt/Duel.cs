@@ -14,6 +14,7 @@ public partial class Duel
         public int action,goal=-1,patrolOrigin=-1;
         public Unit foe;
         public float upgrade,upgradeTime,build,buildTime,scan,boost,yieldRate,guns,range;
+        public int granted;                         // tier a Generator started at for free
         public int staff,plan,rally=-1;             // rally: cell its new units or passengers go to
         public float hp,reload,shield,lastHurt=-99;
         public int kind,level=1,target=-1;

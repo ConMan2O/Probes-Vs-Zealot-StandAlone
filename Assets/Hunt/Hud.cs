@@ -192,7 +192,10 @@ public partial class Hunt {
         const float w=356;
         var s=tipBox.style;
         float x=Mathf.Clamp(at.center.x-w/2,10,W-w-10);
-        if(kind==Side){
+        // Above the command card, unless a window stands there: the panel in the middle stays readable.
+        if(cardBox!=null&&dock==cardBox.worldBound&&shopBox?.Shown()!=true&&powerBox?.Shown()!=true){
+            x=W-w-10;s.top=StyleKeyword.Auto;s.bottom=H-dock.y+34;
+        }else if(kind==Side){
             x=dock.x-w-8;if(x<8)x=dock.xMax+8;
             float tall=tipBox.layout.height;if(float.IsNaN(tall))tall=200;
             s.top=Mathf.Clamp(at.y,8,Mathf.Max(8,H-tall-8));s.bottom=StyleKeyword.Auto;

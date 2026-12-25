@@ -146,7 +146,7 @@ public partial class Duel {
         if(need!="")return Deny(PlanBase+id,need);
         rules.minerals-=plan.gas;ore-=plan.ore;
         var b=Enlist(new Unit(Center(cell,Width(id)),plan.kind,1){level=plan.tier,plan=id,build=plan.time,buildTime=plan.time});
-        if(plan.kind==0){b.level=FirstTier;fallen=0;}
+        if(plan.kind==0){b.level=b.granted=FirstTier;fallen=0;}
         b.hp=MaxLife(b)*.1f;
         if(plan.kind==9)b.yieldRate=Rules.Income(plan.tier);
         buildings[cell]=b;
@@ -188,9 +188,14 @@ public partial class Duel {
     // Refund value of generators, walls, turrets, markets and the depot.
     static bool Salvageable(Unit b)=>b.kind<=4&&b.build<=0&&!b.sacred;
     public float salvage;
-    void SalvageOne(Unit b){
-        int gas=b.kind==4?Plans[b.plan].gas:Rules.TotalGas(b.kind,b.level),minerals=Rules.TotalOre(b.kind,b.level);
+    /// <summary>What a structure cost, a running upgrade included. Tiers that came for free are worth nothing.</summary>
+    public static (int gas,int ore) Worth(Unit b){
+        int gas=b.kind==4?Plans[b.plan].gas:Rules.TotalGas(b.kind,b.level)-Rules.TotalGas(b.kind,b.granted),minerals=Rules.TotalOre(b.kind,b.level)-Rules.TotalOre(b.kind,b.granted);
         if(b.upgrade>0){gas+=Rules.Cost(b.kind,b.level+1);minerals+=Rules.OreCost(b.kind,b.level+1);}
+        return (gas,minerals);
+    }
+    void SalvageOne(Unit b){
+        var (gas,minerals)=Worth(b);
         rules.minerals+=gas;ore+=minerals;
         Raise(Fx.Salvaged,b.p,b,gas+minerals,b.kind);
         Remove(b);

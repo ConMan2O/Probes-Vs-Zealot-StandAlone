@@ -95,7 +95,7 @@ public partial class Hunt {
             case Fx.Hit:
                 if(u==null)break;
                 if(u==d.hunter)tally.taken+=e.value;else tally.dealt+=e.value;
-                if(u==me)hurtGlow=Mathf.Clamp(hurtGlow+.25f+e.value/MaxHealth(me)*1.5f,0,.85f);
+                if(u==me)hurtGlow=Mathf.Clamp(hurtGlow+.10f+e.value/MaxHealth(me),0,.32f);
                 if(Own(u))FloatNumber(u,e.p,e.value,1);
                 else if(d.Visible(u,red)||u.hp<=0&&d.Seen(e.p,red))FloatNumber(u,e.p,e.value,0);
                 break;
@@ -139,7 +139,7 @@ public partial class Hunt {
             case 8:if(!red)Notify("Salvaging the base in 5s","salvage",null,true);break;
             case 10:
                 if(red){surge=e.p;surgeUntil=d.time+12;Notify("Generator upgrading","gas",e.p,false);}
-                else Notify(HunterName+" senses it","gas",null,true);break;
+                else Notify(HunterName+" knows the region","gas",null,true);break;
             case 9:if(!red)Notify("Supply blocked","supply",null,true);break;
         }
     }

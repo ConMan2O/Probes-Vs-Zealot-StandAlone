@@ -82,7 +82,7 @@ def simple():
     put(im,hexc("020407"),cv(d)*.92); put(im,hexc("4a5b6b"),band(d,-1.5,0)*.7); png(OUT/"trough.png",im)
     im=comp(w,h); g=(.62+.55*np.exp(-((y-8)/6)**2)-.18*(y/h))[...,None]; im[...,:3]=np.clip(g,0,1); im[...,3]=1; png(OUT/"fill.png",im)
     n=256; x,y=G(n,n); u,v=(x/n-.5)*2,(y/n-.5)*2; r=(abs(u)**3+abs(v)**3)**(1/3)
-    im=comp(n,n); im[...,:3]=1; im[...,3]=np.clip((r-.55)/.75,0,1)**1.7; png(OUT/"vignette.png",im)
+    im=comp(n,n); im[...,:3]=1; im[...,3]=np.clip((r-.78)/.48,0,1)**1.8; png(OUT/"vignette.png",im)
     im=comp(n,n); im[...,:3]=1; im[...,3]=np.clip(1-np.hypot(u,v),0,1)**2; png(OUT/"glow.png",im)
     im=np.ones((8,256,4)); im[...,3]=np.clip(1-np.linspace(0,1,256)**1.6,0,1); png(OUT/"fade.png",im)
     im=np.ones((256,8,4)); im[...,3]=(np.linspace(0,1,256)**1.5)[:,None]; png(OUT/"rise.png",im)

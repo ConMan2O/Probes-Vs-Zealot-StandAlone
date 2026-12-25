@@ -234,7 +234,7 @@ public sealed class Btn:Pick {
     readonly Txt label;readonly VisualElement mark;readonly bool main;
     public Btn(string text,Action click,bool main=false,string glyph=null,float size=18,Color? tone=null):base(tone??(main?Ink.gold:Ink.teal),click){
         this.main=main;if(main){body=.95f;line=.8f;warm=.17f;}
-        label=Ink.Caps(this,text,0,0,0,size,Ink.white,TextAnchor.MiddleCenter);label.Pin(this,glyph==null?0:34,0,0,0);label.style.width=label.style.height=StyleKeyword.Auto;
+        label=Ink.Caps(this,text,0,0,0,size,Ink.white,TextAnchor.MiddleCenter);label.Pin(this,glyph==null?0:34,0,glyph==null?0:34,0);label.style.width=label.style.height=StyleKeyword.Auto;
         if(glyph!=null){mark=new VisualElement().Ghost().Image(glyph.Contains("/")?glyph:"Glyphs/"+glyph).Pin(this,18,float.NaN,float.NaN,float.NaN,20,20);mark.style.top=Length.Percent(50);mark.style.marginTop=-10;}
         Paint();
     }

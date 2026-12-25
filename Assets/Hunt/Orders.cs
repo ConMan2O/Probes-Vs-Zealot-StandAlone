@@ -394,6 +394,10 @@ public partial class Hunt {
                 var p=ProjectUnit(u);
                 if(u.kind==hit.kind&&p.x>=0&&p.x<Screen.width&&p.y>=0&&p.y<Screen.height&&!selection.Contains(u))selection.Add(u);
             }
+            if(hit.kind==Duel.Miner)foreach(var w in d.workers){
+                var p=ProjectUnit(w);
+                if(w.carrier==null&&p.x>=0&&p.x<Screen.width&&p.y>=0&&p.y<Screen.height&&!selection.Contains(w))selection.Add(w);
+            }
         }else if(!Shift){selection.Clear();selection.Add(hit);}
         else if(!selection.Remove(hit))selection.Add(hit);
         if(selected!=null)Sound.Select(red);
@@ -405,7 +409,6 @@ public partial class Hunt {
         Vector2 off=cursor-(Vector2)cam.WorldToScreenPoint(Pos(d.home)+Vector3.up*1.1f);
         return Mathf.Abs(off.x)<2.3f*wide&&Mathf.Abs(off.y)<2.1f*wide;
     }
-    /// <summary>Is a Blink waiting for its direction?</summary>
     /// <summary>The centre and radius of the scan that is being aimed.</summary>
     bool ScanAim(out Vector2 at,out float reach){
         at=default;reach=0;
@@ -419,6 +422,7 @@ public partial class Hunt {
         if(!OverWorld(cursor))return false;
         at=Route.At(hover);return reach>0;
     }
+    /// <summary>Is a Blink waiting for its direction?</summary>
     bool Blinking=>mode==173||mode==71&&!red&&d.secondary is 5 or 8;
     Duel.Unit Blinker=>mode==173?selected==me?d.ride:selected:me;
     /// <summary>Pulls a point beyond the edge of the grid back along the line from the unit, so the direction stays true.</summary>

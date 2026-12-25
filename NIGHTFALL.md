@@ -51,7 +51,7 @@ Press B to switch the existing command grid to Build. The rows use Q W E R, A S 
 Generators reach level 10, walls reach tier 18 and turrets reach tier 14. Turrets earn up to eight stacks of +3.5% generator income each. The points needed rise over time. Upgrade early turrets before their points expire, starting at five minutes.
 
 Look for mineral crates every 25 seconds. Move the runner next to a crate within a minute to collect it. After ten minutes, collecting also pays the hunter. Press F3 to move the camera to the latest attack.
- Hover for cost and requirements. Salvage returns 75% of completed construction costs on eligible structures after a five second delay. Open Salvage again to cancel. Options changes local appearance and size.
+ Hover for cost and requirements. Salvage returns the full cost of a structure at once, salvaging the whole base takes five seconds and can be cancelled. Tiers a rebuilt Generator got back for free are not paid out. Options changes local appearance and size.
 
 ## Match strategy
 * Hunter — Search ramps and high ground. Move adjacent to targets to attack automatically. Damaging structures pays credits. Return within six units of the shop to heal and buy gear using the bottom bar. Cloaked units and buildings in your sight leave a faint shimmer, clearer while they move. You can attack them only once you are a step beyond blade reach.
