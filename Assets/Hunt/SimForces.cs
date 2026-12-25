@@ -139,7 +139,7 @@ public partial class Duel {
             float distance=(at-u.p).sqrMagnitude;
             if(distance<1||distance>range*range||c==here&&!wide)continue;
             if(wide?!Route.WideOpen(c,blocks):!Open(c))continue;
-            if(seen&&!Seen(at,false))continue;
+            if(seen&&!Lit(at))continue;
             nearest=miss;best=c;
         }
         return best;
@@ -155,7 +155,7 @@ public partial class Duel {
     bool Board(Unit u){
         if(u==null||u.kind!=Transport||ride!=null||channel>0||!Sight(runner.p,u.p,3)){refusal="Move closer to the transport";return false;}
         if(SeatsUsed(u)>=Capacity(u.level)){refusal="Transport full";return false;}
-        Halt(runner,17);
+        Halt(runner,17);mending=null;
         ride=u;runner.p=u.p;
         Raise(Fx.Ability,u.p,runner,0,175,false,u.p,u);
         return true;

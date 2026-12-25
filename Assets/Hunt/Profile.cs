@@ -66,7 +66,7 @@ using UnityEngine;
             if(folder!=null)return folder;
             folder=Application.persistentDataPath;
 #if NIGHTFALL_PAIR_TESTS
-            folder=Path.Combine(folder,"tests"+Environment.GetEnvironmentVariable("NF_PAIR")+(uint)Animator.StringToHash(Application.dataPath));
+            folder=Path.Combine(folder,"tests"+Environment.GetEnvironmentVariable("NF_PAIR")+Environment.GetEnvironmentVariable("NF_LANE")+(uint)Animator.StringToHash(Application.dataPath));
             if(Environment.GetEnvironmentVariable("NF_KEEP")!="1"&&Directory.Exists(folder))Directory.Delete(folder,true);
 #endif
             return folder;
@@ -80,7 +80,10 @@ using UnityEngine;
     static Profile Read(string path){
         try{
             if(!File.Exists(path))return null;
-            string text=File.ReadAllText(path);if(!text.Contains("\"version\""))return null;
+            string text=null;
+            // Another program may hold the file for a moment. That is not damage.
+            for(int i=0;text==null;i++)try{text=File.ReadAllText(path);}catch(IOException) when(i<5){System.Threading.Thread.Sleep(60);}
+            if(!text.Contains("\"version\""))return null;
             var p=JsonUtility.FromJson<Profile>(text);
             return p==null||p.version<1?null:p.Sound();
         }catch(Exception){return null;}

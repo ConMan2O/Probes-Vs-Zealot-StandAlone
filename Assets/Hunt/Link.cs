@@ -13,7 +13,12 @@ public sealed class Link:IDisposable {
     Task pending;
     Task<TcpClient> incoming;
     NetworkStream stream;
-    const int Port=42771;
+#if NIGHTFALL_PAIR_TESTS
+    // Several tests side by side: each pair of players talks on a port of its own.
+    public static readonly int Port=42771+(int.TryParse(Environment.GetEnvironmentVariable("NF_LANE"),out int lane)?lane:0);
+#else
+    public const int Port=42771;
+#endif
     public const int Life=1;
     public bool guest;
     public bool Connect(string address){

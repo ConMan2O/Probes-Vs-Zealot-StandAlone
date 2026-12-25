@@ -166,7 +166,7 @@ public partial class Hunt {
             var tone=new Color32(90,255,190,(byte)(150+100*Mathf.Sin(Time.time*6)));
             radarMarks.Box(x0,y0,w,2,tone);radarMarks.Box(x0,y0+h-2,w,2,tone);radarMarks.Box(x0,y0,2,h,tone);radarMarks.Box(x0+w-2,y0,2,h,tone);
         }
-        foreach(var drop in d.drops)if(d.Seen(drop.p,red))Blip(ChartPoint(drop.p),2.6f,new Color32(255,190,60,255));
+        foreach(var drop in d.drops)if(Bright(drop.p))Blip(ChartPoint(drop.p),2.6f,new Color32(255,190,60,255));
         if(red&&trail.HasValue&&d.time-trailTime>.5f){
             // Where the prey was last seen. The mark cools down over a minute.
             float cool=Mathf.Clamp01((d.time-trailTime)/60);var p=ChartPoint(trail.Value);

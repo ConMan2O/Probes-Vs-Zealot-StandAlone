@@ -15,7 +15,7 @@ public partial class Hunt {
                 obj=HuntArt.Spawn("Pallet",Pos(drop.p));crates.Add(drop,obj);
                 obj.transform.localScale*=.75f;
             }
-            bool visible=d.Seen(drop.p,red);
+            bool visible=Bright(drop.p);
             obj.SetActive(visible);
             if(!visible)continue;
             obj.transform.position=Pos(drop.p)+Vector3.up*(.33f+.1f*Mathf.Sin(Time.time*3));
@@ -109,6 +109,7 @@ public partial class Hunt {
         echoes.Clear();
         Forget();ClearPlans();views.Clear();models.Clear();miners.Clear();corpses.Clear();gone.Clear();
         viewCursor=0;viewTime=-1;
+        Sound.Weight=Skins.Body(HeroModel(true)) switch{"Hunter_Anvil"=>.74f,"Hunter_Harrow"=>1.12f,"Hunter_Oni"=>1.04f,_=>1};
         Track(d.runner,HeroModel(false));Track(d.hunter,HeroModel(true));
     }
     UnitView Track(Duel.Unit u,string model){
@@ -386,6 +387,7 @@ public partial class Hunt {
             r.root.transform.SetParent(v.at,true);
             if(own!=null&&own.aboard==null){r.from=own.at.position;r.time=Time.time;}
             if(who!=null&&who.kind==Duel.Miner)r.rig.Look(0,MinerTones[Mathf.Clamp(who.level,1,9)-1]);
+            if(who!=null&&who==d.runner&&!red&&finish!=0&&ColorUtility.TryParseHtmlString("#"+colors[finish],out var tint))r.rig.Look(0,tint);
             v.riders.Add(r);
         }
         r.stamp=viewStamp;

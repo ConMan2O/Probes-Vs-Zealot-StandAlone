@@ -67,9 +67,11 @@ public static class HuntArt
         if (tone == null || !map || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return mat;
         const UnityEngine.Experimental.Rendering.GraphicsFormat format = UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB;
         var paint = new Material(Resources.Load<Shader>("HuntGlow")); paint.SetVector("_Tone", tone.Tone.linear);
-        var board = new RenderTexture(map.width, map.height, 0, format) { useMipMap = true, autoGenerateMips = false };
+        // Kept until the game closes, so not larger than needed: the glow is soft anyway.
+        int wide = Mathf.Min(1024, map.width), high = Mathf.Min(1024, map.height);
+        var board = new RenderTexture(wide, high, 0, format) { useMipMap = true, autoGenerateMips = false };
         var last = RenderTexture.active; Graphics.Blit(map, board, paint); board.GenerateMips(); RenderTexture.active = last;
-        var own = new Texture2D(map.width, map.height, format, UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain) { name = map.name + " " + glow, wrapMode = map.wrapMode, filterMode = FilterMode.Trilinear, anisoLevel = map.anisoLevel };
+        var own = new Texture2D(wide, high, format, UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain) { name = map.name + " " + glow, wrapMode = map.wrapMode, filterMode = FilterMode.Trilinear, anisoLevel = map.anisoLevel };
         own.Apply(true, true); Graphics.CopyTexture(board, own);
         board.Release(); Object.Destroy(board); Object.Destroy(paint);
         made = new Material(mat) { name = mat.name + " " + glow }; made.SetTexture("_EmissionMap", own);

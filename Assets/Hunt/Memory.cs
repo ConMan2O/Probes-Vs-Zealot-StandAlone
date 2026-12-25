@@ -25,6 +25,8 @@ public partial class Hunt {
         foreach(int key in faded){Destroy(ghosts[key].root);ghosts.Remove(key);}
         faded.Clear();
     }
+    /// <summary>Things on the ground: a cloaked Zealot does not hide them from the Probe.</summary>
+    bool Bright(Vector2 p)=>red?d.Seen(p,true):d.Lit(p);
     void Recall(Duel.Unit u,UnitView v){
         int key=Route.Cell(u.p);
         if(ghosts.TryGetValue(key,out var old))Destroy(old.root);

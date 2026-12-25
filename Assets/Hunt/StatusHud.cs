@@ -294,7 +294,7 @@ public partial class Hunt {
             if(shieldMax>0)shieldBar.Set(u.shield/shieldMax);
             float left=u.build>0?u.build:u.upgrade>0?u.upgrade:0,total=u.build>0?u.buildTime:u.upgradeTime;
             Timers(u);bool timed=left<=0&&running.Count>0;
-            workBar.Show(left>0||timed);workBar.style.top=shieldMax>0?97:77;
+            workBar.Show(left>0||timed);cargoText.Show(!(left>0||timed));workBar.style.top=shieldMax>0?97:77;
             if(left>0)workBar.Set(total>0?1-left/total:0,amber);
             else if(timed){workBar.Set(running[0].part,new Color(.36f,.40f,.44f));workBar.text.Set(running[0].name+"  "+Mathf.CeilToInt(running[0].left)+"s");}
             if(u==d.runner)for(int i=0;i<2;i++)TickPower(i,powerTiles[i],powerNames[i]);
@@ -338,11 +338,13 @@ public partial class Hunt {
         lifeBar.text.Set(Kit.Compact(Mathf.Ceil(u.hp))+" / "+Kit.Compact(MaxHealth(u)));
         if(shieldBar.Shown())shieldBar.text.Set(Kit.Compact(u.shield));
         bool cargo=u.kind==Duel.Transport&&Own(u);
+        // On a vehicle the passengers take the lower half, so its facts stand to the right of the life bar.
+        for(int i=3;i<5;i++){var s=facts[i].zone.style;s.left=cargo?TextLeft+354:TextLeft+i%3*111;s.top=cargo?20+(i-3)*38:190;}
         if(u.build>0)workBar.text.Set("Assembling  "+u.build.ToString("0.0")+"s");
         else if(u.upgrade>0)workBar.text.Set("Upgrading to tier "+(u.level+1)+"  "+u.upgrade.ToString("0.0")+"s");
         string state=!Own(u)?"Enemy":u==d.runner?d.ninja?"Cloak field active":d.mending!=null?"Repairing "+Duel.Title(d.mending):"":
             u==d.hunter?d.prison>0?"Imprisoned  "+d.prison.ToString("0.0")+"s":d.Sheltered?"The shop heals and shields you":d.AtShop?Keys.Slot(14)+"  Shop":"":
-            d.mending==u?"Being repaired":u.held?"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
+            d.mending==u?"Being repaired":u.held?u.kind==Duel.Miner?"Holding position":"Holding fire":u.sacred?"Sacrificed: takes 30% damage":d.ninja&&u.kind<0?"Cloaked by the field":"";
         Timers(u);if(running.Count>1)state=running[1].name+"  "+Mathf.CeilToInt(running[1].left)+"s";
         stateText.Set(state,Own(u)?amber:fire);
         stateText.style.top=(shieldBar.Shown()?21:0)+(workBar.Shown()?22:0)+78;

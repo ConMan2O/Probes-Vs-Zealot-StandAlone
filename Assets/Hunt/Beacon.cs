@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 public sealed class Beacon:IDisposable {
     public sealed class Match { public int id,terms;public string address;public long seen; }
     public readonly List<Match> matches=new();
-    const int Port=42771,Question=0x4e46513f,Answer=0x4e464121,Fresh=3600;
+    const int Question=0x4e46513f,Answer=0x4e464121,Fresh=3600;
     static readonly int self=new Random().Next();
     readonly Socket socket;
     readonly Task<List<IPAddress>> targets;
@@ -31,7 +31,7 @@ public sealed class Beacon:IDisposable {
         this.host=host;
         socket=new Socket(AddressFamily.InterNetwork,SocketType.Dgram,ProtocolType.Udp){Blocking=false,EnableBroadcast=true};
         try{
-            if(host)socket.Bind(new IPEndPoint(local?IPAddress.Loopback:IPAddress.Any,Port));
+            if(host)socket.Bind(new IPEndPoint(local?IPAddress.Loopback:IPAddress.Any,Link.Port));
             else{
                 socket.Bind(new IPEndPoint(local?IPAddress.Loopback:IPAddress.Any,0));
                 targets=local?Task.FromResult(new List<IPAddress>{IPAddress.Loopback}):Task.Run(Everyone);
@@ -60,7 +60,7 @@ public sealed class Beacon:IDisposable {
         long now=clock.ElapsedMilliseconds;
         if(!host&&now-asked>=1000&&targets.IsCompleted){
             asked=now;
-            foreach(var to in targets.Result)Post(to,Port,Question,0,0);
+            foreach(var to in targets.Result)Post(to,Link.Port,Question,0,0);
         }
         for(int i=0;i<64;i++){
             EndPoint from=new IPEndPoint(IPAddress.Any,0);int size;

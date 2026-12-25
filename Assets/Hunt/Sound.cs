@@ -134,6 +134,8 @@ public static class Sound {
         if(n>1&&previous.TryGetValue(id,out int old)&&old==k)k=(k+1)%n;
         previous[id]=k;return list[k];
     }
+    /// <summary>How the Zealot in this match sounds: under 1 heavier than the knight, over 1 lighter.</summary>
+    public static float Weight=1;
     static void Start(string id,float volume,float pan,float cutoff,int priority,float pitch,Bus output,float gap,float delay){
         if(!host&&!Boot())return;
         float now=Time.unscaledTime;
@@ -153,7 +155,7 @@ public static class Sound {
         if(!clip)return;
         last[id]=now;
         var a=slot.source;
-        a.Stop();a.clip=clip;a.volume=Mathf.Clamp01(gain);a.panStereo=pan;a.pitch=Roll(pitch);
+        a.Stop();a.clip=clip;a.volume=Mathf.Clamp01(gain);a.panStereo=pan;a.pitch=Roll(pitch)*(id=="swing"?Weight:1);
         a.priority=Mathf.Clamp(120-priority*9,10,200);
         slot.filter.enabled=cutoff>0&&cutoff<20000;
         if(slot.filter.enabled)slot.filter.cutoffFrequency=cutoff;

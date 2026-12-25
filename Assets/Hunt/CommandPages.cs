@@ -213,7 +213,7 @@ public partial class Hunt {
         }
     }
     void TickCard(){
-        if(owner!=selected){owner=selected;if(page!=Page.Main){page=Page.Main;mode=0;}dirty=true;}
+        if(owner!=selected){owner=selected;armedOp=0;if(page!=Page.Main){page=Page.Main;mode=0;}dirty=true;}
         if(d.winner!=0)page=Page.Main;
         cardTag.Show(page!=Page.Main&&shopBox?.Shown()!=true&&powerBox?.Shown()!=true);
         if(slow||dirty){
@@ -425,7 +425,7 @@ public partial class Hunt {
             t.note=plan.kind==9?"Uses up the Automated Miner. With several selected, Shift gives each one a site.":"Hold Shift to place several.";return;
         }
         if(op>=Duel.Learn&&op<Duel.Learn+Duel.Powers.Length){PowerTip(op-Duel.Learn,t,c.key);t.note=c.on?"Chosen.":"Permanent choice. One from each row.";return;}
-        if(op<=94&&op>=82||op>=153&&op<=161){
+        if(op!=91&&op<=94&&op>=82||op>=153&&op<=161){
             var offer=Duel.Offer(op);t.title=offer.name;t.gas=offer.gas;t.ore=offer.ore;t.seconds=offer.time;
             if(op<=90){t.body="Mines on its own from the closest field.";t.Row("Minerals per second",Kit.Rate(Duel.Yields[op-82]));t.Row("Supply","1");}
             else if(offer.damage>0){

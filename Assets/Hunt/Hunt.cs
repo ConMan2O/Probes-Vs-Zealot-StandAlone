@@ -12,7 +12,7 @@ public partial class Hunt:MonoBehaviour {
     // Handshake: arena in bits 0-2, host side in bit 3, speed mode in bits 4-5. The guest echoes it to agree.
     // In a match 0 is one simulation step, positive numbers are orders and these two are notes.
     // Keep the six match-option bits clear when incrementing the version.
-    const int Protocol=0x4e460800|(17<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
+    const int Protocol=0x4e460800|(18<<6),Again=1<<30,Check=1<<29,CheckEvery=200;
     bool red,playing,follow,menuOpen;
     /// <summary>Every match is on the Sable Reach. The five small arenas stay for the tests.</summary>
     int arena=5;
@@ -296,7 +296,7 @@ public partial class Hunt:MonoBehaviour {
             void Unit(Duel.Unit u){
                 Mix(u.id);Mix(u.kind);Mix(u.level);Mix(u.plan);Mix(u.granted);
                 Add(u.p.x);Add(u.p.y);Add(u.hp);Add(u.shield);Add(u.reload);Add(u.skill);
-                Add(u.upgrade);Add(u.build);Add(u.train);Add(u.boost);Add(u.screenUntil);
+                Add(u.upgrade);Add(u.build);Add(u.train);Add(u.boost);Add(u.screenUntil);Add(u.crowd);
                 Mix(u.action);Mix(u.goal);Mix(u.target);Mix(u.foe?.id??0);
                 Mix(u.held?1:0);Mix(u.carrier?.id??0);
                 Mix(u.rally);Mix(u.stops.Count);foreach(int stop in u.stops)Mix(stop);Mix(u.path.Count);foreach(int cell in u.path)Mix(cell);
@@ -309,6 +309,9 @@ public partial class Hunt:MonoBehaviour {
             Mix(d.primary);Mix(d.secondary);Mix(d.charges);Add(d.primaryCD);Add(d.secondaryCD);
             Add(d.scanTime);Add(d.scanCD);Add(d.scan2Time);Add(d.scan2CD);
             Add(d.cloak);Add(d.prison);Add(d.stealth);Add(d.channel);Add(d.ward);Add(d.dash);Mix(d.shadows);Mix(d.Bidden?1:0);Mix(d.ride?.id??0);
+            Mix(d.BuyRate);Mix(d.SellRate);Add(d.marketCD);Add(d.salvage);Add(d.doom);
+            Add(d.immune);Add(d.returnCD);Add(d.stealthCD);Add(d.shadowCD);Add(d.shadowWait);Add(d.fieldTime);
+            Mix((d.steady?1:0)|(d.ninja?2:0)|(d.ninjaOn?4:0)|(d.sacrificed?8:0)|(d.autoPrison?16:0)|(d.autoBoost?32:0)|(d.autoRepair?64:0));
             Unit(d.runner);Unit(d.hunter);
             Mix(d.buildings.Count);foreach(var pair in d.buildings){Mix(pair.Key);Unit(pair.Value);}
             Mix(d.workers.Count);foreach(var w in d.workers){Unit(w);Add(d.Dug(w));}

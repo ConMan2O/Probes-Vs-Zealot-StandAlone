@@ -18,7 +18,7 @@ public partial class Hunt {
     }
     Tally tally=new();float nextSample;
     void ResetFeed(){
-        feedCursor=0;tally=new Tally();nextSample=0;lastAlertAt=null;lastAlertTime=-99;bannerUntil=0;messageUntil=0;
+        feedCursor=0;tally=new Tally();nextSample=0;lastAlertAt=null;lastAlertTime=-99;bannerUntil=0;messageUntil=0;surgeUntil=-1;
         foreach(var a in alerts){a.born=-99;a.key="";}
     }
     void BuildFeed(){
@@ -106,7 +106,7 @@ public partial class Hunt {
             case Fx.PickedUp:
                 if(red){FloatNumber(null,e.p,e.value,2);Notify("Pallet: +"+Kit.Compact(e.value)+" minerals","minerals",e.p);}
                 else Notify(HunterName+" took a pallet: "+Kit.Compact(e.value),"minerals",null,true);break;
-            case Fx.DropSpawned:if(d.Seen(e.p,red))Notify("Pallet dropped","event",e.p,!red);break;
+            case Fx.DropSpawned:if(Bright(e.p))Notify("Pallet dropped","event",e.p,!red);break;
             case Fx.Raid:
                 if(red)break;
                 Notify((u==null?"Base":UnitName(u))+" under attack",u!=null&&u.kind==9?"mines":"attack",e.p,true,"raid"+(u==null?0:u.kind));break;

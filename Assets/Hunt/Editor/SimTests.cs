@@ -286,6 +286,8 @@ public static partial class SimTests
             Check("Probe blink within range "+choice,landing>=0&&Vector2.Distance(Route.At(landing),d.runner.p)<=Duel.CastRange[choice]);
             Same("zero distance Blink "+choice,-1,d.ProbeLanding(d.runner.p));
         }
+        // A cloaked Zealot hides itself, not the ground: Blink still finds a landing.
+        d.secondary=5;d.stealth=10;Check("Probe blinks while the Zealot is cloaked",d.ProbeLanding(d.runner.p+new Vector2(14,-12))>=0);Check("ground stays in sight",d.Lit(d.runner.p+Vector2.down)&&!d.Seen(d.runner.p+Vector2.down,false));d.stealth=0;
         d.secondary=-1;
         int a=20+240*256,b=a+2;
         Put(d,1,a);

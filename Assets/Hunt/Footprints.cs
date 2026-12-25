@@ -73,7 +73,6 @@ public partial class Duel {
         float r=Width(plan)*.5f+radius;Vector2 off=p-Center(cell,Width(plan));
         return Mathf.Abs(off.x)<r&&Mathf.Abs(off.y)<r;
     }
-    float crowd;      // how long the builder has waited for others to leave the site
     /// <summary>Sends own units off a site. True while one still stands on it.</summary>
     bool MakeRoom(Unit builder,int plan,int cell){
         bool busy=false;
@@ -93,8 +92,9 @@ public partial class Duel {
             int spot=Aside(v,plan,cell,body);
             if(spot>=0){v.pending.Clear();Navigate(v,1,spot);}
         }
-        crowd=busy?crowd+dt:0;
-        return busy&&crowd<4;
+        builder.crowd=busy?builder.crowd+dt:0;
+        if(builder.crowd<4)return busy;
+        builder.crowd=0;return false;
     }
     static int Last(Stack<int> way){int c=-1;foreach(int a in way)c=a&65535;return c;}
     int Aside(Unit v,int plan,int cell,float body){

@@ -118,7 +118,7 @@ public partial class Hunt {
             bool on=false;
             if(i<d.drops.Count&&!hudHidden){
                 var drop=d.drops[i];
-                if(d.Seen(drop.p,red)&&Project(Pos(drop.p)+Vector3.up*1.5f,out var p)){
+                if(Bright(drop.p)&&Project(Pos(drop.p)+Vector3.up*1.5f,out var p)){
                     on=true;dropLabels[i].Set(Kit.Compact(drop.value)+"  "+Mathf.CeilToInt(drop.until-d.time)+"s",red?sky:amber);
                     dropLabels[i].style.translate=new Translate(p.x-100,p.y-10);
                 }

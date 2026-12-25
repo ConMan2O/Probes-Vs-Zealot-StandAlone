@@ -16,6 +16,12 @@ public sealed partial class Bot
             if (v.path.Count == 0 && Vector2.Distance(v.p,u.p) > 2.3f && d.time-steer > 1) Steer(d,v,Far(Post,u.p) < 3 ? Post : Route.Cell(u.p));
             if (level > 0 && d.Used >= 4) Load(d,v);
         }
+        // Back to work: dear miners that rode along get out, survivors of a wreck stop standing around.
+        if (!alarmed) foreach (var w in d.workers)
+        {
+            if (w.carrier != null && w.level > 3 && Far(Post,w.carrier.p) < 4) { Say(false,187,w.id); break; }
+            if (w.carrier == null && w.held && w.screenUntil < d.time) { Say(false,180,w.id); break; }
+        }
         if (d.doom <= 0 && d.ore >= Duel.DoomPrice && Cell(d,5) >= 0) Say(false,91,Cell(d,5));
         Yard();
         bool aboard = d.ride != null, closing = false;
@@ -315,11 +321,13 @@ public sealed partial class Bot
         for (int i=5; i<9; i++) if (Duel.Wages[i] <= gas*.4 && (i < 8 || !star)) best = i;
         if (best < 0) return;
         Duel.Unit weak = null;
-        int low = 0;
+        int low = 0, simple = 0;
+        foreach (var w in d.workers) if (w.level == 1) simple++;
         foreach (var w in d.workers)
         {
             if (w.level < 5) low++;
-            if (w.level <= best && (weak == null || w.level < weak.level)) weak = w;
+            // Not a cheap one that would be hired again at once.
+            if (w.level <= best && (w.level > 1 || best >= 7 || simple > Screens) && (weak == null || w.level < weak.level)) weak = w;
         }
         // A few cheap ones stay as a shield until the best are affordable.
         if (weak == null || best < 7 && weak.level < 5 && low <= Screens) return;

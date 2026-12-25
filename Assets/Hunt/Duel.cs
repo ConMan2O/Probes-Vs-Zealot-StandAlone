@@ -22,6 +22,8 @@ public partial class Duel
         public bool held,sacred,engaged;
         public Unit carrier;
         public float screenUntil;
+        /// <summary>How long a builder has waited for others to leave the site.</summary>
+        public float crowd;
         public float skill;                         // blink cooldown of a mobile unit
         public readonly List<int> queue=new();      // training orders, first one in progress
         public float train,trainTime;
@@ -69,7 +71,11 @@ public partial class Duel
     public bool Seen(Vector2 p,bool red){
         if(debugSee)return true;
         if(red)return active&&(Sight(hunter.p,p,rules.Sight)||Swept(p));
-        if(!Detected(p))return false;
+        return Detected(p)&&Lit(p);
+    }
+    /// <summary>Ground in sight of the Probe's side, whatever a cloak of the Zealot hides on it.</summary>
+    public bool Lit(Vector2 p){
+        if(debugSee)return true;
         if(runner.hp>0&&Sight(runner.p,p,11))return true;
         foreach(var w in workers)if(w.carrier==null&&Sight(w.p,p,4))return true;
         foreach(var u in forces)if(Sight(u.p,p,SightOf(u)))return true;
@@ -135,7 +141,7 @@ public partial class Duel
     void Navigate(Unit u,int op,int cell){
         u.action=op;
         u.goal=cell;
-        u.scan=0;
+        u.scan=u.crowd=0;
         u.foe=null;
         u.engaged=false;
         u.patrolOrigin=op==16?Route.Cell(u.p):-1;

@@ -135,7 +135,7 @@ public partial class Duel {
             // The source grants immunity as the prison lands, so it includes the prison itself.
             immune=rules.Immunity;
         }else if(primary==6){
-            if(!World.Walkable(cell&255,cell>>8)||Vector2.Distance(runner.p,p)>range||!Seen(p,false))return false;
+            if(!World.Walkable(cell&255,cell>>8)||Vector2.Distance(runner.p,p)>range||!Lit(p))return false;
             RaiseField(p,span);
         }else{
             target=Ally(cell);

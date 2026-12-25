@@ -119,7 +119,7 @@ public partial class Hunt {
             case Fx.PickedUp:if(Shows(e.p,e.red)){
                 var p=High(e.p,.4f);fx.Shock(Pos(e.p),amberHot,1.6f,.4f);fx.Flash(Vfx.Star,p,amberHot,.5f,1.8f,.35f);Rise(Pos(e.p),.5f,16,amberHot,3);
             }break;
-            case Fx.DropSpawned:if(d.Seen(e.p,red)){
+            case Fx.DropSpawned:if(Bright(e.p)){
                 var p=Pos(e.p);fx.Beam(p+Vector3.up*9,p,amberHot,.35f,.6f);fx.Shock(p,amberHot,2,.5f);Dust(p,8,1.6f);
             }break;
             case Fx.Heal:if(u!=null&&Visible(u))Rise(Pos(Smooth(u)),.5f,5,mintHot,1.6f);break;
@@ -585,7 +585,7 @@ public partial class Hunt {
     }
     void Field(float dt){
         for(int i=0;i<d.drops.Count;i++){
-            var o=d.drops[i];if(!d.Seen(o.p,red))continue;
+            var o=d.drops[i];if(!Bright(o.p))continue;
             var p=Pos(o.p);float k=Mathf.Clamp01(o.until-d.time)*(o.until-d.time<10?.5f+.5f*Pulse(9):1);
             fx.Beam(p+Vector3.up*3.6f,p,Fade(amberHot,.32f*k),.26f);fx.Glowing(Vfx.Glow,p+Vector3.up*.5f,Fade(Dim(amberHot,.3f),k),1.9f);
             fx.Draw(Mark.Disc,p,Fade(Dim(amberHot,.3f),k),1.4f);
