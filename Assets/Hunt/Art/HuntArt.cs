@@ -32,7 +32,7 @@ public static class HuntArt
     };
     public static readonly Quaternion Facing = Quaternion.Euler(0, 180, 0);
     public const float Glow = 1.4f; // higher clips cyan and orange lamps to white
-    const float Molten = 2.4f;      // the hunter's blades and eyes burn: they are what one sees first in the dark
+    const float Molten = 3.6f;      // the hunter's blades and eyes burn: they are what one sees first in the dark
     static Material cloak, planned, queued, blocked;
 
     /// <summary>Model for a building kind and level. Unknown kinds use the plan's own name.</summary>
@@ -53,7 +53,9 @@ public static class HuntArt
         if (prefab) Prefabs[name] = prefab;
         return prefab;
     }
-    public static bool Exists(string name) => Prefab(name);
+    public static bool Exists(string name) => Prefab(name) || Dressed(name);
+    /// <summary>A suit that shares the body of its hero and only brings its own colours.</summary>
+    static bool Dressed(string name) => Skins.Plain(name) != name && Resources.Load<Texture2D>("Tex/" + name + "_BaseColor");
 
     static Shader Lit => Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
 
@@ -67,8 +69,8 @@ public static class HuntArt
             var map = Resources.Load<Texture2D>("Tex/" + name + "_BaseColor");
             if (!map) return null;
             mat = new Material(Lit) { name = name + "_Lit" };
-            Dress(mat, map, Resources.Load<Texture2D>("Tex/" + name + "_Normal"),
-                Resources.Load<Texture2D>("Tex/" + name + "_Mask"), Resources.Load<Texture2D>("Tex/" + name + "_Emission"));
+            Texture2D Map(string kind) => Resources.Load<Texture2D>("Tex/" + name + kind) ?? Resources.Load<Texture2D>("Tex/" + Skins.Plain(name) + kind);
+            Dress(mat, map, Map("_Normal"), Map("_Mask"), Map("_Emission"));
         }
         return Atlases[name] = mat;
     }
@@ -203,6 +205,8 @@ public static class HuntArt
     {
         float scale = 1;
         string file = name;
+        string suit = !Prefab(name) && Dressed(name) ? name : null;
+        if (suit != null) file = Skins.Plain(name);
         while (!Prefab(file))
         {
             if (!Substitute.TryGetValue(file, out var other)) throw new System.InvalidOperationException("Missing model " + name);
@@ -216,14 +220,14 @@ public static class HuntArt
         body.SetParent(root.transform, false);
         body.localScale = Vector3.one * scale;
         var instance = Object.Instantiate(Prefab(file), body, false);
-        instance.name = file;
+        instance.name = suit ?? file;
         foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
         {
             var materials = renderer.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++) materials[i] = Finish(materials[i], file);
+            for (int i = 0; i < materials.Length; i++) materials[i] = suit != null ? Atlas(suit) : Finish(materials[i], file);
             renderer.sharedMaterials = materials;
         }
-        root.AddComponent<ModelRig>().Setup(file, body, instance);
+        root.AddComponent<ModelRig>().Setup(suit ?? file, body, instance);
         return root;
     }
 }

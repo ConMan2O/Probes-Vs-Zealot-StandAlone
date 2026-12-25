@@ -5,7 +5,7 @@ from math import *
 from mathutils import Vector, Matrix
 import knight_geo as hg
 from knight_geo import HIP,KNEE,ANK,BALL,SHO,ELB,WRI,HANDT,HEAD
-OUT=os.environ.get('NF_ART',(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/nfart/Assets/Hunt/Art/Resources")); SC=(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/zealot/")
+OUT=os.environ.get('NF_ART',(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/nfart/Assets/Hunt/Art/Resources")); SC=os.environ.get("NF_SHEETS",(__import__('tempfile').gettempdir().replace(chr(92),'/')+"/nightfall/scratchpad/zealot/"))
 W0,E0,HT=Vector(WRI),Vector(ELB),Vector(HANDT)
 BONES={ 'Root':((0,0,0),(0,0,.2),None),'Hips':((0,.0,1.08),(0,.0,1.18),'Root'),'Spine':((0,.0,1.16),(0,.0,1.34),'Hips'),'Chest':((0,.0,1.34),(0,.0,1.70),'Spine'),
  'Neck':((0,.0,1.73),(0,-.005,1.80),'Chest'),'Head':((0,-.010,1.80),(0,-.010,2.0),'Neck'),'Core':((0,-.215,1.62),(0,-.30,1.62),'Chest'),'Muzzle':((0,-.65,1.45),(0,-.85,1.45),'Chest',False),
@@ -51,6 +51,7 @@ def swing(P,s,f,keys):
     """keys (frame, wrist, blade direction, pole[, roll])"""
     v=ac.spline(f,[(k[0],(*k[1],*Vector(k[2]).normalized(),*k[3],k[4] if len(k)>4 else 0)) for k in keys]); sword(P,s,v[:3],v[3:6],v[6:9],v[9])
 # ---------------------------------------------------------------- the stance: left foot forward, both swords low and wide
+FLAT=-40       # at rest the flat of the blades, with the burning core, is turned to the game camera
 FL,FR=((.17,-.34,0),4),((.24,.27,0),34); HP=(0,-.01,-.085); PI,YA=(4,5,4),(-9,-5,-6)
 SL=((.50,-.24,1.13),(.30,-.80,-.52),(.75,.65,-.1)); SR=((.55,.02,1.10),(.52,-.58,-.62),(.7,.7,-.1))
 def feet(P,l=0,r=16): foot(P,'L',FL[0],l,FL[1]); foot(P,'R',FR[0],r,FR[1],(.30,-1,0))
@@ -58,14 +59,14 @@ def idle(P,t,f):
     """still as a statue but for the breath; one slow turn of the visor, one tilt of the left wrist"""
     a=2*pi*t; br=sin(2*a); lag=sin(2*a-.8); sway=sin(a); look=ac.curve(t,[(0,-4),(.18,-26),(.36,-27),(.46,2),(.62,26),(.78,27),(.92,-2),(1,-4)]); tw=ac.curve(t,[(0,0),(.40,0),(.47,1),(.56,1),(.66,0),(1,0)])
     torso(P,add(HP,(.018*sway,.006*cos(a),.008*br)),(PI[0]-.4*br,PI[1]-.7*br,PI[2]-1.3*br),(YA[0]+sway,YA[1]+look*.04,YA[2]+look*.10),(1.1*sway,-.6*sway,-.5*sway),(4+.6*lag,look)); feet(P)
-    sword(P,'L',add(SL[0],(.008*sway,.010*lag,.014*lag+.02*tw)),add(SL[1],(.02*lag+.10*tw,0,.015*lag+.16*tw)),SL[2]); sword(P,'R',add(SR[0],(.008*lag,-.008*lag,.014*br)),add(SR[1],(0,.02*lag,.012*br)),SR[2])
+    sword(P,'L',add(SL[0],(.008*sway,.010*lag,.014*lag+.02*tw)),add(SL[1],(.02*lag+.10*tw,0,.015*lag+.16*tw)),SL[2],FLAT); sword(P,'R',add(SR[0],(.008*lag,-.008*lag,.014*br)),add(SR[1],(0,.02*lag,.012*br)),SR[2],FLAT)
     sym(P,'Shoulder',0,-1.6*br); sym(P,'Pauldron',0,-1.2*lag); P.rot('PauldronLow_R',0,1.4*lag); drape(P,9+1.5*lag,2.6,2*a,1.5*sway); core(P,1+.10*br)
 def stalk(P,t,f):
     """title screen: tall and patient, blades hanging, cape stirring in a slow wind"""
     a=2*pi*t; br=sin(2*a); lag=sin(2*a-.8); sway=sin(a); look=sin(a-.5)
     torso(P,(.030*sway,-.01,-.055+.010*br),(3-.6*br,4-.9*br,4-1.6*br),(-6+1.5*sway,-3,-3+2*look),(1.8*sway,-1.0*sway,-1.0*sway),(8+lag,2+10*look),1.5*look)
     foot(P,'L',(.17,-.30,0),0,8); foot(P,'R',(.22,.20,0),8,28,(.30,-1,0))
-    sword(P,'L',(.54+.010*lag,-.14,1.13+.016*lag),(.42,-.52,-.58+.02*br),(.7,.7,-.1)); sword(P,'R',(.56,-.04-.010*lag,1.12+.016*sin(2*a-1)),(.54,-.50,-.58),(.7,.7,-.1))
+    sword(P,'L',(.54+.010*lag,-.14,1.13+.016*lag),(.42,-.52,-.58+.02*br),(.7,.7,-.1),FLAT); sword(P,'R',(.56,-.04-.010*lag,1.12+.016*sin(2*a-1)),(.54,-.50,-.58),(.7,.7,-.1),FLAT)
     sym(P,'Shoulder',0,-1-2*br); sym(P,'Pauldron',0,-1.5*lag); P.rot('PauldronLow_R',0,1.6*lag); drape(P,20+4*lag,6,2*a,5+3*sway); core(P,1+.18*br)
 V_RUN=4.1; N_RUN=24; T_RUN=N_RUN/30; DUTY=.34
 def move(P,t,f):
@@ -156,25 +157,16 @@ def sheets(r,names):
     for n in names:
         N=dict((c[0],c[1]) for c in CLIPS)[n]; fr=dict(Attack=[0,1,2,3,4,5,6,8,9,10,12,15],Attack2=[0,1,2,3,4,5,7,8,9,10,12,15],Hit=[0,1,2,3,4,5,6,7,8,9,10,10],Spawn=[4,8,9,10,12,15,19,22,24,26,30,38],Death=[0,4,8,12,16,18,22,27,32,36,39,58]).get(n) or [round(N*i/12) for i in range(12)]; look(SC+f"a_{n}.png",r,n,fr,(0,-.15,1.1),5.0,*SHEETS[n])
 def run(sk,steps):
-    """steps: letters of g(eometry pictures) b(ake) a(nimate, checked) e(xport) p(ortrait), then clip names for contact sheets"""
-    import knight_skins as hs; st=None if sk=='base' else hs.SKINS[sk]; name='Hunter' if sk=='base' else 'Hunter_'+sk; what=steps[0]; o=None
-    hg.SHAPE[0]=(st or hg.BASE).get('cape','torn')
-    for m in list(bpy.data.materials): bpy.data.materials.remove(m)
-    if 'g' in what or 'b' in what: o=hg.geo(st)
-    if 'g' in what: ac.stage(); bpy.context.scene.view_settings.exposure=.8; ac.tiles(SC+f"g_{sk}.png",hg.VIEWS,560,680,4)
-    if 'b' in what:
-        ac.bake(o,name,2048 if sk=='base' else 1024,out=OUT+'/Tex'); ac.save("art-units",name+'_mesh'); ac.tiles(SC+f"b_{sk}.png",hg.VIEWS,560,680,4)
-    if not set('aep')&set(what): return
-    if 'b' not in what: ac.load("art-units",name+'_mesh'); o=bpy.data.objects[name]
-    else: [bpy.data.objects.remove(x) for x in list(bpy.data.objects) if x.name.startswith('AC_')]
+    """steps: letters of a(nimate, checked) e(xport) p(ortrait), then clip names for contact sheets. All suits share the one HD body
+    (Hunter_mesh.blend, made by ArtSource/zealot-hd); a suit only brings its own BaseColor and Emission, so only the base is exported"""
+    import knight_skins as hs; st=None if sk=='base' else hs.SKINS[sk]; name='Hunter' if sk=='base' else 'Hunter_'+sk; what=steps[0]
+    ac.load("art-units",'Hunter_mesh'); o=bpy.data.objects['Hunter']; [bpy.data.materials.remove(m) for m in list(bpy.data.materials)]; ac.finish(o,name,OUT+'/Tex')
     r=animate(o,None if 'a' in what or 'e' in what else ['Hit'])
     if 'a' in what: ac.ground_check(r,o,-.03,2)
-    if 'e' in what:
-        if sk=='base': ac.save("art-units",name)
-        ac.export_fbx(name,r,o,OUT)
+    if 'e' in what and sk=='base': ac.save("art-units",name); ac.export_fbx(name,r,o,OUT)
     if sk=='base': sheets(r,steps[1:])
     if 'p' in what: portrait(r,o,name,(st or hg.BASE)['glow'][0])
-    if 'e' in what: ac.verify(name,OUT)
+    if 'e' in what and sk=='base': ac.verify(name,OUT)
 if __name__=='__main__':
     A=sys.argv[sys.argv.index('--')+1:]
     for sk in A[0].split(','): run(sk,A[1:])

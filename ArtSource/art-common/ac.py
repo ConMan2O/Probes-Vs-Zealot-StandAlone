@@ -450,7 +450,7 @@ def finish(obj,name,out=TEX):
 def atlas(name,out=TEX):
     m=bpy.data.materials.new(name+'_Atlas'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); N=_NT(nt)
     def tex(k,data):
-        t=N.n('ShaderNodeTexImage'); t.image=bpy.data.images.load(f'{out}/{name}_{k}.png',check_existing=False); t.image.colorspace_settings.name='Non-Color' if data else 'sRGB'
+        t=N.n('ShaderNodeTexImage'); t.image=bpy.data.images.load(next(p for p in(f'{out}/{name}_{k}.png',f'{out}/{name.split("_")[0]}_{k}.png') if os.path.exists(p)),check_existing=False); t.image.colorspace_settings.name='Non-Color' if data else 'sRGB'
         if k=='Mask': t.image.alpha_mode='CHANNEL_PACKED'
         return t
     c,n,k,e=tex('BaseColor',0),tex('Normal',1),tex('Mask',1),tex('Emission',0); p=N.n('ShaderNodeBsdfPrincipled'); sp=N.n('ShaderNodeSeparateColor'); nt.links.new(k.outputs[0],sp.inputs[0])

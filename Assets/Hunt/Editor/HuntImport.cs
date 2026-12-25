@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class HuntImport : AssetPostprocessor
 {
     const string Root = "Assets/Hunt/Art/Resources/";
-    public override uint GetVersion() => 10;
+    public override uint GetVersion() => 12;
     bool Ours => assetPath.StartsWith(Root);
 
     void OnPreprocessModel()
@@ -64,7 +64,7 @@ public sealed class HuntImport : AssetPostprocessor
         t.anisoLevel = 4;
         t.filterMode = FilterMode.Trilinear;
         t.wrapMode = TextureWrapMode.Repeat; // mirrored halves sit one UV tile over
-        t.maxTextureSize = (hero ? 4096 : small ? 1024 : 2048) / (glow || mask ? 2 : 1);
+        t.maxTextureSize = (hero ? 4096 : small ? 1024 : 2048) / (glow || mask && !file.StartsWith("Hunter_") ? 2 : 1);
         t.textureCompression = TextureImporterCompression.CompressedHQ;
     }
 
@@ -82,7 +82,9 @@ public sealed class HuntImport : AssetPostprocessor
     }
     static void Build(string name)
     {
-        Texture2D Map(string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Tex/" + name + "_" + kind + ".png");
+        Texture2D Of(string who, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Tex/" + who + "_" + kind + ".png");
+        // Suits that share the body of their hero share its relief as well.
+        Texture2D Map(string kind) { var own = Of(name, kind); return own ? own : Of(Skins.Plain(name), kind); }
         var map = Map("BaseColor");
         if (!map) return;
         var mat = Asset(name + "_Lit");
