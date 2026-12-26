@@ -63,7 +63,7 @@ public partial class Hunt {
     void Show(Form next){
         bool first=leaf==null;
         turn=next==Form.Home?-1:1;wave=first?.05f:.05f;
-        leaf?.Leave(-24*turn);leaf=null;plateBox?.Leave(24);plateBox=null;
+        leaf?.Leave(-24*turn);leaf=null;turnHint?.Leave(0,8);turnHint=null;plateBox?.Leave(24);plateBox=null;
         pageTabs=null;navs.Clear();nav=-1;startButton=null;Push.Hovered=null;Tile.Hovered=null;hoverZone=null;StopListening();
         var before=form;form=next;
         if(!first&&before!=Form.Opening)PageCue();

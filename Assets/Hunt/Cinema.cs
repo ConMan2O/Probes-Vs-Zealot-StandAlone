@@ -78,6 +78,11 @@ public partial class Hunt {
         }
         clearTilt=low;return best;
     }
+    bool Crowded(Duel.Unit u){
+        if(u!=d.hunter&&d.active&&(d.hunter.p-u.p).sqrMagnitude<7)return true;
+        foreach(var f in d.forces)if(f.kind==Duel.Transport&&f.hp>0&&(f.p-u.p).sqrMagnitude<7)return true;
+        return false;
+    }
     void StartOutro(){
         cineReach=0;outroAt=CineNow;introAt=-99;cineLead=Clearest(Fallen.p,14,21,11);cineTilt=clearTilt;
         BuildCinema();
@@ -124,7 +129,10 @@ public partial class Hunt {
         void Stand(Duel.Unit u,float yaw,float pitch,float far,float weight){
             var p=Smooth(u);var look=Quaternion.Euler(pitch,yaw,0);var aim=new Vector3(p.x,Duel.H(p)+(u==d.hunter?1.45f:.75f),p.y);if(u==d.hunter)far*=1.45f;
             // Stay in front of cliffs and tall buildings: come closer rather than look through them.
-            float reach=Mathf.Max(u==d.hunter?6.2f:4.4f,Free(aim,look,far*2.4f)-.4f);
+            float least=u==d.hunter?6.2f:4.4f;
+            // Whoever fell beside a vehicle or at the feet of the Zealot: step back, or the picture is all wheels and cloak.
+            if(d.winner!=0&&Crowded(u))least=9;
+            float reach=Mathf.Max(least,Free(aim,look,Mathf.Max(least,far*2.4f))-.4f);
             cineReach=reach=cineReach<=0?reach:Mathf.Lerp(cineReach,reach,1-Mathf.Exp(-Time.unscaledDeltaTime*4));
             // First up, then away, so the way out passes over crystals and cliffs. Turn around a point that slides from the unit to what the game camera looks at.
             float back=distance*2.74f;var goal=c.position+c.forward*back;

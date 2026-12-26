@@ -128,7 +128,7 @@ public static class HuntArt
             var (name, map) = Painted[i]; if (used.Contains(name)) continue;
             Painted.RemoveAt(i--); Atlases.Remove(name);
             foreach (var key in new List<(Material, string)>(Burning.Keys)) if (key.Item1 && key.Item1.GetTexture("_BaseMap") == map) { if (Burning[key]) { Object.Destroy(Burning[key].GetTexture("_EmissionMap")); Object.Destroy(Burning[key]); } Burning.Remove(key); }
-            foreach (var key in new List<Material>(Veiled.Keys)) if (!key || key.HasProperty("_BaseMap") && key.GetTexture("_BaseMap") == map) { if (Veiled[key]) Object.Destroy(Veiled[key]); Veiled.Remove(key); }
+            foreach (var worn in new[] { Veiled, Fielded }) foreach (var key in new List<Material>(worn.Keys)) if (!key || key.HasProperty("_BaseMap") && key.GetTexture("_BaseMap") == map) { if (worn[key]) Object.Destroy(worn[key]); worn.Remove(key); }
             Object.Destroy(map);
         }
     }
@@ -229,14 +229,31 @@ public static class HuntArt
     /// <summary>What the Zealot sees of a cloaked enemy: bent air and a thin sheen on the edges.</summary>
     public static Material Glimmer => glimmer ? glimmer : glimmer = new Material(Resources.Load<Shader>("Glimmer")) { name = "Glimmer" };
     static readonly Dictionary<Material, Material> Veiled = new();
-    public static Material Veil(Material mat)
+    /// <summary>Under the cloak field a base stays for minutes: it keeps its own colours and only its edges shimmer.</summary>
+    public static Material Field => field ? field : field = FieldLook();
+    static Material field;
+    static readonly Dictionary<Material, Material> Fielded = new();
+    static Material FieldLook()
     {
-        if (!mat) return Cloak;
-        if (Veiled.TryGetValue(mat, out var veil) && veil) return veil;
-        veil = new Material(Cloak) { name = mat.name + " cloaked" };
+        var mat = new Material(Cloak) { name = "Cloak field" };
+        mat.SetFloat("_Keep", 1); mat.SetFloat("_Body", .93f); mat.SetColor("_Rim", new Color(.05f, .46f, .64f, 1)); mat.SetFloat("_Bend", .006f);
+        return mat;
+    }
+    public static Material Veil(Material mat, bool wide = false)
+    {
+        var look = wide ? Field : Cloak; var worn = wide ? Fielded : Veiled;
+        if (!mat) return look;
+        if (worn.TryGetValue(mat, out var veil) && veil) return veil;
+        veil = new Material(look) { name = mat.name + " cloaked" };
         var map = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null;
         veil.SetTexture("_BaseMap", map ? map : Texture2D.grayTexture);
-        return Veiled[mat] = veil;
+        if (wide)
+        {
+            if (mat.HasProperty("_BaseColor")) veil.SetColor("_BaseColor", mat.GetColor("_BaseColor"));
+            var glow = mat.HasProperty("_EmissionMap") && mat.IsKeywordEnabled("_EMISSION") ? mat.GetTexture("_EmissionMap") : null;
+            if (glow) { veil.SetTexture("_EmissionMap", glow); veil.SetColor("_EmissionColor", mat.GetColor("_EmissionColor")); }
+        }
+        return worn[mat] = veil;
     }
 
     /// <summary>Shows an instance as a placement projection. Cheap to call every frame.</summary>

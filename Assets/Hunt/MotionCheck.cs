@@ -1,5 +1,5 @@
 #if NIGHTFALL_PAIR_TESTS
-using UnityEngine;using System.Collections;using System.Collections.Generic;using System.Linq;
+using UnityEngine;using UnityEngine.UIElements;using System.Collections;using System.Collections.Generic;using System.Linq;
 // Test copy only: looks for bones that jerk, in every clip of every model and while the menu changes from one pose to another.
 public partial class Hunt{
  static readonly string[] motionModels={"Hunter","Hunter_Harrow","Hunter_Anvil","Hunter_Oni","Runner","Runner_Strider","Runner_Orb","Runner_Beetle","Constructor","Miner","MinerElite","MercLight","MercHeavy","MercMech","TransportCar","TransportTruck","TransportTrain","Generator","Generator2","Generator3","Turret","Turret2","Turret3","Turret4","Market","Depot","Library","Detector","MercCenter","Repository","Mine","Mine2"};
@@ -91,6 +91,69 @@ public partial class Hunt{
   }
   foreach(var x in sum.OrderBy(x=>x.Key)){var a=x.Value;Debug.Log($"JITTER {(hunter?"Zealot":"Probe")} {x.Key} frames {a.frames} | back {a.back} worst {a.worstBack:0.0} m/s | flips {a.flip} worst {a.worstFlip:0} deg/s | hops {a.hop} worst {a.worstHop:0.00} m {a.where} | nods {a.nod} worst {a.worstNod:0}");}
   Debug.Log("JITTER end t="+d.time.ToString("0")+" winner="+d.winner+" slowest frame "+(slow*1000).ToString("0")+" ms");Exit();yield return null;
+ }
+ readonly HashSet<string> textFaults=new();
+ /// <summary>Every readable text on the screen: does it fit its box, does it stay on the screen, does it lie on another one?</summary>
+ void TextCheck(string page){
+  var seen=new List<(Rect box,string text,VisualElement who)>();float w=root.worldBound.width,h=root.worldBound.height;
+  bool Shown(VisualElement e){float o=1;for(var v=e;v!=null;v=v.hierarchy.parent){if(v.resolvedStyle.display==DisplayStyle.None||v.resolvedStyle.visibility==Visibility.Hidden)return false;o*=v.resolvedStyle.opacity;}return o>.5f;}
+  string Plain(string t)=>System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t.Replace("\n"," / "),"<[^>]*>",""),"[0-9]+","#");
+  foreach(var e in root.Query<TextElement>().ToList()){
+   if(string.IsNullOrWhiteSpace(e.text)||!Shown(e))continue;var r=e.worldBound;if(float.IsNaN(r.width)||r.width<1||r.height<1)continue;
+   bool wrap=e.resolvedStyle.whiteSpace is WhiteSpace.Normal or WhiteSpace.PreWrap;var c=e.contentRect;
+   var m=wrap?e.MeasureTextSize(e.text,c.width,VisualElement.MeasureMode.Exactly,0,VisualElement.MeasureMode.Undefined):e.MeasureTextSize(e.text,0,VisualElement.MeasureMode.Undefined,0,VisualElement.MeasureMode.Undefined);
+   float k=c.width>0?r.width/Mathf.Max(1,e.layout.width):1;string t=Plain(e.text);if(t.Length>60)t=t.Substring(0,60);
+   if(!wrap&&m.x>c.width+3)Fault("WIDE",$"'{t}' needs {m.x:0} has {c.width:0}");
+   if(m.y>c.height*1.25f+4&&wrap)Fault("TALL",$"'{t}' needs {m.y:0} has {c.height:0}");
+   var a=e.resolvedStyle.unityTextAlign;float tw=Mathf.Min(m.x,wrap?c.width:9999)*k,th=m.y*k*.62f;
+   float x=a is TextAnchor.UpperLeft or TextAnchor.MiddleLeft or TextAnchor.LowerLeft?r.x:a is TextAnchor.UpperRight or TextAnchor.MiddleRight or TextAnchor.LowerRight?r.xMax-tw:r.center.x-tw/2;
+   float y=a is TextAnchor.UpperLeft or TextAnchor.UpperCenter or TextAnchor.UpperRight?r.y+m.y*k*.19f:a is TextAnchor.LowerLeft or TextAnchor.LowerCenter or TextAnchor.LowerRight?r.yMax-m.y*k*.81f:r.center.y-th/2;
+   var box=new Rect(x,y,tw,th);
+   if(box.x<-2||box.y<-2||box.xMax>w+2||box.yMax>h+2)Fault("OFF",$"'{t}' at {box}");
+   foreach(var (other,said,who) in seen){
+    if(who==e.parent||e==who.parent)continue;
+    float ox=Mathf.Min(box.xMax,other.xMax)-Mathf.Max(box.x,other.x),oy=Mathf.Min(box.yMax,other.yMax)-Mathf.Max(box.y,other.y);
+    if(ox>3&&oy>Mathf.Min(box.height,other.height)*.3f)Fault("OVER",$"'{t}' on '{said}'");
+   }
+   seen.Add((box,t,e));
+  }
+  void Fault(string kind,string what){if(textFaults.Add(kind+what.Split(" needs")[0].Split(" at ")[0]))Debug.Log($"TEXT {page} {kind} {what}");}
+ }
+ /// <summary>A whole match of two computers, looked at in stretches: pictures, slow frames, texts.</summary>
+ IEnumerator Inspect(bool hunter,string wear,int map,int seed){
+  string side=(hunter?"Z":"P")+seed;QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;Fake(5000000,12000,wear.Split('+'));level=hunter?2:0;speed=1;arena=map;Practice(hunter);bot.seed=seed+1;
+  var pilot=new Bot{level=2,seed=seed,send=Issue};int think=0,shot=0;
+  foreach(float stop in new[]{0f,75,150,260,400,560,760,1000,1300}){
+   var clock=System.Diagnostics.Stopwatch.StartNew();
+   while(d.time<stop&&d.winner==0){if(++think%6==0)pilot.Think(d,hunter);Snapshot();Simulate();if(clock.ElapsedMilliseconds>250){yield return null;clock.Restart();}}
+   if(d.winner!=0)break;
+   yield return new WaitForSecondsRealtime(1.2f);
+   var times=new List<float>();string bad="";float look=0;int kind=0;
+   for(float t=0;t<4&&d.winner==0;t+=Time.unscaledDeltaTime){
+    if(++think%6==0)pilot.Think(d,hunter);
+    if(t>look){look+=1;TextCheck(side+d.time.ToString("0"));
+     // Look at different things: the hero, a building, a vehicle.
+     var all=d.buildings.Values.ToList();var pick=kind==0?(hunter?d.hunter:d.ride??d.runner):kind==1&&!hunter&&all.Count>0?all[shot*7%all.Count]:kind==2&&!hunter&&d.forces.Count>0?d.forces[shot*3%d.forces.Count]:hunter?d.hunter:d.runner;kind++;
+     selection.Clear();selection.Add(pick);focus=pick.p;}
+    yield return null;float dt=Time.unscaledDeltaTime;times.Add(dt);if(dt>.034f)bad+=$" {dt*1000:0}ms@{d.time:0.0}";
+   }
+   times.Sort();
+   Debug.Log($"PACE {side} t={d.time:0} units={d.forces.Count} buildings={d.buildings.Count} median {times[times.Count/2]*1000:0.0} ms, slowest 1% {times[times.Count*99/100]*1000:0.0} ms, worst {times[^1]*1000:0} ms{(bad.Length>160?bad.Substring(0,160):bad)}");
+   yield return Cs("i_"+side+map+"_"+(shot++).ToString("00"),.05f);
+   if(!hunter||d.winner==0){selection.Clear();selection.Add(hunter?d.hunter:d.runner);yield return Cs("i_"+side+map+"_"+(shot++).ToString("00"),.3f);}
+  }
+  Debug.Log($"INSPECT {side} map {map} end t={d.time:0} winner={d.winner} zealot {d.rules.credits:0} minerals, doing {(hunter?pilot:bot).note}");
+  for(float t=0;t<5;t+=Time.unscaledDeltaTime){yield return null;}
+  TextCheck(side+"end");yield return Cs("i_"+side+map+"_end",.05f);Exit();yield return null;
+ }
+ IEnumerator InspectMenu(){
+  Fake(5000000,12000,"h.Oni","r.Strider","f.night","b.crown","t.Champion");
+  foreach(Form page in System.Enum.GetValues(typeof(Form))){
+   if(page is Form.Opening||page==Form.Invite)continue;string error="";try{Show(page);}catch(System.Exception e){error=e.Message;}
+   if(error!=""){Debug.Log("PAGE "+page+" "+error);continue;}
+   yield return new WaitForSecondsRealtime(1.6f);TextCheck(page.ToString());yield return Cs("j_"+page,.05f);
+  }
+  for(int i=0;i<5;i++){hangarTab=i;Show(Form.Hangar);yield return new WaitForSecondsRealtime(1.4f);TextCheck("Hangar"+i);yield return Cs("j_Hangar"+i,.05f);}
  }
 }
 #endif

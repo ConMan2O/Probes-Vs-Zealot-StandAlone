@@ -128,7 +128,7 @@ public partial class Hunt {
     void Warned(Duel.Event e){
         switch(e.id){
             case 0:Banner(red?"You are released":"The "+HunterName+" is loose",red?"Find the "+ProbeName+" before its base grows":"It earns with every hit. Do not feed it",red?amber:fire);break;
-            case 1:if(!red)Notify("Full turret bonus now needs "+e.value.ToString("0")+" points","turrets",null);break;
+            case 1:if(!red)Notify("Turret bonus: full at "+e.value.ToString("0")+" points","turrets",null);break;
             case 2:Banner("Gold ground is open","Rich mineral fields can be built on",gold);break;
             case 4:if(!red)Banner("Cloak field active","All units and structures are cloaked and 10% faster",ice,2.8f);break;
             case 5:if(!red)Notify("Cloak field lost","cloak",null,true);break;

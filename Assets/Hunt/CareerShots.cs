@@ -75,6 +75,9 @@ public partial class Hunt{
   // The Zealot is picked on the play page: every tenth of a second of what he does.
   if(W1("motion")){MotionClips();yield return null;}
   if(W1("swap"))yield return MotionMenu();
+  if(W1("lookZ"))yield return Inspect(true,"h.Oni",5,int.Parse(System.Environment.GetEnvironmentVariable("NF_SUIT")??"5"));
+  if(W1("lookP"))yield return Inspect(false,"r.Beetle",5,int.Parse(System.Environment.GetEnvironmentVariable("NF_SUIT")??"4"));
+  if(W1("lookM"))yield return InspectMenu();
   if(W1("jitterZ"))yield return MotionMatch(true,"h.Oni",50);
   if(W1("jitterP"))yield return MotionMatch(false,"r.Strider",50);
   if(W1("pick"))foreach(string suit in (System.Environment.GetEnvironmentVariable("NF_SUIT")??"").Split(',')){Fake(5000000,12000,suit==""?"":"h."+suit);Show(Form.Practice);StageDress();StageSide(false);yield return new WaitForSecondsRealtime(3.5f);StageSide(true);for(int i=0;i<24;i++)yield return Cs("k_pick_"+suit+i.ToString("00")+post,.07f);}

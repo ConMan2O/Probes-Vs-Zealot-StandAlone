@@ -84,7 +84,26 @@ public partial class Hunt {
     Vector2 Smooth(Duel.Unit u){
         if(u.kind>=0||!views.TryGetValue(u,out var v))return u.p;
         if((u.p-v.prev).sqrMagnitude>2.3f)return u.p+v.scatter;
-        return Vector2.Lerp(v.prev,u.p,elapsed/Duel.dt)+v.scatter;
+        return Vector2.Lerp(v.prev,u.p,elapsed/Duel.dt)+v.scatter+(u==d.hunter&&d.winner!=0&&outroAt>0?Aside()*Ease((CineNow-outroAt)/.9f):Vector2.zero);
+    }
+    Vector2 aside;float asideFor=-1;
+    /// <summary>The match is over with the Zealot in the middle of a vehicle: it steps out beside it for the last picture. Only looks.</summary>
+    Vector2 Aside(){
+        if(asideFor==outroAt)return aside;
+        asideFor=outroAt;aside=Vector2.zero;
+        const float room=2.7f;var h=d.hunter.p;
+        if(d.hunter.hp<=0)return aside;
+        foreach(var f in d.forces){
+            if(f.kind!=Duel.Transport||f.hp<=0||(f.p-h).sqrMagnitude>=room*room)continue;
+            float first=Mathf.Atan2(h.y-f.p.y,h.x-f.p.x);
+            // The nearest free side at the same height.
+            for(int i=0;i<12;i++){
+                float turn=first+(i+1)/2*(i%2==0?1:-1)*30*Mathf.Deg2Rad;var to=f.p+new Vector2(Mathf.Cos(turn),Mathf.Sin(turn))*room;
+                if(!World.Walkable(Mathf.FloorToInt(to.x),Mathf.FloorToInt(to.y))||Mathf.Abs(Duel.H(to)-Duel.H(h))>.5f)continue;
+                aside=to-h;return aside;
+            }
+        }
+        return aside;
     }
     /// <summary>The Zealot towers over everything and vehicles look their weight. Only looks: the rules keep their own radius.</summary>
     static float Scale(Duel.Unit u)=>u.kind==Duel.Hunter?1.44f:u.kind==Duel.Transport?1.18f:1;
@@ -314,7 +333,7 @@ public partial class Hunt {
         }
         // Own units under a cloak show refraction. The enemy never gets this far unless detected.
         bool cloaked=playing&&!dead&&(u==d.hunter?red&&d.stealth>0:!red&&(u==d.runner&&d.cloak>0||d.ninja));
-        rig.Override(v.glimpsed?HuntArt.Glimmer:cloaked?HuntArt.Cloak:null,!v.glimpsed);
+        rig.Override(v.glimpsed?HuntArt.Glimmer:cloaked?u==d.hunter||u==d.runner&&d.cloak>0?HuntArt.Cloak:HuntArt.Field:null,!v.glimpsed);
         if(v.glimpsed){
             // Standing still it is a trace in the air, moving it is plain enough to follow. The nearer the clearer.
             float near=Mathf.InverseLerp(d.rules.Sight,d.rules.Detect,Vector2.Distance(d.hunter.p,u.p));
@@ -393,7 +412,7 @@ public partial class Hunt {
         r.stamp=viewStamp;
         float t=Mathf.Clamp01((Time.time-r.time)/HopTime);
         r.root.transform.SetPositionAndRotation(t<1?Vector3.Lerp(r.from,spot,t*(2-t))+Vector3.up*(3.2f*t*(1-t)):spot,facing);
-        r.rig.Override(playing&&!red&&d.ninja?HuntArt.Cloak:null);
+        r.rig.Override(playing&&!red&&d.ninja?HuntArt.Field:null);
         r.rig.Loop(Clip.Ride);r.rig.Tick(dt);r.rig.Pose();
         if(own!=null)own.seat=spot;
     }

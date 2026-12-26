@@ -181,7 +181,7 @@ public partial class Hunt {
         for(int i=0;i<2;i++){
             powerTiles[i]=new Tile(72).At(sidePower,18+i*108,14,72,72);powerTiles[i].index=i;powerTiles[i].tip=PowerSlotTip;
             powerTiles[i].click=t=>{if((t.index==0?d.primary:d.secondary)<0)OpenPage(Page.Abilities);else Command(70+t.index);};
-            powerNames[i]=Kit.Text(sidePower,"",i*108-2,92,112,15,pale,TextAnchor.UpperCenter,false,40);powerNames[i].style.whiteSpace=WhiteSpace.Normal;
+            powerNames[i]=Kit.Text(sidePower,"",i*108+2,92,104,15,pale,TextAnchor.UpperCenter,false,40);powerNames[i].style.whiteSpace=WhiteSpace.Normal;
         }
         for(int i=0;i<6;i++){
             var t=bagTiles[i]=new Tile(70).At(sideBag,4+i%3*75,10+i/3*76,70,70);t.index=i;t.tip=BagTip;

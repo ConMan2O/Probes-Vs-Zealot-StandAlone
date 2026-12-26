@@ -290,7 +290,7 @@ public sealed class ModelRig : MonoBehaviour
     {
         if (wear == damage && tint == finish) return;
         damage = wear; finish = tint;
-        if (!special) Apply(true);
+        if (!special || special == HuntArt.Field) Apply(true);
     }
     void OnDestroy() { if (heat) Destroy(heat.sharedMaterial); }
     void Apply(bool shadows)
@@ -300,7 +300,7 @@ public sealed class ModelRig : MonoBehaviour
         {
             var set = (Material[])materials[i].Clone();
             for (int k = 0; k < set.Length; k++)
-                set[k] = special ? special == HuntArt.Cloak ? HuntArt.Veil(set[k]) : special : HuntArt.Wear(finish == Color.white ? set[k] : HuntArt.Tint(set[k], finish), damage);
+                set[k] = special && special != HuntArt.Cloak && special != HuntArt.Field ? special : special == HuntArt.Field && special ? HuntArt.Veil(HuntArt.Wear(finish == Color.white ? set[k] : HuntArt.Tint(set[k], finish), damage), true) : special ? HuntArt.Veil(set[k]) : HuntArt.Wear(finish == Color.white ? set[k] : HuntArt.Tint(set[k], finish), damage);
             parts[i].sharedMaterials = set;
             parts[i].shadowCastingMode = special && !shadows ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
         }
