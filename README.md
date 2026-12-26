@@ -16,10 +16,12 @@ A dark one against one strategy game made in Unity. One player is the Probe: sma
 ![A base of the Probe](docs/match.jpg)
 
 - Play against the computer on three levels, or against a person in the same network.
-- Career with levels, ranks and rewards: bodies, finishes and glow colours for the Zealot, looks for the Probe, frames, banners and titles. Rewards never change the rules.
+- Career with levels, ranks and rewards: four bodies with their own chromas for the Zealot and four for the Probe, glow colours, frames, banners and titles. Rewards never change the rules.
 - One battlefield, the Sable Reach.
 
-![The hangar](docs/hangar.jpg)
+![The hangar, Zealot page](docs/hangar.jpg)
+
+![The hangar, Probe page](docs/probes.jpg)
 
 ## Open the project
 

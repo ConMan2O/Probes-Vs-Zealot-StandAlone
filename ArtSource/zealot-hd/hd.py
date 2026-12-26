@@ -610,7 +610,7 @@ def _suit(N, co):
     return dict(color=c, metal=0., rough=N.add(.58, N.mul(N.sub(mid, .5), .3)), height=N.mul(h, .4), dist=.0005, spec=.35)
 def _leather(N, co):
     v = N.n('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); N.set(v.inputs['Vector'], N.vm('ADD', co, N.vm('SCALE', (1, 1, 1), scale=N.mul(N.noise(co, 60, 2), .01)))); v.inputs['Scale'].default_value = 560; cell = v.outputs['Distance']; big = N.noise(co, 9, 5, .65); mid = N.noise(co, 45, 5, .7); e = N.ramp(N.add(N.sub(1., N.ao(.004, True)), N.mul(N.sub(mid, .5), .4)), .18, .48); cav = N.sub(1., N.ao(.012))
-    c = N.mix(N.ramp(big, .3, .7), _lin('120c09'), _lin('261910')); c = N.mix(N.mul(N.ramp(mid, .55, .75), .4), c, _lin('3b2a1f')); c = N.mix(N.mul(e, .55), c, _lin('5e4735')); c = N.mix(N.ramp(cav, .2, .8), c, (.004, .003, .002)); cr = N.ramp(N.noise(N.vm('MULTIPLY', co, (1, 1, 1)), 70, 6, .8, 1.5), .47, .50); cr2 = N.sub(1., N.mul(cr, N.sub(1., cr)))
+    c = N.mix(N.ramp(big, .3, .7), _lin('0b0c0f'), _lin('16181c')); c = N.mix(N.mul(N.ramp(mid, .55, .75), .4), c, _lin('24272c')); c = N.mix(N.mul(e, .55), c, _lin('4a5058')); c = N.mix(N.ramp(cav, .2, .8), c, (.004, .003, .002)); cr = N.ramp(N.noise(N.vm('MULTIPLY', co, (1, 1, 1)), 70, 6, .8, 1.5), .47, .50); cr2 = N.sub(1., N.mul(cr, N.sub(1., cr)))
     return dict(color=c, metal=0., rough=N.add(.46, N.add(N.mul(N.sub(big, .5), .5), N.mul(cell, .1))), height=N.add(N.mul(cell, -.35), N.add(N.mul(mid, .5), N.mul(cr2, .25))), dist=.0009, spec=.45)
 def _cloth(a, b, dust):
     def fn(N, co):

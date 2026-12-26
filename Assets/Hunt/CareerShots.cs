@@ -85,8 +85,8 @@ public partial class Hunt{
     if(!HuntArt.Exists(m))continue;SetPortrait(m,"Idle");for(float t=0;t<1.1f;t+=Time.unscaledDeltaTime){DrawPortrait();yield return null;}yield return Cs("k_stand_"+m+post,0);}enabled=true;counted=true;Exit();yield return null;}
   // Each Zealot body in a match, close up: standing, walking, both blows, cloak, a cast, the menu landing and the fall.
   if(W1("body")){level=2;foreach(string suit in (System.Environment.GetEnvironmentVariable("NF_SUIT")??"Anvil,Harrow,Oni").Split(',')){
-   if(Reward.Find("h."+suit)?.Ready!=true){Debug.Log("CAREER body missing "+suit);continue;}
-   Fake(5000000,12000,"h."+suit);Show(Form.Hangar);yield return new WaitForSecondsRealtime(.3f);Show(Form.Practice);StageSide(true);yield return Cs("k_body_"+suit+"_stage",2.2f);
+   if(suit!="Crimson"&&Reward.Find("h."+suit)?.Ready!=true){Debug.Log("CAREER body missing "+suit);continue;}
+   if(suit=="Crimson")Fake(5000000,12000);else Fake(5000000,12000,"h."+suit);Show(Form.Hangar);yield return new WaitForSecondsRealtime(.3f);Show(Form.Practice);StageSide(true);yield return Cs("k_body_"+suit+"_stage",2.2f);
    Practice(true);yield return new WaitForSecondsRealtime(.4f);introAt=-99;Steps(46*20);bot=null;d.runner.p=d.home+new Vector2(60,60);
    var at=d.home+new Vector2(5,-3);d.hunter.p=at;d.hunter.path.Clear();
    IEnumerator Hold(float sec){for(float t=0;t<sec;t+=Time.unscaledDeltaTime){zoom=4.5f;focus=d.hunter.p;yield return null;}}

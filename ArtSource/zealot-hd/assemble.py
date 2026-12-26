@@ -27,7 +27,7 @@ Environment: HD_BL = path of bl.sh (default ../tools/bl.sh), NF_PROJECT = the ga
 import os, sys, re, json, hashlib, subprocess, time, glob
 sys.dont_write_bytecode = True                                 # the game project is read only for us
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/'); ASM = HERE+'/out/asm'; CACHE = ASM+'/cache'; LOGS = ASM+'/logs'
-PARTS = ['undersuit', 'breastplate', 'backplate', 'helm', 'pauldron_r', 'shoulder_l', 'arms', 'gauntlets', 'waist', 'legs_upper', 'legs_lower', 'cloth', 'swords']
+PARTS = ['undersuit', 'breastplate', 'backplate', 'helm', 'pauldron_r', 'shoulder_l', 'arms', 'gauntlets', 'waist', 'legs_upper', 'legs_lower', 'cloth', 'swords', 'tech']
 VIEW = dict(  # target, distance, azimuth, elevation, lens, size, pose, f-stop, focus point
     hero=dict(at=(.07, 0, 1.06), d=6.1, az=-14, el=-6, lens=78, size=(1600, 2000), pose='hero', f=2.0),
     front=dict(at=(-.005, 0, 1.05), d=6.15, az=0, el=-3, lens=78, size=(1600, 2000), pose='hero', f=2.0),

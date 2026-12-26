@@ -5,6 +5,8 @@ import numpy as np
 from math import *
 from mathutils import Vector
 TILT,YAW=31.,7.                      # the point drops towards the hand's own line; the pommel comes off the wrist, to the palm side
+HEM=1.56
+KNEE=.585                           # height of the knee hinge
 C0=np.array((.425,-.075,1.000))      # the middle of the fist
 _a,_b=radians(TILT),radians(YAW)
 RX=np.array(((1,0,0),(0,cos(_a),-sin(_a)),(0,sin(_a),cos(_a)))); RZ=np.array(((cos(_b),-sin(_b),0),(sin(_b),cos(_b),0),(0,0,1)))
@@ -36,4 +38,30 @@ def mesh(o):
         m=(hand>.01)&~hilt; d=L[m]-C0; k=(1-_s(1.030,1.105,L[m][:,2]))*np.minimum(1,hand[m])      # the wrist stays, the knuckles go all the way
         u=np.clip(d[:,1],-.055,.055); out[m]+=np.stack((-tan(_b)*u,0*u,tan(_a)*u),1)*k[:,None]
         V=np.where((hand>.01)[:,None],out*(sx,1,1),V); print('GRIP',s,'hilt',int(hilt.sum()),'hand',int(m.sum()))
+    # small parts at the elbow hung on the wrong bone: clips below the hinge go with the forearm, push rods that span it end on the upper arm
+    fixed=0
+    for s,sx in(('L',1),('R',-1)):
+        a,b=o.vertex_groups['UpperArm_'+s],o.vertex_groups['Forearm_'+s]; wa,wb=W[:,a.index],W[:,b.index]
+        for r in np.unique(R[(V[:,0]*sx>.24)&(V[:,2]>.90)&(V[:,2]<1.54)&(wa+wb>.99)]):
+            q=np.nonzero(R==r)[0]; z=V[q,2]
+            if len(q)>60: continue
+            if wa[q].min()>.99 and z.max()<1.37: a.remove(q.tolist()); b.add(q.tolist(),1.,'REPLACE'); fixed+=1
+            elif wb[q].min()>.99 and z.max()>1.46 and z.max()-z.min()>.12: t=q[z>1.40].tolist(); b.remove(t); a.add(t,1.,'REPLACE'); fixed+=1
+        a,b=o.vertex_groups['Thigh_'+s],o.vertex_groups['Shin_'+s]; wa,wb=W[:,a.index],W[:,b.index]; legs=0        # the same at the knee
+        for r in np.unique(R[(V[:,0]*sx>.02)&(V[:,2]<KNEE+.12)&(wa+wb>.99)]):
+            q=np.nonzero(R==r)[0]; z=V[q,2]
+            if len(q)>60: continue
+            if wa[q].min()>.99 and z.max()<KNEE-.015: a.remove(q.tolist()); b.add(q.tolist(),1.,'REPLACE'); legs+=1
+            elif wb[q].min()>.99 and z.min()>KNEE+.05: b.remove(q.tolist()); a.add(q.tolist(),1.,'REPLACE'); legs+=1
+            elif wa[q].min()>.99 and z.min()<KNEE-.03: V[q,2]=np.maximum(z,KNEE+.03); legs+=1        # rods end at the hinge, they do not reach through it
+            elif wb[q].min()>.99 and z.max()>KNEE+.055: V[q,2]=np.minimum(z,KNEE+.005); legs+=1
+        wf=W[:,o.vertex_groups['Foot_'+s].index]
+        for r in np.unique(R[(wf>.99)&(V[:,2]>.21)]):
+            q=np.nonzero(R==r)[0]
+            if len(q)<=60: V[q,2]=np.minimum(V[q,2],.180); legs+=1          # the heel rod ends in the cuff
+        fixed+=legs
+    print('JOINT parts moved to the right bone',fixed)
+    # the cloth over the left shoulder ends above the elbow, or its hem pokes through the plates when the arm bends
+    cape=W[:,[i for i,b in enumerate(N) if b.startswith('Cape')]].sum(1); q=np.isin(R,np.unique(R[cape>.3]))&(V[:,2]<HEM)&(V[:,0]>.05); k=np.clip(1-cape/.25,0,1)*q; V[:,2]+=(HEM-V[:,2])*.55*k
+    print('HEM',int((k>0).sum()),'lowest',round(float(V[k>.9][:,2].min()),3) if (k>.9).any() else None)
     me.vertices.foreach_set('co',V.astype(np.float32).ravel()); me.update()

@@ -125,8 +125,8 @@ def pouch():
     """slim leather pouch on belt A, left hip"""
     L = []; H = 'Hips'; c = 66.; z0, z1 = 1.079, 1.017; S = K(.0118); w, h, d = .062, z0-z1, .019; hw = 7.4; bx = lambda x, y0, y1, bot=None: hd.box(c-x, c+x, y0, y1, bot=bot)
     crease = lambda u, v, X: .0010*np.sin(9*u+5*v)*np.sin(pi*u)*np.sin(pi*v)
-    F = hd.patch(S, bx(hw, z0, z1), relief=[pillow(w, h, d, .011), crease]); L.append(hd.plate(P+'pouch', F, H, 'leather', th=.003, rim='plain', corner=.012, res=.0016, inner='leather'))
-    f1 = .56; G = hd.patch(S, bx(hw+.35, z0+.002, z0-(z0-z1)*f1, lambda e: -.012*(1-abs(e)**2.2)), relief=[pillow(w, h, d+.0030, .012, v1=f1), crease]); L.append(hd.plate(P+'pouch_flap', G, H, 'leather', th=.0028, rim='step', rim_r=.0010, corner=.010, res=.0015, inner='leather'))
+    F = hd.patch(S, bx(hw, z0, z1), relief=[pillow(w, h, d, .011), crease]); L.append(hd.plate(P+'pouch', F, H, 'mech', th=.003, rim='plain', corner=.012, res=.0016, inner='mech'))
+    f1 = .56; G = hd.patch(S, bx(hw+.35, z0+.002, z0-(z0-z1)*f1, lambda e: -.012*(1-abs(e)**2.2)), relief=[pillow(w, h, d+.0030, .012, v1=f1), crease]); L.append(hd.plate(P+'pouch_flap', G, H, 'steel2', th=.0028, rim='step', rim_r=.0010, corner=.010, res=.0015, inner='mech'))
     Q = S.lift(d+.0034); L.append(hd.strap(P+'pouch_strap', Q, [(c, z0-.012), (c, z0-.030), (c, z1+.008)], H, .013, .0022, .50, 0, metal='steel2', stitch=False))
     for s in (-1, 1): L.append(loop(f'{P}pouch_loop{s}', c+s*5, zA(c+s*5), z0-.004, H))
     return L
