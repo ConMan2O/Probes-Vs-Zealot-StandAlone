@@ -241,11 +241,23 @@ class Cloth:
             s.rec = [tuple(sum(R[f+N*c][i] for c in range(avg))/avg for i in range(5)) for f in range(N+1)]      # short loops: the mean of several rounds
             a, b = s.rec[0], s.rec[N]; s.seam = max(float(np.abs(x-y).max()) for x, y in zip(a[:1]+a[2:4], b[:1]+b[2:4]))
             for f in range(N+1): s.rec[f] = tuple(x+(p-q_)*ease(f/N) for x, p, q_ in zip(s.rec[f], a, b))
+            if N > 60: s.quiet()
         else:
             if start is None: [s.step(T[0], kus[0], np.zeros(3), 0, air, drag, hang(0)) for _ in range(40*SUB)]
             for k in range(n+1):
                 if k % SUB == 0: s.rec.append(s.state())
                 run(k, 1)
+    def quiet(s, keep=2):
+        """a man who stands still has a still cloak: the solver may hop between two folds that are equally good. Only the slowest swings of the round stay."""
+        out = []
+        for i in range(5):
+            A = np.array([r[i] for r in s.rec[:s.N]], float); F = np.fft.rfft(A, axis=0); F[keep+1:] = 0; F[1:] *= .7; B = np.fft.irfft(F, s.N, axis=0); out.append(np.concatenate([B, B[:1]]))
+        s.rec = [tuple(o[f].copy() for o in out) for f in range(s.N+1)]
+    def soften(s):
+        """single hard flicks of the cape in a move are rounded off, first and last frame stay"""
+        A = np.array([r[0] for r in s.rec])
+        for _ in range(3): A[1:-1] = (A[:-2]+2*A[1:-1]+A[2:])/4
+        s.rec = [(A[f], *r[1:]) for f, r in enumerate(s.rec)]
     def state(s): return s.X.copy(), s.th.copy(), s.tp.copy(), s.bp.copy(), s.so.copy()
     @staticmethod
     def rz(a): c, d = cos(a), sin(a); return np.array([[c, -d, 0], [d, c, 0], [0, 0, 1.]])
@@ -438,6 +450,7 @@ class Clip:
     def bake(s, arm):
         s.arm = arm; s.limbs(arm); st = K[s.frm].get(arm).rec[0] if s.frm else None; s.c = Cloth(s.track(arm), s.N, s.loop, s.air, s.drag, s.hang, st, s.grav)
         if s.to: s.c.settle(K[s.to].get(arm).rec[0], s.settle)
+        if not s.loop: s.c.soften()
     def get(s, arm): s.c is None and s.bake(arm); return s.c
 class _Arm:
     """ac.Pose only needs the bones of an armature"""

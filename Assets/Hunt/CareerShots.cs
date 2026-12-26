@@ -73,6 +73,10 @@ public partial class Hunt{
    Fake(5000000,12000,"h.Frost","g.Violet");Practice(true);yield return new WaitForSecondsRealtime(3);Steps(46*20);distance=9;d.runner.p=d.hunter.p+new Vector2(3,-1);yield return Cs("k_glow_match"+post,1.2f);d.Order(true,16,Route.Cell(d.runner.p));for(int i=0;i<5;i++)yield return Cs("k_glow_cut"+i+post,.16f);Exit();yield return null;}
   if(W1("game")){Fake(Ladder.Start(31),2300,"h.Frost","r.Rust");foreach(bool z in new[]{true,false}){Practice(z);rival=new Card{level=3,points=60,runner="r.Nova",hunter="h.Eclipse"};yield return new WaitForSecondsRealtime(3.5f);if(z)Steps(46*20);d.runner.p=d.hunter.p+new Vector2(3,-1);distance=11;yield return Cs("k_game_"+z+post,1.2f);Debug.Log("CAREER models "+HeroModel(false)+" "+HeroModel(true));Exit();yield return null;}}
   // The Zealot is picked on the play page: every tenth of a second of what he does.
+  if(W1("motion")){MotionClips();yield return null;}
+  if(W1("swap"))yield return MotionMenu();
+  if(W1("jitterZ"))yield return MotionMatch(true,"h.Oni",50);
+  if(W1("jitterP"))yield return MotionMatch(false,"r.Strider",50);
   if(W1("pick"))foreach(string suit in (System.Environment.GetEnvironmentVariable("NF_SUIT")??"").Split(',')){Fake(5000000,12000,suit==""?"":"h."+suit);Show(Form.Practice);StageDress();StageSide(false);yield return new WaitForSecondsRealtime(3.5f);StageSide(true);for(int i=0;i<24;i++)yield return Cs("k_pick_"+suit+i.ToString("00")+post,.07f);}
   // Small portraits of the chromas, filmed by the portrait camera on clear glass. They go to Resources/Portraits.
   if(W1("faces")){Fake(5000000,12000);Practice(true);yield return new WaitForSecondsRealtime(.4f);introAt=-99;Steps(100);selection.Clear();selection.Add(d.hunter);yield return null;yield return null;enabled=false;TintLamps();rimRight.color=new Color(1,.86f,.72f);rimLeft.color=new Color(.8f,.88f,1);

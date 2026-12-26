@@ -119,13 +119,24 @@ public partial class Hunt {
         if(!stageOn)return;
         if(stagePair||pairTime<PairTime){
             StageGlide(1.1f);if(!stagePair){PairFrom();return;}
-            if(hunter)zealotRig.Fire(Clip.Show);else probeRig.Fire(Clip.Cast);
+            // A move that still runs is not started over: that would throw the arms back in one frame.
+            var rig=hunter?zealotRig:probeRig;var move=hunter?Clip.Show:Clip.Cast;
+            if(rig.Shot!=move)rig.Fire(move);
             flourish=9;return;
         }
+        // Quick changes of mind: everybody sets off from where he is right now.
+        probeFrom=StageMark(probeRig);truckFrom=StageMark(truckRig);phaseFrom=phaseNow;
+        var stood=StageMark(zealotRig);atBack=Mathf.Abs(stood.z-zealotBack.z)<.1f;
+        zealotFrom=atBack?zealotBack:zealotFront;zealotFrom.y=stood.y;
+        stays=hunter&&!atBack&&stood.y<20;
         sideTime=0;flourish=9;StageGlide(1.9f);
-        landing=landed=false;impact=9;quake=0;
-        probeRig.Fire(Clip.Cast);
+        landing=landed=stays;impact=9;quake=0;
+        if(probeRig.Shot!=Clip.Cast)probeRig.Fire(Clip.Cast);
     }
+    Vector4 zealotFrom,probeFrom,truckFrom;
+    float phaseFrom,phaseNow;
+    bool atBack,stays;
+    Vector4 StageMark(ModelRig rig){Vector4 v=rig.transform.position-stageOrigin;v.w=rig.transform.eulerAngles.y;return v;}
     /// <summary>Sets both rivals side by side, or sends them back to their places on the title.</summary>
     void StagePair(bool on){
         if(on==stagePair)return;
@@ -133,8 +144,7 @@ public partial class Hunt {
     }
     // They set off from where they stand now.
     void PairFrom(){
-        Vector4 Mark(ModelRig rig){Vector4 v=rig.transform.position-stageOrigin;v.w=rig.transform.eulerAngles.y;return v;}
-        pairZealot=Mark(zealotRig);if(pairZealot.y>5)pairZealot=zealotFront;pairProbe=Mark(probeRig);
+        pairZealot=StageMark(zealotRig);if(pairZealot.y>5)pairZealot=zealotFront;pairProbe=StageMark(probeRig);
         pairTime=0;sideTime=9;landing=landed=false;impact=9;quake=0;
     }
     const float PairTime=2;
@@ -220,7 +230,7 @@ public partial class Hunt {
         }
     }
     void StagePlace(){
-        sideTime=9;cast=stageHunter?0:1;StagePhase(0);
+        sideTime=9;cast=stageHunter?0:1;phaseFrom=0;StagePhase(0);
         pairTime=9;pairMix=stagePair?1:0;
         Set(zealotRig,stageHunter?zealotFront:zealotBack);Set(probeRig,stageHunter?probeBack:probeFront);Set(truckRig,stageHunter?truckBack:truckFront);
         zealotRig.Revive();probeRig.Revive();
@@ -234,11 +244,12 @@ public partial class Hunt {
             // The Zealot crashes down on his mark or teleports back, the Probe swoops and the truck rolls up.
             StageLeap();
             float fly=Smoother(sideTime/1.7f),roll=Smoother((sideTime-.1f)/2.6f);
-            var from=stageHunter?probeFront:probeBack;var to=stageHunter?probeBack:probeFront;
-            var at=Travel(from,to,fly);float bow=Mathf.Sin(fly*Mathf.PI);at.x-=bow*(stageHunter?1.6f:1.1f);at.y+=bow*.75f;
+            var from=probeFrom;var to=stageHunter?probeBack:probeFront;
+            float whole=Mathf.Clamp01(Vector3.Distance(from,to)/Vector3.Distance(probeFront,probeBack));
+            var at=Travel(from,to,fly);float bow=Mathf.Sin(fly*Mathf.PI)*whole;at.x-=bow*(stageHunter?1.6f:1.1f);at.y+=bow*.75f;
             float ahead=Mathf.Atan2(to.x-from.x,to.z-from.z)*Mathf.Rad2Deg;at.w=Mathf.LerpAngle(at.w,ahead,Mathf.Clamp01(bow*1.4f));
-            Set(probeRig,at);probeRig.lean=Quaternion.Euler(bow*20,0,bow*(stageHunter?-16:16));
-            var before=truckRig.transform.position;Set(truckRig,stageHunter?Travel(truckFront,truckBack,roll):Travel(truckBack,truckFront,roll));
+            Set(probeRig,at);probeRig.lean=Quaternion.Slerp(probeRig.lean,Quaternion.Euler(bow*20,0,bow*(stageHunter?-16:16)),1-Mathf.Exp(-dt*12));
+            var before=truckRig.transform.position;Set(truckRig,Travel(truckFrom,stageHunter?truckBack:truckFront,roll));
             truckRig.Roll(Vector3.Distance(before,truckRig.transform.position)*(stageHunter?-1:1));
         }
         StageTurn(dt);
@@ -248,7 +259,7 @@ public partial class Hunt {
             flourish=Random.Range(11f,17f);
             if(!stageHunter||stagePair)probeRig.Fire(Random.value<.5f?Clip.Cast:Clip.Build,.8f);
         }
-        zealotRig.Loop(stageHunter?Clip.Stalk:Clip.Idle,.8f);probeRig.Loop(Clip.Idle);truckRig.Loop(sideTime<2.7f?Clip.Move:Clip.Idle);
+        zealotRig.Loop(Clip.Stalk,.8f);probeRig.Loop(Clip.Idle);truckRig.Loop(sideTime<2.7f?Clip.Move:Clip.Idle);
         probeRig.offset=new Vector3(Wave(t*.8f,1)*.05f,Wave(t*1.1f,4)*.05f,0);
         zealotRig.Tick(dt);probeRig.Tick(dt);truckRig.Tick(dt);
         zealotRig.Pose();probeRig.Pose();truckRig.Pose();
@@ -257,6 +268,7 @@ public partial class Hunt {
     Material phaseSkin;
     /// <summary>How much of the title's Zealot has dissolved: 0 is all there, 1 is gone.</summary>
     void StagePhase(float gone){
+        phaseNow=gone;
         if(gone<.002f){zealotRig.Override(null);return;}
         if(!phaseSkin){
             zealotRig.Override(null);phaseSkin=new Material(Resources.Load<Shader>("Menu/MenuPhase")){name="Zealot teleport"};
@@ -270,15 +282,20 @@ public partial class Hunt {
     void StageLeap(){
         if(!stageHunter){
             // Probe picked: the Zealot teleports. He fades out where he stands and fades in again behind it.
+            var held=zealotFrom;if(held.y<20)held.y=Mathf.Max(0,held.y-22.5f*sideTime);
+            // Still at the back, hardly off the ground: he only drops back onto his feet.
+            if(atBack){Set(zealotRig,held);StagePhase(phaseFrom*(1-Smoother(sideTime/PhaseIn)));return;}
             bool there=sideTime>PhaseOut+PhaseGap;
-            Set(zealotRig,there?zealotBack:zealotFront);
+            Set(zealotRig,there?zealotBack:held);
             if(there&&!landing){landing=true;Sound.Play("blink",.45f);}
-            StagePhase(there?1-Smoother((sideTime-PhaseOut-PhaseGap)/PhaseIn):Smoother(sideTime/PhaseOut));
+            StagePhase(there?1-Smoother((sideTime-PhaseOut-PhaseGap)/PhaseIn):Mathf.Max(phaseFrom,Smoother(sideTime/PhaseOut)));
             return;
         }
-        StagePhase(0);
+        StagePhase(phaseFrom*(1-Smoother(sideTime/LeapTime)));
+        // Called back before he was gone: he gathers again on the spot.
+        if(stays){var held=zealotFrom;held.y=Mathf.Max(0,held.y-22.5f*sideTime);Set(zealotRig,held);return;}
         if(sideTime<LeapTime){
-            float k=sideTime/LeapTime;var from=zealotBack;from.y+=26*k*k;Set(zealotRig,from);return;
+            float k=sideTime/LeapTime;var from=zealotBack;from.y=Mathf.Max(0,zealotFrom.y)+26*k*k;Set(zealotRig,from);return;
         }
         if(sideTime<DropAt){Set(zealotRig,zealotFront+new Vector4(0,60,0,0));return;}
         // The clip drops from four metres and touches the ground on its ninth frame: Harrow at 30 frames a second, the others at 24. The rest of the height is added here.

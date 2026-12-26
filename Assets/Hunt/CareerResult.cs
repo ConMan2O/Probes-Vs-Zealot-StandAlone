@@ -94,9 +94,11 @@ public partial class Hunt {
         if(endBox==null)return;
         promoted?.RemoveFromHierarchy();
         bool grade=Ladder.Grade(to)>Ladder.Grade(from);var tone=GradeTone(to);float stay=PromotionTime(from,to);const float tall=310,big=270;
-        var over=promoted=new VisualElement().Ghost().Fill(endBox);over.style.top=Length.Percent(50);over.style.bottom=float.NaN;over.style.height=tall;over.style.marginTop=-412;over.style.overflow=Overflow.Hidden;
-        over.style.opacity=0;Motion.Play(over,0,.22f,p=>over.style.opacity=p);
-        new Grad(false,(0,Dark(.55f)),(.22f,Dark(.985f)),(.78f,Dark(.985f)),(1,Dark(.55f))){night=true}.Fill(over);
+        var band=promoted=new VisualElement().Ghost().Fill(endBox);band.style.top=Length.Percent(50);band.style.bottom=float.NaN;band.style.height=tall;band.style.marginTop=-412;band.style.overflow=Overflow.Hidden;
+        // The dark band closes over the word first and opens last, so the two are never read through each other.
+        band.style.opacity=0;Motion.Play(band,0,.16f,p=>band.style.opacity=p);
+        new Grad(false,(0,Dark(.55f)),(.22f,Dark(.985f)),(.78f,Dark(.985f)),(1,Dark(.55f))){night=true}.Fill(band);
+        var over=new VisualElement().Ghost().Fill(band);over.style.opacity=0;Motion.Play(over,0,.16f,p=>over.style.opacity=p,.15f);
         VisualElement Mid(VisualElement e,float x,float w,float h){e.At(over,0,(tall-h)/2,w,h);e.style.left=Length.Percent(50);e.style.marginLeft=x-w/2;return e;}
         const float ex=-230;
         // Rays turn slowly behind the emblem, only once it has landed.
@@ -132,7 +134,7 @@ public partial class Hunt {
         var rule=new Grad(false,(0,tone),(1,tone.Fade(0))).At(words,2,214,480,2);rule.style.width=0;Motion.Play(rule,9,.7f,p=>rule.style.width=480*p,1.15f);
         Ink.Say(words,to<Ladder.StepS?"Next: rank "+Ladder.Name(to+1):to==Ladder.StepS?"From here on there is no end.":"The number has no end.",2,224,560,20,Ink.text,TextAnchor.MiddleLeft,30).Enter(1.25f,30,0,.4f);
         for(int i=0;i<2;i++){var l=new Grad(false,(0,tone.Fade(0)),(.5f,tone),(1,tone.Fade(0))).Pin(over,0,i==0?0:float.NaN,0,i==0?float.NaN:0,float.NaN,2);l.style.scale=new Scale(new Vector2(0,1));Motion.Play(l,9,.7f,p=>l.style.scale=new Scale(new Vector2(p,1)),.1f);}
-        Motion.Play(over,18,.01f,_=>{},stay,()=>{if(promoted==over)promoted=null;over.Leave(0,-18,.35f);});
+        Motion.Play(over,18,.01f,_=>{},stay,()=>{Motion.Play(over,0,.18f,p=>over.style.opacity=1-p,0,()=>{if(promoted==band)promoted=null;band.Leave(0,0,.22f);});});
     }
     void TickGain(){
         if(!gainRuns||Time.unscaledTime-gainSince<.35f||!Pressed())return;
