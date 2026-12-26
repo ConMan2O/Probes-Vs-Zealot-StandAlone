@@ -21,7 +21,7 @@ def bones():
      'Saya': ((.225, -.165, 1.095), (.420, .130, .590), 'Hips'),
      'Tassel1': ((0, -.235, 1.205), (0, -.255, 1.09), 'Hips'), 'Tassel2': ((0, -.255, 1.09), (0, -.262, .955), 'Tassel1'), 'Brooch1': ((.130, -.200, 1.690), (.130, -.215, 1.50), 'Chest'),
      'Thigh_L': (HIP, KNEE, 'Hips'), 'Shin_L': (KNEE, ANK, 'Thigh_L'), 'Foot_L': (ANK, BALL, 'Shin_L'), 'Toe_L': (BALL, (BALL[0], BALL[1]-.12, .02), 'Foot_L')}
-    for k, p in KUS.items(): s = '' if k in 'FB' else '_L'; B[f'Kus{k}1{s}'] = (ring(p, 1.150, (.200, .165)), ring(p, .970, (.250, .220)), 'Hips'); B[f'Kus{k}2{s}'] = (ring(p, .970, (.250, .220)), ring(p, .790, (.292, .262)), f'Kus{k}1{s}')
+    for k, p in KUS.items(): s = '' if k in 'FB' else '_L'; B[f'Kus{k}1{s}'] = (ring(p, 1.150, (.190, .160)), ring(p, .970, (.214, .200)), 'Hips'); B[f'Kus{k}2{s}'] = (ring(p, .970, (.214, .200)), ring(p, .825, (.236, .232)), f'Kus{k}1{s}')
     for k, x, y in (('F', .140, -.185), ('O', .300, -.015), ('B', .140, .150), ('I', .020, -.015)): B[f'Hak{k}_L'] = ((x, y, .74), (x, y*1.06, .52), 'Thigh_L')   # the four sides of the bagging trouser over the knee
     for k, q in CAPE.items():
         for j in range(4): B[f'Cape{k}{j+1}'] = (q[j], q[j+1], ('Shoulder_L' if k in 'AB' else 'Chest') if j == 0 else f'Cape{k}{j}')

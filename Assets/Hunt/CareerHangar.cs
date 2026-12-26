@@ -20,7 +20,7 @@ public partial class Hunt {
     static bool Fresh(Reward r)=>Profile.Mine.Has(r.id)&&!Profile.Mine.seen.Contains(r.id);
     /// <summary>Earned rewards nobody has looked at yet.</summary>
     static int FreshCount(){int n=0;foreach(var r in Reward.All)if(r.Ready&&Fresh(r))n++;return n;}
-    static string PlainName(Reward.Kind k)=>k switch{Reward.Kind.Hunter=>"Crimson",Reward.Kind.Runner=>"Standard",Reward.Kind.Title=>"No title",Reward.Kind.Banner=>"No banner",Reward.Kind.Glow=>"Its own",_=>"Plain frame"};
+    static string PlainName(Reward.Kind k)=>k switch{Reward.Kind.Hunter=>"Crimson",Reward.Kind.Runner=>"Standard",Reward.Kind.Title=>"No title",Reward.Kind.Banner=>"No banner",_=>"Plain frame"};
 
     void Hangar(){
         const float w=700,h=812;
@@ -133,13 +133,15 @@ public partial class Hunt {
         };
         // --- glows
         Ink.Caps(at,"Glow",0,row3,300,16,Ink.dim,TextAnchor.MiddleLeft,22,.18f);var glowName=Ink.Say(at,"",110,row3,w-110,17,Color.white,TextAnchor.MiddleLeft,22);
-        var glowIds=new List<string>{""};foreach(var r in Reward.Of(Reward.Kind.Glow))glowIds.Add(r.id);var glowCards=new List<Pick>();var ownGlow=new VisualElement().Ghost();
+        var glowIds=new List<string>();foreach(var r in Reward.Of(Reward.Kind.Glow))glowIds.Add(r.id);var glowCards=new List<Pick>();var glowPrices=new List<Txt>();
+        // Every look burns in one of these colours by nature. That one is always free and is kept as "no glow chosen", so the look keeps its exact fire.
+        string Natural()=>Skins.Natural(skin);bool GlowOk(string id)=>id==""||id==Natural()||Has(id);string Pickable(string id)=>id==Natural()?"":id;
         for(int i=0;i<glowIds.Count;i++){
             string id=glowIds[i];var r=Reward.Find(id);bool has=Has(id);
-            var card=new Pick(Ink.ember,()=>{if(glow!=id){glow=id;show(false);}}).At(at,i*(small+gap+.5f),row3+28,small,has?64:tile-20);
-            if(r==null)ownGlow.At(card,8,8,small-16,48);else{var e=Ember(r.Tone,48,!has).At(card,8,8,small-16,48);Stretch(e,small-16);}
-            if(!has)Ink.Say(card,r.Price,0,60,small,16,Ink.gold.Fade(.85f),TextAnchor.MiddleCenter,18);
-            if(r!=null&&Fresh(r))NewDot(card,small-14);
+            var card=new Pick(Ink.ember,()=>{if(glow!=Pickable(id)){glow=Pickable(id);show(false);}}).At(at,i*(small+gap+.5f),row3+28,small,has?64:tile-20);
+            var e=Ember(r.Tone,48,!has).At(card,8,8,small-16,48);Stretch(e,small-16);
+            glowPrices.Add(has?null:Ink.Say(card,r.Price,0,60,small,16,Ink.gold.Fade(.85f),TextAnchor.MiddleCenter,18));
+            if(Fresh(r))NewDot(card,small-14);
             glowCards.Add(card);Rise(card,.01f);
         }
         // --- what it is, and the one button
@@ -152,11 +154,11 @@ public partial class Hunt {
         show=quick=>{
             for(int i=0;i<suits.Count;i++)suitCards[i].On(suits[i]==suit,quick);
             foreach(var c in chromaCards)c.card.On(c.id==skin,quick);
-            for(int i=0;i<glowIds.Count;i++)glowCards[i].On(glowIds[i]==glow,quick);
+            if(glow==Natural())glow="";string lit=glow==""?Natural():glow;
+            for(int i=0;i<glowIds.Count;i++){glowCards[i].On(glowIds[i]==lit,quick);glowPrices[i]?.Set(GlowOk(glowIds[i])?"":Reward.Find(glowIds[i]).Price);}
             var look=Reward.Find(skin);var burn=Reward.Find(glow);string chroma=look==null||!look.Chroma?"Original":look.name;
-            chromaName.Set(chroma);glowName.Set(burn?.name??"Its own");
-            ownGlow.Clear();Stretch(Ember(Skins.Sample(skin).glow,48,false).At(ownGlow,0,0,small-16,48),small-16);
-            bool skinOk=Has(skin),glowOk=Has(glow),on=Profile.Mine.hunterSkin==skin&&Profile.Mine.glow==glow;
+            chromaName.Set(chroma);glowName.Set(Reward.Find(lit).name);
+            bool skinOk=Has(skin),glowOk=GlowOk(glow),on=Profile.Mine.hunterSkin==skin&&Pickable(Profile.Mine.glow)==glow;
             name.Set((Reward.SuitName(suit)+(chroma=="Original"?"":" "+chroma)).ToUpperInvariant());
             about.Set(on?"In use":!skinOk?chroma+" is earned at "+look.Where:!glowOk?burn.name+" glow is earned at "+burn.Where:"Yours to use",on?xpTone:skinOk&&glowOk?Ink.text:Ink.gold);
             wear.Set(on?"In use":skinOk&&glowOk?"Equip":"Locked");wear.Off(on||!skinOk||!glowOk);

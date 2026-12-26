@@ -51,6 +51,15 @@ public partial class Hunt{
     for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.runner.p+new Vector2(1.5f,0);yield return null;}
     yield return Cs("w"+i+"_a",.05f);d.cloak=60;for(float t=0;t<.7f;t+=Time.unscaledDeltaTime){zoom=5f;yield return null;}yield return Cs("w"+i+"_b",.02f);
     d.cloak=0;if(d.forces.Count>0)d.ride=d.forces[0];for(float t=0;t<.8f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.ride!=null?d.ride.p:d.runner.p;yield return null;}yield return Cs("w"+i+"_c",.02f);counted=true;Exit();yield return null;}}
+  // The Probe's other bodies: in the hangar, at rest, on the way, and seated in a vehicle.
+  if(W1("probes")){Fake(5000000,12000);foreach(string who in new[]{"Strider","Orb","Beetle"}){
+    Wear(Reward.Kind.Runner,"r."+who);hangarTab=1;Show(Form.Hangar);yield return new WaitForSecondsRealtime(.4f);StageSide(false);yield return Cs("k_probe_"+who+post,2.3f);Show(Form.Home);yield return null;
+    Practice(false);bot=null;introAt=-99;Steps(40);d.runner.p=d.home+new Vector2(6,2.5f);d.runner.path.Clear();selection.Clear();selection.Add(d.runner);yield return null;Debug.Log("CAREER probe "+HeroModel(false));
+    for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){zoom=6f;focus=d.runner.p;yield return null;}
+    yield return Cs("k_probe_"+who+"_rest"+post,.05f);
+    d.Order(false,1,Route.Cell(d.runner.p+new Vector2(9,-4)));
+    for(int i=0;i<4;i++){for(float t=0;t<.22f;t+=Time.unscaledDeltaTime){zoom=6f;focus=d.runner.p;yield return null;}yield return Cs("k_probe_"+who+"_move"+i+post,.01f);}
+    if(d.forces.Count>0)d.ride=d.forces[0];for(float t=0;t<.8f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.ride!=null?d.ride.p:d.runner.p;yield return null;}yield return Cs("k_probe_"+who+"_ride"+post,.02f);counted=true;Exit();yield return null;}}
   if(W1("end")){level=2;
    yield return End("k_end_level",Ladder.Start(3)-60,95,false,true,700);
    yield return End("k_end_loss",Ladder.Start(12)+60,640,true,false,500);

@@ -1,13 +1,13 @@
 """The long blade in the right fist, second version: a broad machined steel back with a segmented channel, and an edge that is a band of heat which grows wider and hotter towards a molten tip (bone Blade_R);
 stepped collar, big round openwork guard, wrapped hilt with a metal cap (bone Hilt_R).   bl.sh parts/katana.py preview [close]
-d = metres from the fist towards the tip (world -Y in bind pose), edge down. The back is the outer side of the curve and sweeps down to the point, as in the owner's picture."""
+d = metres from the fist towards the tip (world -Y in bind pose), edge down. Curved like a real katana: the edge is the outer side of the bow and sweeps up to the point."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from okit import *
 from okit import _cord as okit_cord
 from hd import HANDT
 from mathutils.geometry import tessellate_polygon
 H0 = V((-HANDT[0], HANDT[1], HANDT[2])); I = np.interp; GUARD = .078; BASE = .100; TIP = 1.300; HOT = .215
-def arc(d): s = np.clip((np.asarray(d, float)-BASE)/(TIP-BASE), 0, 1.1); return .072*s-.138*s**2.4
+def arc(d): s = np.clip((np.asarray(d, float)-BASE)/(TIP-BASE), 0, 1.1); return .165*s**2-.045*s
 at = lambda x, d, z: np.stack(np.broadcast_arrays(H0[0]+x, H0[1]-np.asarray(d, float), H0[2]+np.asarray(z, float)+arc(d)), -1)
 bump = lambda x, c, w, e: step(c-w/2-e, c-w/2+e, x)*(1-step(c+w/2-e, c+w/2+e, x))                                   # soft edged box
 
@@ -27,7 +27,6 @@ def _steel(N, co):
     y = N.add(x, N.mul(w, .014)); pol = N.ramp(y, .0262, .0250); line = N.mul(pol, N.ramp(y, .0225, .0250)); c = N.vm('SCALE', r['color'], scale=N.add(1., N.mul(br, .55))); c = N.mix(N.mul(pol, .35), c, hd._lin('a8adb3')); c = N.mix(N.mul(line, .75), c, hd._lin('c6cace')); r['color'] = c; r['metal'] = N.mul(r['metal'], .28); r['rough'] = N.add(N.f(pol, .46, .34), N.mul(br, .16)); r['height'] = N.add(N.mul(r['height'], .35), N.mul(br, .10)); return r
 def _guard(N, co): r = hd._metal(N, co, '6c7177', 'd0d4d8', .40, 1.1, .8, ('3a261b', .28), .35); r['metal'] = N.mul(r['metal'], .40); return r
 hd.RECIPE['guardmetal'] = _guard
-hd.RECIPE['oni_glowline'] = lambda N, co: dict(color=(.05, .002, .002), metal=0., rough=.35, emis=(1., .035, .025), power=2.4, height=0., dist=.0001)
 
 hd.RECIPE['gripwrap'] = okit_cord('232224', '171618', '0b0a0a')
 
@@ -49,7 +48,7 @@ CUTS = (.262, .372, .468, .598, .690, .806, .905, 1.010)                        
 DRIPS = ((1.105, .0010, .0100), (1.158, .0020, .0085), (1.198, .0013, .0100), (1.224, .0034, .0070), (1.258, .0018, .0085))
 def outline(d):
     """top, bottom, line between steel and heat"""
-    s = np.clip((d-BASE)/(TIP-BASE), 0, 1); w = I(d, [BASE, .45, 1.00, TIP], [.0740, .0715, .0640, .0560]); k = np.clip((d-1.015)/(TIP-1.015), 0, 1); bot = -.034+0*d+.004*s; top = bot+w*np.maximum(1-k**1.85, .0)
+    s = np.clip((d-BASE)/(TIP-BASE), 0, 1); w = I(d, [BASE, .45, 1.00, TIP], [.0740, .0715, .0640, .0560]); k = np.clip((d-1.075)/(TIP-1.075), 0, 1); bot = -.034+0*d+.004*s; top = bot+w; bot = bot+w*np.minimum(k**2.1, 1.)
     for i, c in enumerate(CUTS): top = top-(.0030 if i % 2 else .0018)*np.clip(1-(d-c)/.075, 0, 1)*step(c-.0012, c+.0012, d)*(1-k)                                                               # every plate starts with a little step in the back
     drip = sum(h*np.clip(1-((d-c)/w_)**2, 0, 1)**.95 for c, h, w_ in DRIPS); mel = step(1.04, 1.22, d); bot = bot-drip-mel*.0006*(np.sin(d*190)+.6*np.sin(d*331+1))*(1-k**6); band = np.minimum(.0175+.0195*step(.95, 1.24, d), (top-bot)*.80); return top, bot, bot+drip+band, drip
 def blade():

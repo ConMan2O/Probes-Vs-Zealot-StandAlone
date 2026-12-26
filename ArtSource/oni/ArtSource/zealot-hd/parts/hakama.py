@@ -23,10 +23,10 @@ def _wool(N, co):
     d = _weave('121214', '1a1a1d', '2c2c30', '1a1816')(N, co); a = N.noise(co, 210., 4, .62, .6); b_ = N.noise(co, 620., 3, .6); k = N.ramp(N.add(N.mul(a, .75), N.mul(b_, .25)), .36, .62, .60, 1.28); d['color'] = N.vm('SCALE', d['color'], scale=k); d['height'] = N.add(N.mul(d['height'], .35), N.add(N.mul(a, 1.5), N.mul(b_, .4))); d['dist'] = .0020; d['spec'] = .05; d['rough'] = 1.; return d
 hd.RECIPE.update(woolh=_wool, ropeh=_strand('571b1b', '3c1213', '170909'), lamei=_grain(_dull(_lacquer('242323', '151414', '5c544e', .72, .0), .10), '34181a', '504b48', .35), lamem=_grain(_dull(_lacquer('321516', '181313', '5f524b', .70, .0), .11), '461b19', '54463f', .60), lamer=_grain(_dull(_lacquer('461716', '2a0e0f', '80604f', .66, .0), .14), '521e1b', '6e4c42', .55), hide=_dull(_lacquer('151211', '0d0b0b', '3c322c', .74, .0), .18),
  sayar=_dull(_lacquer('430e12', '24080b', '7a5c52', .52, .0), .28), slatr=_grain(_dull(_lacquer('3c1715', '260d0c', '3c1715', .70, .0), .12), '4a1f1a', '3a1a16', .5), slatk=_dull(_lacquer('171413', '0f0d0d', '1b1716', .74, .0), .10),
- clipd=_M('201e1d', '55504b', .58, .7, 1.2, ('40261a', .5), .3), clipr=_M('2a1e18', '5a4536', .58, .7, 1.2, ('2a160c', .6), .3), buck=_M('74777c', 'c4c8cc', .50, .9, .85, ('3a2217', .22), .5), brz=_M('3c3228', '917a5e', .46, .9, 1.2, ('1e130c', .5), .4))
+ thighp=_M('1d1f22', '4d5258', .52, .8, 1.0, ('2a1712', .35), .4), clipd=_M('201e1d', '55504b', .58, .7, 1.2, ('40261a', .5), .3), clipr=_M('2a1e18', '5a4536', .58, .7, 1.2, ('2a160c', .6), .3), buck=_M('74777c', 'c4c8cc', .50, .9, .85, ('3a2217', .22), .5), brz=_M('3c3228', '917a5e', .46, .9, 1.2, ('1e130c', .5), .4))
 
 # ------------------------------------------------------------------ helpers
-SK = [(1.215, .186, .160), (1.150, .208, .182), (1.080, .233, .211), (.970, .265, .250), (.880, .287, .280), (.780, .306, .309), (.730, .313, .319)]
+SK = [(1.215, .184, .158), (1.150, .196, .174), (1.080, .208, .192), (.970, .224, .215), (.880, .235, .230), (.780, .245, .243), (.730, .250, .248)]
 S0 = hd.loft(SK, (0, .006, 0), (0, .006, 1))
 def P_(a, z, l=0.): a, z = np.broadcast_arrays(V(a), V(z)); return S0(a, z)+S0.n(a, z)*np.asarray(l+0*a)[..., None]
 def swell(b, P, segs, up=None, n=20, fx=1., fy=1.):
@@ -51,7 +51,7 @@ def slab(b, F, u0, u1, v0, v1, h, th, mat, bev=.0012, nu=3, nv=8, skew=0., notch
 
 # ------------------------------------------------------------------ trousers
 #        z, centre x y, half width x y of the left leg
-SEC = V([(1.175, .092, .002, .086, .122), (1.08, .104, .002, .097, .138), (.95, .118, -.006, .110, .152), (.80, .146, -.014, .138, .184), (.70, .174, -.020, .167, .218), (.625, .182, -.022, .175, .228), (.40, .176, -.020, .168, .220)])
+SEC = V([(1.175, .092, .002, .084, .116), (1.08, .100, .002, .089, .121), (.95, .111, -.006, .093, .123), (.80, .122, -.012, .099, .126), (.70, .130, -.016, .103, .128), (.625, .134, -.019, .103, .126), (.40, .136, -.020, .100, .122)])
 # valleys of the cloth: [(degrees round the leg, 0 = front, 90 = outside; height along the cloth, depth)], width. Below .50 the cloth turns under, .40 is the gather on the shin
 VAL = [([(-9, 1.12, .010), (-6, .90, .022), (4, .70, .030), (14, .58, .020), (20, .47, .012)], .024), ([(20, 1.12, .010), (25, .92, .018), (39, .74, .032), (50, .62, .030), (47, .54, .022), (38, .47, .014)], .026),
  ([(42, 1.10, .010), (50, .88, .022), (66, .72, .026), (74, .60, .014)], .022), ([(46, .530, .010), (64, .555, .018), (84, .610, .015), (100, .680, .004)], .021), ([(-30, 1.12, .010), (-31, .90, .024), (-26, .72, .030), (-13, .58, .024), (2, .49, .014)], .026),
@@ -63,7 +63,7 @@ def leg_cloth(na=330, ns=230):
     """outer skin of the left leg, rows waist -> gather; second value: height along the cloth"""
     f = lambda v, p=2.25: np.sign(v)*np.abs(v)**(2/p); sec = lambda z: [I(z, SEC[::-1, 0], SEC[::-1, k]) for k in range(1, 5)]
     q = np.linspace(0, 2*pi, 2001); L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(.166*f(np.sin(q))), np.diff(.22*f(np.cos(q)))))]); a = np.interp(np.linspace(0, L[-1], na+1)[:-1], L, q); Y = np.linspace(1.175, .40, ns)[:, None]; A = np.broadcast_to(a, (ns, na)); d = np.degrees(A); bump = lambda c, w: np.exp(-(((d-c+180) % 360-180)/w)**2)
-    zw = .635-.015*bump(270, 60)+.006*bump(30, 40); D = .078+.060*bump(-75, 45)-.022*bump(28, 32)+.022*bump(105, 40)+.020*bump(180, 45)              # height of the widest place, depth of the bag under it
+    zw = .635-.015*bump(270, 60)+.006*bump(30, 40); D = .030+.012*bump(-75, 45)-.006*bump(28, 32)+.008*bump(105, 40)+.012*bump(180, 45)              # height of the widest place, depth of the bag under it
     t = np.clip((zw-Y)/(zw-.40), 0, 1); z = np.where(t > 0, zw, Y); cx, cy, rx, ry = sec(z); X = np.stack([cx+rx*f(np.sin(A)), cy-ry*f(np.cos(A)), z], -1); ring = np.stack([.137+.074*np.sin(A), -.022-.074*np.cos(A), .552+.018*np.cos(A)], -1); ph = pi*t; k = (1-np.cos(ph))/2; P = X*(1-k)[..., None]+ring*k[..., None]; P[..., 2] -= D*np.sin(ph)
     # base normal, then the folds are pressed in along it
     def nrm(P): n = np.cross(np.gradient(P, axis=0), np.roll(P, -1, 1)-np.roll(P, 1, 1)); n = _nrm(n); return n if (n[ns//3]*(P[ns//3]-P[ns//3].mean(0))).sum() > 0 else -n
@@ -77,7 +77,7 @@ def leg_cloth(na=330, ns=230):
             e = c[i+1]-c[i]; l = e@e; dx = (U-c[i, 0]+.612) % 1.224-.612; dy = Y-c[i, 1]; s = np.clip((dx*e[0]+dy*e[1])/l, 0, 1); qx, qy = dx-s*e[0], dy-s*e[1]; r = np.hypot(qx, qy); m = r < best; best = np.where(m, r, best); sd = np.where(m, np.sign(qx*e[1]-qy*e[0]), sd); de = np.where(m, dep[i]+(dep[i+1]-dep[i])*s, de)
         g = best/(w*np.where(sd > 0, 1.35, .80)); h += de*(-1.18*np.exp(-np.sqrt(g*g+.03)**1.25*1.15)+.42*np.exp(-((g-1.75)/.85)**2))
     u = np.radians(d); gather = 1-sm(.42, .56, Y); h += gather*(.0060*np.sin(17*u+1.3*np.sin(3*u)+2*Y)+.0035*np.sin(29*u+1.+2*np.sin(2*u))); wv = np.sin(7*u+31*Y+2*np.sin(3*u))*np.sin(5*u-23*Y+1.7*np.sin(2*u+9*Y)); h += .0030*wv*(1-sm(.75, 1.05, Y))+.0012*np.sin(19*u+61*Y+3*np.sin(4*u-20*Y))*np.sin(11*u-47*Y)*(1-sm(.65, .95, Y))
-    h *= np.clip((1.175-Y)/.10, .15, 1)*np.clip((Y-.40)/.03, 0, 1); P = P+N*h[..., None]
+    h *= .58*np.clip((1.175-Y)/.10, .15, 1)*np.clip((Y-.40)/.03, 0, 1); P = P+N*h[..., None]
     for _ in range(3): Q = (np.roll(P, 1, 1)+np.roll(P, -1, 1)+2*P)/4; Q[1:-1] = (Q[:-2]+Q[2:]+2*Q[1:-1])/4; P[1:-1] = Q[1:-1]
     lim = .004; P[..., 0] = np.where(P[..., 0] < lim+.012, lim+.012*np.exp((P[..., 0]-lim-.012)/.012), P[..., 0]); return P, np.broadcast_to(Y, (ns, na)), a, nrm(P)
 def trousers():
@@ -95,6 +95,8 @@ def trousers():
 PANEL = dict(  # left edge angle top, bottom; right edge top, bottom; row limits; wide lames; bone side; layer. The odd panels lie over their neighbours, wide laps keep the bell closed when the legs spread
     F=(-21.5, -19.5, 21.5, 19.5, (1.190, 1.130, 1.055, .980, .905, .826, .745), 5, '', .0135), A=(13., 8.5, 75., 77., (1.190, 1.134, 1.064, .993, .922, .848, .774), 9, '_L', 0.), S=(58., 57., 121., 122., (1.190, 1.136, 1.068, .999, .930, .858, .786), 9, '_L', .0135),
     C=(104., 102.5, 167., 171.5, (1.190, 1.134, 1.064, .993, .922, .848, .774), 9, '_L', 0.), B=(157., 159., 203., 201., (1.190, 1.130, 1.055, .980, .905, .828, .750), 5, '', .0135))
+HEM = .82                                                            # the armour skirt ends well above the knee
+PANEL = {k: (*v[:4], tuple(1.19-(1.19-z)*HEM for z in v[4]), *v[5:]) for k, v in PANEL.items()}
 def panels():
     L = []
     for nm, (a0, a1, b0, b1, Z, n, sfx, lay) in PANEL.items():
@@ -174,7 +176,7 @@ def ropes():
         t = np.linspace(0, 2*pi, 25); zz = 1.201+(.0315-.003*(abs(x) > .01))*np.sin(t); yy = y-.006-(.0215-.003*(abs(x) > .01))*np.cos(t); xx = x*(1-.12*np.abs(np.sin(t)))+.006*np.sin(t)*(1.2 if i == 1 else .4); b.append(rope(f'hakama_knot{i}', np.stack([xx, yy, zz], -1), .0127, 'Hips', 3, mats=('ropeh',), n=9))
     L += b
     for s, nm in ((1, 'a'), (-1, 'b')):
-        pts = [(s*.012, y-.004, 1.182), (s*.030, y-.022, 1.181), (s*.0385, y-.036, 1.158), (s*.0375, -.2430, 1.125), (s*.0365, -.2620, 1.075), (s*.0360, -.2750, 1.030)]; bf = hd.Buf()
+        pts = [(s*.012, y-.004, 1.182), (s*.030, y-.022, 1.181), (s*.0385, y-.036, 1.158), (s*.0375, -.2290, 1.125), (s*.0365, -.2400, 1.075), (s*.0360, -.2470, 1.030)]; bf = hd.Buf()
         for Q in cordp(pts, .0122): hd._sweep(bf, Q, hd._circle(.0061, 9, 1., 1.), 'ropeh')
         o = bf.make('hakama_cord_'+nm, 'Tassel1', 60); z = co(o)[:, 2]; h = sm(1.140, 1.185, z); lo = (1-sm(1.055, 1.125, z)); group(o, {'Hips': h, 'Tassel1': (1-h)*(1-lo), 'Tassel2': lo}); L.append(o)
         p = V(pts[-1]); d = _nrm(V((s*.012, -.10, -1))); M = hd.frame(tuple(p), tuple(d), (1, 0, 0)); bf = hd.Buf(); rng = np.random.default_rng(3+s)
@@ -183,12 +185,35 @@ def ropes():
         for i in range(34):
             t = 2*pi*i/34+rng.uniform(-.05, .05); g = np.linspace(0, 1, 9); ln = rng.uniform(.080, .093); r = .0135+(.0105+rng.uniform(-.0012, .0022))*g**.65; Q = np.stack([r*np.cos(t+.10*g), r*np.sin(t+.10*g), .014+ln*g], -1); hd._sweep(bf, hd._xf(M, Q), hd._circle(.0025, 6), 'ropeh', None, 1-.15*g)
         L.append(bf.make('hakama_tassel_'+nm, 'Tassel2', 60))
-    # slack ends: a loop over his right hip, one under the sword on the left
-    def hang(nm, s, pts, r=.0105):
-        P = np.stack([P_(a*s, z, l) for a, z, l in pts]); o = rope(nm, P, r, 'Hips', 3, mats=('ropeh',), n=8); z = co(o)[:, 2]; w = sm(1.10, 1.185, z); x = '_L' if s > 0 else '_R'; group(o, {'Hips': w, 'KusS1'+x: 1-w}); return o
-    L.append(hang('hakama_loop_r', -1, [(74, 1.200, .030), (84, 1.180, .042), (92, 1.125, .036), (99, 1.060, .034), (107, 1.018, .035), (116, 1.028, .035), (122, 1.090, .035), (127, 1.160, .040), (134, 1.200, .030)]))
-    L.append(hang('hakama_loop_r2', -1, [(80, 1.206, .028), (92, 1.172, .040), (103, 1.120, .036), (113, 1.092, .036), (122, 1.120, .036), (131, 1.176, .040), (140, 1.202, .028)]))
-    L.append(hang('hakama_loop_l', 1, [(20, 1.205, .030), (30, 1.196, .040), (42, 1.168, .037), (56, 1.130, .034), (70, 1.106, .034), (86, 1.108, .034), (100, 1.140, .036), (112, 1.186, .038), (120, 1.202, .028)])); return L
+    return L
+
+# ------------------------------------------------------------------ machine: thigh guards with a light, drives on the hips
+def tP(a, z, l):
+    """on the trouser leg (left): a = degrees round it, 0 front, 90 outside"""
+    a, z, l = np.broadcast_arrays(np.radians(V(a)), V(z), V(l)); sec = [I(z, SEC[::-1, 0], SEC[::-1, k]) for k in range(1, 5)]; f = lambda v: np.sign(v)*np.abs(v)**(2/2.25)
+    return np.stack([sec[0]+(sec[2]+l)*f(np.sin(a)), sec[1]-(sec[3]+l)*f(np.cos(a)), z], -1)
+def haidate():
+    L = []; p, d, g, st = hd.Buf(), hd.Buf(), hd.Buf(), hd.Buf(); A0, A1 = -8., 96.
+    F = lambda u, v, h: tP(A0+(A1-A0)*V(u), v, .0145+V(h)+.0050*np.sin(np.pi*np.clip(V(u), 0, 1)))
+    rows = [(.915, .800, .06, .94), (.812, .706, .02, .98), (.718, .636, .10, .90)]
+    for i, (z0, z1, u0, u1) in enumerate(rows):                 # three broad plates, each split by a step, the lower ones under the upper
+        o = -.0045*i; slab(d, F, u0, u1, z0, z1, lambda y, o=o: o+0*y, .0060, 'mechd', .002, 14, 10); m = (u0+u1)/2
+        for q0, q1, k in ((u0+.012, m-.10, 0), (m-.085, m+.085, 1), (m+.10, u1-.012, 2)): slab(p, F, q0, q1, z0-.006, z1+.005, lambda y, o=o, k=k: o+(.0052 if k == 1 else .0038)+0*y, .0040, 'thighp' if k != 1 else 'gun', .0016, 6, 8, 0., .003)
+        slab(p, F, u0+.01, u1-.01, z1+.004, z1-.004, lambda y, o=o: o+.0062+0*y, .0050, 'lamer', .0012, 14, 1)
+    m = .5
+    for z0, z1 in ((.786, .738),): slab(d, F, m-.034, m+.034, z0+.007, z1-.007, lambda y: .0060+0*y, .004, 'mechd', .0014, 2, 4); slab(g, F, m-.012, m+.012, z0, z1, lambda y: .0072+0*y, .003, 'oni_glowline', .0006, 1, 4)
+    for u, z in ((.16, .885), (.84, .885), (.12, .790), (.88, .790), (.20, .690), (.80, .690)): M = hd.frame(tuple(F(V(u), V(z), V(-.0045*(z < .8)-.0045*(z < .7)+.0038))), tuple(_nrm(F(V(u), V(z), V(.02))-F(V(u), V(z), V(0.)))), (0, 0, 1)); hd._cyl(d, M, .0062, .0042, 'brz', 12)
+    a = np.linspace(0, 360, 90)
+    for z in (.842, .668): C = tP(a, z+0*a, .0075+0*a); n = _nrm(tP(a, z+0*a, .02+0*a)-C); hd._sweep(st, C, [(-.0105, -.001), (-.0105, .002), (-.009, .0034), (.009, .0034), (.0105, .002), (.0105, -.001)][::-1], 'hide', n)
+    for b, nm, ang in ((p, 'plates', 32), (d, 'base', 32), (g, 'light', 30), (st, 'straps', 40)): L += hd.mirror([b.make('hakama_haidate_'+nm, 'Thigh_L', ang)])
+    # hip drives: a flat turbine housing on each side under the rope
+    b, gl = hd.Buf(), hd.Buf()
+    for s, an in ((-1, 96), (1, 118)):
+        c = P_(an*s, 1.128, .030); n = _nrm(P_(an*s, 1.128, .08)-c); M = hd.frame(tuple(c), tuple(n), (0, 0, 1)); hd._block(b, M@T((0, 0, -.010)), (.108, .082, .022), 'gun', .008, (.88, .86)); hd._cyl(b, M@T((0, 0, .004)), .0330, .010, 'gun2', 32); hd._ring(b, M@T((0, 0, .013)), .0300, .0215, .0050, 'brz', 32); hd._cyl(b, M@T((0, 0, .011)), .0205, .004, 'mechd', 28)
+        for k in range(8): t = 2*pi*k/8; hd._block(b, M@T((.0145*cos(t), .0145*sin(t), .0155))@R(t+.6, 4, 'Z'), (.0110, .0030, .0030), 'gun2', .0006)
+        hd._cyl(gl, M@T((0, 0, .015)), .0062, .0035, 'oni_glowline', 16)
+        for y in (-.034, .034): hd._cyl(b, M@T((.044, y*.8, .001)), .0050, .0040, 'brz', 6); hd._cyl(b, M@T((-.044, y*.8, .001)), .0050, .0040, 'brz', 6)
+    L.append(b.make('hakama_drive', 'Hips', 32)); L.append(gl.make('hakama_drive_light', 'Hips', 30)); return L
 
 # ------------------------------------------------------------------ the second sword
 def saya():
@@ -214,7 +239,7 @@ def outward(O):
     """all faces of every closed piece look outwards (swept tubes of the library come out inverted)"""
     for o in O: bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); o.data.update()
     return O
-def build(): hd.part('hakama'); return outward(trousers()+panels()+belt()+ropes()+saya())
+def build(): hd.part('hakama'); return outward(trousers()+haidate()+panels()+belt()+ropes()+saya())
 if __name__ == '__main__' and 'preview' in sys.argv:
     import time; t = time.time(); hd.reset(); O = build(); print('build', round(time.time()-t)); hd.stats(O); D = '../out/hk/'
     if 'check' in sys.argv:

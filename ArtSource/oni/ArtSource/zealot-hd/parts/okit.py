@@ -125,3 +125,4 @@ def group(o, W):
 co = lambda o: (lambda c: (o.data.vertices.foreach_get('co', c), c.reshape(-1, 3))[1])(np.empty(len(o.data.vertices)*3))
 
 __all__ = [n for n in globals() if not n.startswith('__')]
+hd.RECIPE['oni_glowline'] = lambda N, co: dict(color=(.05, .002, .002), metal=0., rough=.35, emis=(1., .035, .025), power=2.4, height=0., dist=.0001)

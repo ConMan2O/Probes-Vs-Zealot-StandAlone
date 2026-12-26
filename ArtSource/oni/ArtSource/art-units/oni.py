@@ -111,7 +111,7 @@ def sword(P, G, d, e, left=None, pr=PR, pl=PL):
 def cut(P, f, keys, left=None, pr=PR, pl=PL):
     """keys (frame, fist, direction, edge [, 'h'])"""
     v = sp(f, *[(k[0], (*k[1], *Vector(k[2]).normalized(), *Vector(k[3]).normalized()), *k[4:]) for k in keys]); sword(P, v[:3], v[3:6], v[6:9], left, pr, pl)
-SAY, SAZ, SAL = -16, 0, (.022, -.022, 0)                                                          # the second sword stands off, so the skirt does not hide it
+SAY, SAZ, SAL = -7, 0, (.022, -.022, 0)                                                          # the second sword stands off, so the skirt does not hide it
 def saya(P, x=0., y=0., z=0.): 
     """where the second sword hangs; call it after the legs (sword() does it too) """
     k = flexed(P); P.say = (x, y, z); P.rot('Saya', x, y+SAY+SAF[0]*k, z+SAZ+SAF[1]*k); P.loc('Saya', *(a+b*k for a, b in zip(SAL, SAF[2:])))
@@ -128,8 +128,8 @@ def knees(P, D, h):
             v = q-p; bn = degrees((T@up).angle(S@up)); w = ease((bn-60)/55) if c in 'OI' else ease((bn-10)/34) if c == 'B' else 0; h_ = (T@(t-a)).normalized().lerp((S@(t-a)).normalized(), .45).normalized()*(t-a).length*.8; r = v.lerp(h_, w); v = r; P.q[b] = T.transposed()@((T@(t-a)).rotation_difference(r).to_matrix()@T); P.s[b] = (1, clamp(v.length/(t-a).length, .55, 1.7), 1)
 
 # ------------------------------------------------------------------ cloth
-CZ = [.40, .45, .50, .54, .58, .62, .68, .72, .78, .85, .92, 1.0, 1.12]; CR = [[.10, .10, .171, .192, .202, .216, .211, .201, .176, .148, .126, .108, .096], [.09, .113, .122, .124, .127, .128, .128, .126, .120, .114, .108, .102, .092], [.10, .10, .164, .202, .225, .232, .224, .218, .194, .176, .160, .146, .125], [.10, .10, .176, .192, .211, .219, .226, .219, .197, .177, .158, .146, .130]]    # width of a trouser leg: outside, inside, front, back
-SKZ = [.75, .78, .88, .97, 1.08, 1.15]; SKX = [.310, .306, .287, .265, .233, .208]; SKY = [.316, .309, .280, .250, .211, .182]
+CZ = [.40, .45, .50, .54, .58, .62, .68, .72, .78, .85, .92, 1.0, 1.12]; CR = [[0.1, 0.101, 0.102, 0.102, 0.103, 0.103, 0.12, 0.118, 0.116, 0.114, 0.092, 0.089, 0.085], [0.1, 0.104, 0.108, 0.112, 0.114, 0.115, 0.118, 0.118, 0.116, 0.112, 0.109, 0.106, 0.101], [0.1, 0.112, 0.125, 0.134, 0.135, 0.134, 0.151, 0.15, 0.149, 0.149, 0.128, 0.127, 0.125], [0.1, 0.107, 0.115, 0.123, 0.127, 0.13, 0.136, 0.137, 0.135, 0.133, 0.131, 0.13, 0.125]]    # width of a trouser leg: outside, inside, front, back
+SKZ = [.83, .86, .90, .97, 1.08, 1.15]; SKX = [.240, .237, .233, .224, .208, .196]; SKY = [.237, .233, .227, .215, .192, .174]
 def lerp(z, X, Y):
     z = clamp(z, X[0], X[-1]); i = next(i for i in range(1, len(X)) if z <= X[i]); return Y[i-1]+(Y[i]-Y[i-1])*(z-X[i-1])/(X[i]-X[i-1])
 SOFT = .90                                                             # the wool gives way a little under the plates
@@ -141,9 +141,9 @@ PN = [(c, s) for c in KUS for s in (('_L', '_R') if c not in 'FB' else ('',))]
 def _pan():
     out = []
     for c, s in PN:
-        phi = KUS[c]; sx = -1 if s == '_R' else 1; n = Vector((sin(radians(phi))*sx, -cos(radians(phi)), 0)); p0 = Vector(_ring(phi, 1.150, (.200, .165))); p0.x *= sx; pts = []
+        phi = KUS[c]; sx = -1 if s == '_R' else 1; n = Vector((sin(radians(phi))*sx, -cos(radians(phi)), 0)); p0 = Vector(_ring(phi, 1.150, (.190, .160))); p0.x *= sx; pts = []
         for dp in (-16, -8, 0, 8, 16):
-            for z in (.76, .80, .85, .92): e = radians(phi+dp); pts.append(Vector((sin(e)*lerp(z, SKZ, SKX)*sx, .006-cos(e)*lerp(z, SKZ, SKY), z)))
+            for z in (.835, .860, .900, .950): e = radians(phi+dp); pts.append(Vector((sin(e)*lerp(z, SKZ, SKX)*sx, .006-cos(e)*lerp(z, SKZ, SKY), z)))
         out.append((n, Vector((0, 0, -1)).cross(n), p0, pts))
     return out
 PAN = _pan()
@@ -164,7 +164,7 @@ def panel(i, legs):
         lo, hi = a-6, a
         for _ in range(7): m = (lo+hi)/2; lo, hi = (m, hi) if hit(m) else (lo, m)
         a = hi
-    c, k = (34, .40) if PN[i][0] == 'S' else (42, .50); return a if a < c else c+(a-c)*k       # the side plates of a leg swung far forward slide past it
+    c, k = (45, .55) if PN[i][0] == 'S' else (64, .75); return a if a < c else c+(a-c)*k       # the side plates of a leg swung far forward slide past it
 CH = 'ABCD'; RX = np.array([CAPE[c] for c in CH], float); RD = RX[:, 1:]-RX[:, :-1]; RL = np.linalg.norm(RD, axis=2); RU = RD/RL[..., None]; ROOT = ['Shoulder_L' if c in 'AB' else 'Chest' for c in CH]
 TT = np.array([4., 3., 2., 1.])[None, :, None]*RU; FREST = TT-np.concatenate([TT[:, 1:], np.zeros((4, 1, 3))], 1)       # the pull that keeps the cape in its modelled, flaring shape
 LAT = np.linalg.norm(RX[1:, 1:]-RX[:-1, 1:], axis=2)
@@ -184,7 +184,7 @@ def scan(P, full):
     caps = [(pt('UpperArm_L', (.292, .024, 1.605)), pt('UpperArm_L', ELB), .105, 1), (pt('Forearm_L', ELB), pt('Forearm_L', WRI), .100, 1), (pt('Hand_L', WRI), pt('Hand_L', (HANDT[0], HANDT[1], HANDT[2]-.02)), .09, 0),
      (pt('Chest', (0, .01, 1.40)), pt('Chest', (0, .01, 1.62)), .19, 0), (pt('Hips', (0, .0, 1.10)), pt('Chest', (0, .01, 1.40)), .18, 0), (pt('Saya', SA.lerp(SB, .45)), pt('Saya', SB), .045, 0)]
     for s, sx in (('_L', 1), ('_R', -1)):
-        m = lambda p: (p[0]*sx, p[1], p[2]); caps += [(pt('Thigh'+s, m((HIP[0]+.02, 0, 1.0))), pt('Thigh'+s, m(KNEE)), .185, 0), (pt('Shin'+s, m(KNEE)), pt('Shin'+s, m(ANK)), .13, 0), (pt('Foot'+s, m(ANK)), pt('Foot'+s, m(BALL)), .09, 0)]
+        m = lambda p: (p[0]*sx, p[1], p[2]); caps += [(pt('Thigh'+s, m((HIP[0]+.02, 0, 1.0))), pt('Thigh'+s, m(KNEE)), .150, 0), (pt('Shin'+s, m(KNEE)), pt('Shin'+s, m(ANK)), .13, 0), (pt('Foot'+s, m(ANK)), pt('Foot'+s, m(BALL)), .09, 0)]
     r = dict(pin=np.array([P.point(ROOT[i], CAPE[c][0]) for i, c in enumerate(CH)]), a=np.array([c[0] for c in caps]), b=np.array([c[1] for c in caps]), r=np.array([c[2] for c in caps]), out=np.array([c[3] for c in caps], bool), yaw=yaw, DC=npm(DC), DH=npm(DH), hh=np.array(hh), hc=np.array(P.world('Chest')[1]), skirt=None)
     r['tas'] = pt('Hips', BONES['Tassel1'][0]); r['bro'] = pt('Chest', BONES['Brooch1'][0]); r['side'] = np.array([DC@Vector((1., .05, .10)).normalized(), DC@Vector((.76, .60, .20)).normalized()]); r['lie'] = npm(DC)[2, 2] < .55
     S, sh = P.world('Shoulder_R'); T, th_ = P.world('UpperArm_R'); F_, fh = P.world('Forearm_R'); D, dh = P.world('Head'); r['sode_in'] = [npm(S), np.array(sh), npm(T), np.array(th_), npm(F_), np.array(fh), npm(D), np.array(dh), r['DC'], r['hc']]
@@ -310,8 +310,8 @@ def floor(P, z0=.035):
         w = Vector((v.x, v.y, 0)); w = w.normalized() if w.length > .01 else Vector((0, 1, 0)); dz = clamp(z1-h.z, -l, l*.6); w = w*sqrt(max(0, l*l-dz*dz))+Vector((0, 0, dz)); P.q[b] = P.world(B.parent.name)[0].transposed()@v.rotation_difference(w).to_matrix()@D
 
 # ------------------------------------------------------------------ the stance of the picture
-HR, HL = ((.515, -.120, 0), 22, (1.5, -1, 0)), ((.385, -.135, 0), 25, (.22, -1, 0)); HHIP = (.004, .015, -.082)
-H0 = ((-.475, -.150, .950), (-.262, -.78, -.565), (.30, .30, -1.))
+HR, HL = ((.350, .040, 0), 28, (.42, -1, 0)), ((.255, -.170, 0), 12, (.18, -1, 0)); HHIP = (.004, .005, -.026)
+H0 = ((-.430, -.120, .965), (-.27, -.60, -.75), (.30, .30, -1.))
 PS = 2                                                             # elbow of the stance: close to the body, a little back
 def stance(P, br=0., lag=0., sw=0., nod=0., turn=0.):
     torso(P, add(HHIP, (.006*sw, .0, .0035*br)), (1, -1.5-.5*br, -2.5-.9*br), (-2, 3.5+.3*sw, 6.5+.3*sw), (.25*sw, -.15*sw, -.2*sw), (15+nod+.4*lag, -2+turn), .5*sw+1.); foot(P, 'R', HR[0], 0, *HR[1:]); foot(P, 'L', HL[0], 0, *HL[1:])
@@ -328,7 +328,7 @@ def show(P, t, f):
     core(P, 1+.5*sin(pi*clamp((f-14)/40, 0, 1))); blades(P, 1)
 
 # ------------------------------------------------------------------ guard in the field: the same man, lower, the blade forward
-FL, FR = ((.330, -.270, 0), 18), ((.430, .110, 0), 36); HP = (-.01, .010, -.150); PI, YA = 9, -12
+FL, FR = ((.265, -.270, 0), 16), ((.320, .120, 0), 32); HP = (-.01, .010, -.110); PI, YA = 9, -12
 G0 = ((-.455, -.330, .985), (-.34, -.90, -.22), (.65, .10, -.75))
 def feet(P, dl=0, kl=1): foot(P, 'L', FL[0], 0, FL[1]); foot(P, 'R', FR[0], 0, FR[1])
 def idle(P, t, f):

@@ -4,7 +4,7 @@ Needs numpy; the picture is read through Blender: blender -b --factory-startup -
 import sys,os,json,re,numpy as np,bpy
 g,name,tex=sys.argv[sys.argv.index('--')+1:][:3]
 ZONES={'Harrow':(r'black|steel2|^blade$|carbon',r'bone|quill',r'cloth|cape|leather|fray',r'bronze'),'Anvil':(r'olive|^gun$',r'gun2|coal|burnt|steel|dull|^blade$',r'leather',r'bronze'),
- 'Oni':(r'^gun|iron|steel|^shik$|horn|mech|soot',r'^lame|mask|^slat|saya|redcut',r'wool|leather|hide',r'silk|bronz|rope|brz|buck|band|agedb|capered|hem|gripwrap')}[name]
+ 'Oni':(r'^gun|thigh|iron|steel|^shik$|horn|mech|soot',r'^lame|mask|^slat|saya|redcut',r'wool|leather|hide',r'silk|bronz|rope|brz|buck|band|agedb|capered|hem|gripwrap')}[name]
 ids=json.load(open(g+'/ids.json'));I=np.load(g+'/id.npz')['i'][::1];n=I.shape[0]
 i=bpy.data.images.load(f'{tex}/Hunter_{name}_BaseColor.png');i.colorspace_settings.name='Non-Color';a=np.empty(i.size[0]*i.size[1]*4,'f');i.pixels.foreach_get(a);a=a.reshape(i.size[1],i.size[0],4)[...,:3]
 if I.shape[0]!=a.shape[0]:raise SystemExit('sizes differ')

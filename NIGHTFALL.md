@@ -32,9 +32,19 @@ The Hangar offers four Zealot skins, Crimson, Harrow, Anvil and Oni, each with i
 
 - **Harrow:** a reaper with a light scythe.
 - **Anvil:** a siege walker with a hammer.
-- **Oni:** a horned samurai in ox-blood scales and a torn cloak, whose katana burns white hot at the tip.
+- **Oni:** a horned samurai in ox-blood scales, armoured legs and a torn cloak, whose katana burns white hot at the tip.
 
-The Glow page gives any body its glow in another colour. How the models are made is in `ArtSource`, one folder per body; `ArtSource/zealots/grade.py` is the last colour pass of the three.
+The Glow row gives any body another colour to burn in; the one it wears by nature is marked. How the models are made is in `ArtSource`, one folder per body; `ArtSource/zealots/grade.py` is the last colour pass of the three.
+
+## Probe bodies
+
+Besides the standard Probe and its colours there are three bodies of their own, free from the start:
+
+- **Strider:** walks on four legs.
+- **Orb:** a floating ball with one eye and two turning rings.
+- **Beetle:** a horned scarab on beating wings.
+
+Their sources are `strider.py`, `orb.py` and `beetle.py` in `ArtSource/art-units`.
 
 ## Graphics settings
 

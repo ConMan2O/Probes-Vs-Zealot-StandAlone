@@ -38,7 +38,7 @@ public sealed class Reward {
     static Reward G(string name,Color tone,int level,int rank=-1)=>new(Kind.Glow,"g."+name,name,level,rank){Tone=tone};
     // The order inside a kind is part of the network greeting: only ever add at the end of a kind.
     public static readonly Reward[] All={
-        P("Rust",2),P("Arctic",8),P("Hazard",15),P("Nova",30),P("Scout",0,3),P("Stealth",0,6),P("Aegis",0,9),P("Paragon",0,12),
+        P("Rust",2),P("Arctic",8),P("Hazard",15),P("Nova",30),P("Scout",0,3),P("Stealth",0,6),P("Aegis",0,9),P("Paragon",0,12),P("Strider",1),P("Orb",1),P("Beetle",1),
         Z("Ash",3),Z("Frost",10),Z("Warlord",25),Z("Phantom",0,3),Z("Obsidian",0,6),Z("Eclipse",0,9),Z("Sovereign",0,12),Z("Infinite",0,22),
         // Bodies of their own, not only colours.
         Z("Harrow",1),Z("Anvil",1),Z("Oni",1),
@@ -102,12 +102,22 @@ public static class Skins {
         {"Hunter_Oni_Sakura",new("2a262c","b0647c","2a1a26","d8b0bc","ff5a9c")},{"Hunter_Oni_Ghost",new("a8acb4","d4d6da","8c929c","5a6068","dcf0ff")}
     };
     // Middle brightness of the four zones on each body, printed by ArtSource/zealots/zones.py.
-    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.028f,.034f,.0182f,.036f)}};
+    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.028f,.042f,.0182f,.036f)}};
     /// <summary>How to paint this model, or null when it is no chroma or its zone map is not in this build.</summary>
     public static Dye Paint(string model)=>dyes.TryGetValue(Body(model),out var dye)&&Kit.Tex("Tex/"+Suit(model)+"_Zones")?dye:null;
     public static Vector4 Middle(string model)=>middles[Suit(model)];
     /// <summary>The colour a Zealot burns in without a glow of its own choice. Null is the usual fire.</summary>
     public static Color? Tone(string model)=>dyes.TryGetValue(Body(model),out var dye)?dye.glow:Suit(model) switch{"Hunter_Harrow"=>new Color(.20f,1,.58f),"Hunter_Oni"=>new Color(1,.15f,.07f),_=>null};
+    /// <summary>The glow in the hangar's row that comes closest to what a look burns in by itself: "g.Blood" for the red ones.</summary>
+    public static string Natural(string id){
+        Color.RGBToHSV(Sample(id).glow,out float h,out float s,out _);string best="";float least=99;
+        foreach(var r in Reward.Of(Reward.Kind.Glow)){
+            Color.RGBToHSV(r.Tone,out float th,out float ts,out _);
+            float turn=Mathf.Abs(h-th);turn=Mathf.Min(turn,1-turn);float far=turn*Mathf.Min(s,ts)*4+Mathf.Abs(s-ts);
+            if(far<least){least=far;best=r.id;}
+        }
+        return best;
+    }
     /// <summary>Two colours and a glow that stand for a look on its little sample.</summary>
     public static (Color main,Color second,Color glow) Sample(string id){
         if(!string.IsNullOrEmpty(id)&&dyes.TryGetValue("Hunter_"+id.Substring(2),out var d))return(d.tones[id.StartsWith("h.Oni")||id.StartsWith("h.Harrow")?1:0],id.StartsWith("h.Harrow")||id.StartsWith("h.Oni")?d.tones[2]:d.tones[1],d.glow);

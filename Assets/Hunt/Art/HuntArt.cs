@@ -284,7 +284,7 @@ public static class HuntArt
         return r;
     }
     // How far the edge lies from the line of the bone, at even steps from the guard to the tip.
-    static readonly float[] bow = { .029f, .025f, .025f, .031f, .043f, .062f, .087f, .114f };
+    static readonly float[] bow = { 0.029f, 0.037f, 0.040f, 0.037f, 0.029f, 0.016f, -0.003f, -0.044f };
     static Vector3 BladeEdge(float k)
     {
         float x = Mathf.Clamp01(k) * (bow.Length - 1); int i = Mathf.Min((int)x, bow.Length - 2);
