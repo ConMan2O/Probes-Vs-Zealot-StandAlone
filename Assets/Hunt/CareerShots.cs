@@ -51,6 +51,9 @@ public partial class Hunt{
     for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.runner.p+new Vector2(1.5f,0);yield return null;}
     yield return Cs("w"+i+"_a",.05f);d.cloak=60;for(float t=0;t<.7f;t+=Time.unscaledDeltaTime){zoom=5f;yield return null;}yield return Cs("w"+i+"_b",.02f);
     d.cloak=0;if(d.forces.Count>0)d.ride=d.forces[0];for(float t=0;t<.8f;t+=Time.unscaledDeltaTime){zoom=5f;focus=d.ride!=null?d.ride.p:d.runner.p;yield return null;}yield return Cs("w"+i+"_c",.02f);counted=true;Exit();yield return null;}}
+  // The Probe's page: every body and every chroma of it.
+  if(W1("chromas")){Fake(5000000,12000);hangarTab=1;Show(Form.Hangar);yield return new WaitForSecondsRealtime(.6f);foreach(var word in new[]{"Rust","Paragon","STRIDER","Jungle","Polar","Cinder","Cobalt","Brass","Phantom","ORB","Pearl","Redshift","Toxic","Solar","Amethyst","Umbra","BEETLE","Scarab","Ruby","Moss","Sapphire","Moth","Nightwing"}){var c=Labelled(root,word);Ck("chroma card "+word,c!=null);if(c!=null){c.click();yield return Cs("k_chroma_"+word+post,1.5f);}}
+   Fake(0,0);hangarTab=1;Show(Form.Hangar);yield return Cs("k_chroma_new"+post,2f);}
   // The Probe's other bodies: in the hangar, at rest, on the way, and seated in a vehicle.
   if(W1("probes")){Fake(5000000,12000);foreach(string who in new[]{"Strider","Orb","Beetle"}){
     Wear(Reward.Kind.Runner,"r."+who);hangarTab=1;Show(Form.Hangar);yield return new WaitForSecondsRealtime(.4f);StageSide(false);yield return Cs("k_probe_"+who+post,2.3f);Show(Form.Home);yield return null;
@@ -73,8 +76,9 @@ public partial class Hunt{
   if(W1("pick"))foreach(string suit in (System.Environment.GetEnvironmentVariable("NF_SUIT")??"").Split(',')){Fake(5000000,12000,suit==""?"":"h."+suit);Show(Form.Practice);StageDress();StageSide(false);yield return new WaitForSecondsRealtime(3.5f);StageSide(true);for(int i=0;i<24;i++)yield return Cs("k_pick_"+suit+i.ToString("00")+post,.07f);}
   // Small portraits of the chromas, filmed by the portrait camera on clear glass. They go to Resources/Portraits.
   if(W1("faces")){Fake(5000000,12000);Practice(true);yield return new WaitForSecondsRealtime(.4f);introAt=-99;Steps(100);selection.Clear();selection.Add(d.hunter);yield return null;yield return null;enabled=false;TintLamps();rimRight.color=new Color(1,.86f,.72f);rimLeft.color=new Color(.8f,.88f,1);
-   foreach(var r in Reward.Of(Reward.Kind.Hunter)){if(!r.Ready||r.Suit=="")continue;SetPortrait(r.Model,"Idle");for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){DrawPortrait();yield return null;}
-    var last=RenderTexture.active;RenderTexture.active=portraitView;var pic=new Texture2D(512,512,TextureFormat.RGBA32,false);pic.ReadPixels(new Rect(0,0,512,512),0,0);pic.Apply();RenderTexture.active=last;System.IO.File.WriteAllBytes(System.Environment.GetEnvironmentVariable("NF_CAREER")+"/"+r.Model+".png",pic.EncodeToPNG());Destroy(pic);}
+   var looks=new System.Collections.Generic.List<string>{"Hunter"};foreach(var r in Reward.Of(Reward.Kind.Hunter))if(r.Ready&&!looks.Contains(r.Model))looks.Add(r.Model);
+   foreach(var look in looks){SetPortrait(look,"Idle");for(float t=0;t<.9f;t+=Time.unscaledDeltaTime){DrawPortrait();yield return null;}
+    var last=RenderTexture.active;RenderTexture.active=portraitView;var pic=new Texture2D(512,512,TextureFormat.RGBA32,false);pic.ReadPixels(new Rect(0,0,512,512),0,0);pic.Apply();RenderTexture.active=last;System.IO.File.WriteAllBytes(System.Environment.GetEnvironmentVariable("NF_CAREER")+"/"+look+".png",pic.EncodeToPNG());Destroy(pic);}
    enabled=true;counted=true;Exit();yield return null;}
   // What stands on the floor of its portrait.
   if(W1("stand")){Fake(5000000,12000);Practice(false);yield return new WaitForSecondsRealtime(.4f);introAt=-99;Steps(100);bot=null;d.runner.hp=9e6f;d.hunter.p=d.home+new Vector2(60,60);selection.Clear();selection.Add(d.runner);yield return null;yield return null;enabled=false;foreach(var m in new[]{"TransportCar","TransportTruck","TransportTrain","Constructor","Miner","MinerElite","Generator","Generator3","Wall","Wall4","Turret","Turret4","Market","Depot","Library","Detector","MercCenter","Repository","Mine","Crystal","CrystalRich","Runner","Hunter","MercLight"}){

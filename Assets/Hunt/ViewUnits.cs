@@ -73,7 +73,7 @@ public partial class Hunt {
 
     // Ground speed in metres per second at which each Move clip was authored.
     static float Stride(string model)=>Skins.Suit(model)=="Hunter_Harrow"?5.1f:Skins.Suit(model) is "Hunter_Anvil" or "Hunter_Oni"?4.1f:Skins.Plain(model) switch{"Runner"=>4.5f,"Hunter"=>4.1f,"Miner" or "MinerElite"=>6,"TransportCar"=>3.5f,"TransportTruck"=>4.5f,"TransportTrain"=>5,"Constructor"=>3,"MercLight" or "MercHeavy"=>3.2f,"MercMech"=>3.35f,_=>4.5f};
-    static bool Hovers(string model)=>model.StartsWith("Runner")&&model!="Runner_Strider"||model=="Constructor";
+    static bool Hovers(string model)=>model.StartsWith("Runner")&&Skins.Suit(model)!="Runner_Strider"||model=="Constructor";
 
     /// <summary>Call right before every simulation step so frames can blend between steps.</summary>
     void Snapshot(){

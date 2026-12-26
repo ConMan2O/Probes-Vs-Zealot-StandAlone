@@ -8,14 +8,15 @@ public sealed class Reward {
     public readonly string id,name;public readonly Kind kind;public readonly int level,rank;
     Reward(Kind kind,string id,string name,int level,int rank){this.kind=kind;this.id=id;this.name=name;this.level=level;this.rank=rank;}
     public bool Skin=>kind is Kind.Runner or Kind.Hunter;
-    /// <summary>The body a Zealot look belongs to, "" for the knight and "h.Harrow" for Harrow and all its chromas.</summary>
-    public string Suit=>kind!=Kind.Hunter?"":Array.Find(suits,s=>id==s||id.StartsWith(s+"_"))??"";
+    /// <summary>The body a look belongs to: "" for the knight and the standard Probe, "h.Harrow" for Harrow and all its chromas.</summary>
+    public string Suit=>Skin?Array.Find(Suits(kind==Kind.Hunter),s=>id==s||id.StartsWith(s+"_"))??"":"";
     /// <summary>The same body in other colours.</summary>
-    public bool Chroma=>kind==Kind.Hunter&&id!=Suit;
-    /// <summary>The Zealot's bodies. Each one has its own chromas.</summary>
-    public static readonly string[] suits={"","h.Harrow","h.Anvil","h.Oni"};
+    public bool Chroma=>Skin&&id!=Suit;
+    /// <summary>The bodies of the Zealot or the Probe. Each one has its own chromas.</summary>
+    public static string[] Suits(bool hunter)=>hunter?zealots:probes;
+    static readonly string[] zealots={"","h.Harrow","h.Anvil","h.Oni"},probes={"","r.Strider","r.Orb","r.Beetle"};
     public static string SuitOf(string id)=>Find(id)?.Suit??"";
-    public static string SuitName(string suit)=>suit==""?"Crimson":suit.Substring(2);
+    public static string SuitName(bool hunter,string suit)=>suit!=""?suit.Substring(2):hunter?"Crimson":"Standard";
     public string Model=>(kind==Kind.Hunter?"Hunter_":"Runner_")+id.Substring(2);
     public string Art=>kind==Kind.Frame?"Career/frame_"+id.Substring(2):kind==Kind.Banner?"Career/banner_"+id.Substring(2):Skin?"Portraits/"+Model:"";
     /// <summary>False while its art is not in this build. Such a reward is neither shown nor announced. A skin is told by its small portrait: only worn models are loaded.</summary>
@@ -26,12 +27,13 @@ public sealed class Reward {
     public string Price=>level>0?"Level "+level:"Rank "+Ladder.Name(rank);
     /// <summary>The same inside a sentence.</summary>
     public string Where=>level>0?"level "+level:"rank "+Ladder.Name(rank);
-    public string Sort=>kind switch{Kind.Runner=>"Probe skin",Kind.Hunter=>Chroma?SuitName(Suit)+" chroma":"Zealot skin",Kind.Frame=>"Portrait frame",Kind.Banner=>"Banner",Kind.Glow=>"Zealot glow",_=>"Title"};
+    public string Sort=>kind switch{Kind.Runner or Kind.Hunter=>Chroma?SuitName(kind==Kind.Hunter,Suit)+" chroma":kind==Kind.Hunter?"Zealot skin":"Probe skin",Kind.Frame=>"Portrait frame",Kind.Banner=>"Banner",Kind.Glow=>"Zealot glow",_=>"Title"};
     public static Reward Find(string id){foreach(var r in All)if(r.id==id)return r;return null;}
 
     static Reward P(string name,int level,int rank=-1)=>new(Kind.Runner,"r."+name,name,level,rank);
     static Reward Z(string name,int level,int rank=-1)=>new(Kind.Hunter,"h."+name,name,level,rank);
     static Reward C(string suit,string name,int level,int rank=-1)=>new(Kind.Hunter,"h."+suit+"_"+name,name,level,rank);
+    static Reward D(string suit,string name,int level,int rank=-1)=>new(Kind.Runner,"r."+suit+"_"+name,name,level,rank);
     static Reward F(string key,string name,int level,int rank=-1)=>new(Kind.Frame,"f."+key,name,level,rank);
     static Reward B(string key,string name,int level,int rank=-1)=>new(Kind.Banner,"b."+key,name,level,rank);
     static Reward T(string name,int level,int rank=-1)=>new(Kind.Title,"t."+name,name,level,rank);
@@ -39,6 +41,9 @@ public sealed class Reward {
     // The order inside a kind is part of the network greeting: only ever add at the end of a kind.
     public static readonly Reward[] All={
         P("Rust",2),P("Arctic",8),P("Hazard",15),P("Nova",30),P("Scout",0,3),P("Stealth",0,6),P("Aegis",0,9),P("Paragon",0,12),P("Strider",1),P("Orb",1),P("Beetle",1),
+        D("Strider","Jungle",1),D("Strider","Polar",1),D("Strider","Cinder",10),D("Strider","Cobalt",18),D("Strider","Brass",0,5),D("Strider","Phantom",0,11),
+        D("Orb","Pearl",1),D("Orb","Redshift",1),D("Orb","Toxic",8),D("Orb","Solar",20),D("Orb","Amethyst",0,4),D("Orb","Umbra",0,10),
+        D("Beetle","Scarab",1),D("Beetle","Ruby",1),D("Beetle","Moss",12),D("Beetle","Sapphire",21),D("Beetle","Moth",0,6),D("Beetle","Nightwing",0,12),
         Z("Ash",3),Z("Frost",10),Z("Warlord",25),Z("Phantom",0,3),Z("Obsidian",0,6),Z("Eclipse",0,9),Z("Sovereign",0,12),Z("Infinite",0,22),
         // Bodies of their own, not only colours.
         Z("Harrow",1),Z("Anvil",1),Z("Oni",1),
@@ -77,12 +82,12 @@ public static class Skins {
     static readonly Dictionary<(string,string),string> lit=new();
     /// <summary>"Hunter_Frost~Jade" is the model "Hunter_Frost" that burns in jade.</summary>
     public static string Body(string model){int at=model.IndexOf('~');return at<0?model:model.Substring(0,at);}
-    /// <summary>The body a Zealot model stands on: "Hunter_Harrow" for "Hunter_Harrow_Bone~Jade", "Hunter" for "Hunter_Frost". Others keep their name.</summary>
+    /// <summary>The body a hero's model stands on: "Hunter_Harrow" for "Hunter_Harrow_Bone~Jade", "Hunter" for "Hunter_Frost", "Runner_Orb" for "Runner_Orb_Pearl". Others keep their name.</summary>
     public static string Suit(string model){
-        if(model==null||!model.StartsWith("Hunter"))return model;
+        if(model==null||model==Plain(model)&&model is not("Hunter" or "Runner"))return model;
         if(suits.TryGetValue(model,out var suit))return suit;
-        string body=Body(model);suit="Hunter";
-        foreach(var s in Reward.suits)if(s!=""&&(body=="Hunter_"+s.Substring(2)||body.StartsWith("Hunter_"+s.Substring(2)+"_")))suit="Hunter_"+s.Substring(2);
+        string body=Body(model),plain=suit=Plain(model);
+        foreach(var s in Reward.Suits(plain=="Hunter"))if(s!=""&&(body+"_").StartsWith(plain+"_"+s.Substring(2)+"_"))suit=plain+"_"+s.Substring(2);
         return suits[model]=suit;
     }
     static readonly Dictionary<string,string> suits=new();
@@ -99,10 +104,20 @@ public static class Skins {
         {"Hunter_Anvil_Cobalt",new("20406e","48566a","1a2434","7a8698","48a0ff")},{"Hunter_Anvil_Titan",new("1a1a1e","b0843c","141416","dcb060","ffd070")},
         {"Hunter_Oni_Ivory",new("2c2c30","c8bca4","2a2624","7a1c1c","ff3418")},{"Hunter_Oni_Midnight",new("1c222c","20386a","141a26","8a96a8","3c90ff")},
         {"Hunter_Oni_Jade",new("20262a","1c5c44","141e1a","a08a54","2cff90")},{"Hunter_Oni_Shogun",new("242022","b8862e","3a0c10","7a1418","ff8a24")},
-        {"Hunter_Oni_Sakura",new("2a262c","b0647c","2a1a26","d8b0bc","ff5a9c")},{"Hunter_Oni_Ghost",new("a8acb4","d4d6da","8c929c","5a6068","dcf0ff")}
+        {"Hunter_Oni_Sakura",new("2a262c","b0647c","2a1a26","d8b0bc","ff5a9c")},{"Hunter_Oni_Ghost",new("a8acb4","d4d6da","8c929c","5a6068","dcf0ff")},
+        {"Runner_Strider_Jungle",new("5a6440","343c2c","1c1f1a","a07828","ffc23a")},{"Runner_Strider_Polar",new("c4ccd2","5a7486","2c343c","2a7ab0","62ccff")},
+        {"Runner_Strider_Cinder",new("2c2a2c","6a2016","141214","c04a14","ff4a18")},{"Runner_Strider_Cobalt",new("26467a","7c8894","181e28","c0c8d0","6ab4ff")},
+        {"Runner_Strider_Brass",new("a07a3c","4a3424","201a14","2c6a5c","ffcf6a")},{"Runner_Strider_Phantom",new("3a3448","6a5490","18141f","8a5ac8","b06aff")},
+        {"Runner_Orb_Pearl",new("ccccc6","b08a48","2a2a2c","c8a050","7ae0ff")},{"Runner_Orb_Redshift",new("2a2628","7a1c1a","141214","b02a20","ff3422")},
+        {"Runner_Orb_Toxic",new("3c4634","8a9440","1a1e18","6aa02c","9aff3a")},{"Runner_Orb_Solar",new("a8782c","2c2826","1a1614","e0a840","ffb63c")},
+        {"Runner_Orb_Amethyst",new("4a3468","8c84a0","1c1626","9a6ad8","c07aff")},{"Runner_Orb_Umbra",new("161618","3c3c42","0c0c0e","8a8a92","f4f4ff")},
+        {"Runner_Beetle_Scarab",new("a87e30","1e4a6a","1c1814","e0b050","4ad8ff")},{"Runner_Beetle_Ruby",new("6e1418","3a2224","181012","c89a4a","ff4a34")},
+        {"Runner_Beetle_Moss",new("4e5a2a","6a5234","1c1c14","9a7c3c","c8ff5a")},{"Runner_Beetle_Sapphire",new("1c3c86","3a5670","121826","a8b4c4","58a4ff")},
+        {"Runner_Beetle_Moth",new("b8a88e","6e5a48","2c2620","8a5a34","ffd890")},{"Runner_Beetle_Nightwing",new("1c1a22","3e2a5a","0e0c12","7a5aa8","a85cff")}
     };
-    // Middle brightness of the four zones on each body, printed by ArtSource/zealots/zones.py.
-    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.028f,.042f,.0182f,.036f)}};
+    // Middle brightness of the four zones on each body, printed by ArtSource/zealots/zones.py and, for the Probes, by ArtSource/art-units/probe_kit.py.
+    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.028f,.042f,.0182f,.036f)},
+        {"Runner_Strider",new(.0772f,.0254f,.0192f,.0818f)},{"Runner_Orb",new(.022f,.1439f,.0176f,.0537f)},{"Runner_Beetle",new(.0412f,.0198f,.02f,.073f)}};
     /// <summary>How to paint this model, or null when it is no chroma or its zone map is not in this build.</summary>
     public static Dye Paint(string model)=>dyes.TryGetValue(Body(model),out var dye)&&Kit.Tex("Tex/"+Suit(model)+"_Zones")?dye:null;
     public static Vector4 Middle(string model)=>middles[Suit(model)];
@@ -119,11 +134,15 @@ public static class Skins {
         return best;
     }
     /// <summary>Two colours and a glow that stand for a look on its little sample.</summary>
-    public static (Color main,Color second,Color glow) Sample(string id){
-        if(!string.IsNullOrEmpty(id)&&dyes.TryGetValue("Hunter_"+id.Substring(2),out var d))return(d.tones[id.StartsWith("h.Oni")||id.StartsWith("h.Harrow")?1:0],id.StartsWith("h.Harrow")||id.StartsWith("h.Oni")?d.tones[2]:d.tones[1],d.glow);
+    public static (Color main,Color second,Color glow) Sample(string id,bool hunter=true){
+        if(string.IsNullOrEmpty(id))id=hunter?"h.":"r.";
+        if(id.StartsWith("r.")&&dyes.TryGetValue("Runner_"+id.Substring(2),out var p))return(p.tones[0],p.tones[1],p.glow);
+        if(dyes.TryGetValue("Hunter_"+id.Substring(2),out var d))return(d.tones[id.StartsWith("h.Oni")||id.StartsWith("h.Harrow")?1:0],id.StartsWith("h.Harrow")||id.StartsWith("h.Oni")?d.tones[2]:d.tones[1],d.glow);
         return id switch{
             "h.Harrow"=>(Hex("a8a494"),Hex("16201e"),Hex("34ff94")),"h.Anvil"=>(Hex("565a40"),Hex("4a4c50"),Hex("ff7a24")),"h.Oni"=>(Hex("7a1a18"),Hex("1c1b1e"),Hex("ff2c1c")),
             "h.Ash"=>(Hex("6a645d"),Hex("3d3935"),Hex("ff4a08")),"h.Frost"=>(Hex("8fa9bf"),Hex("2a6a9c"),Hex("1f9cff")),"h.Warlord"=>(Hex("7e1610"),Hex("3a3d42"),Hex("ff2a10")),"h.Phantom"=>(Hex("3a2f60"),Hex("5a1c9c"),Hex("8a2cff")),"h.Obsidian"=>(Hex("1e2c33"),Hex("0e6a34"),Hex("28ff5a")),"h.Eclipse"=>(Hex("1a1e36"),Hex("d0a848"),Hex("ffc24a")),"h.Sovereign"=>(Hex("c9983a"),Hex("6e0a1c"),Hex("ff9a10")),"h.Infinite"=>(Hex("e4ddd2"),Hex("b01868"),Hex("ff1f6b")),
+            "r."=>(Hex("6a6c66"),Hex("1c4a54"),Hex("30c8e8")),"r.Strider"=>(Hex("77716a"),Hex("39434b"),Hex("ff9a30")),"r.Orb"=>(Hex("475360"),Hex("7d858b"),Hex("28b8ff")),"r.Beetle"=>(Hex("35494a"),Hex("7a5c2c"),Hex("38e0a8")),
+            "r.Rust"=>(Hex("7a4426"),Hex("45544f"),Hex("ff8a24")),"r.Arctic"=>(Hex("aab3b7"),Hex("1f4560"),Hex("48bfff")),"r.Hazard"=>(Hex("b07e12"),Hex("26282b"),Hex("ff9a18")),"r.Nova"=>(Hex("3a3260"),Hex("7a2ca4"),Hex("ff48c8")),"r.Scout"=>(Hex("6d6647"),Hex("3d4a30"),Hex("58e860")),"r.Stealth"=>(Hex("30353e"),Hex("1a1d22"),Hex("7a4cff")),"r.Aegis"=>(Hex("324a66"),Hex("8b959b"),Hex("38b0ff")),"r.Paragon"=>(Hex("bdb6a4"),Hex("a8761f"),Hex("ffae30")),
             _=>(Hex("34363c"),Hex("5a1210"),Hex("ff3a1a"))};
     }
     public static string Model(bool hunter,string id){
@@ -131,7 +150,7 @@ public static class Skins {
         if(string.IsNullOrEmpty(id)||id.Length<3)return plain;
         if(known.TryGetValue((hunter,id),out var model))return model;
         string name=plain+"_"+id.Substring(2);
-        return known[(hunter,id)]=HuntArt.Exists(name)?name:hunter&&name!=Suit(name)?Suit(name):plain;
+        return known[(hunter,id)]=HuntArt.Exists(name)?name:Suit(name)!=name&&HuntArt.Exists(Suit(name))?Suit(name):plain;
     }
     // Asked every frame for both heroes.
     static readonly Dictionary<(bool,string),string> known=new();
@@ -158,7 +177,7 @@ public struct Card {
         if(i==0)level=Mathf.Max(1,v);
         else if(i==1)points=v;
         else if(i==3){glow=Id(Reward.Kind.Glow,v&15);hunter=Id(Reward.Kind.Hunter,v>>4&255);}
-        else{runner=Id(Reward.Kind.Runner,v&15);title=Id(Reward.Kind.Title,v>>8&31);frame=Id(Reward.Kind.Frame,v>>13&15);banner=Id(Reward.Kind.Banner,v>>17&15);}
+        else{runner=Id(Reward.Kind.Runner,v&255);title=Id(Reward.Kind.Title,v>>8&31);frame=Id(Reward.Kind.Frame,v>>13&15);banner=Id(Reward.Kind.Banner,v>>17&15);}
         return true;
     }
     /// <summary>A computer opponent close to the player, in a random skin.</summary>

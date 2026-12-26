@@ -1,20 +1,36 @@
 """Shared by the new Probe bodies (strider, orb, beetle): driver, tool arms, portrait, review sheet, and the clips of a hovering body.
     blender -b -P strider.py -- look [size]     quick procedural render -> <root>/out
-    blender -b -P strider.py -- make            portrait, 2048 bake, FBX, verify, sheet"""
+    blender -b -P strider.py -- make            portrait, 4096 bake, zone map for the chromas, FBX, verify, sheet"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from unit import *; import nightout, grim, ac, bpy
 import numpy as np; from mathutils import Vector, Matrix
 OUT = ac.ROOT+'/out/'; os.makedirs(OUT, exist_ok=True)
 M = dict(mirror=True); N = dict(detail=False); MN = dict(mirror=True, detail=False)
 class Kit(grim.Kit):
-    fine = 1
-    def _put(s, bm, role, bone, loc, rot, bevel, segs, mirror, detail, angle=25): return ac.Kit._put(s, bm, role, bone, loc, rot, bevel, 2 if bevel > .009 else 1, mirror, detail, angle)
-    def surface(s, *a, res=.036, **k): return super().surface(*a, res=res, **k)
+    coarse = dict(gunmetal=.55, black_steel=.50, rubber=.35, char=.30, steel_worn=.55, burnt=.6, blade=.5, soulglow=.7, lens_cyan=.8, glow_dim=.5)
+    def bolts(s, role, bone, pts, r=.008, n=(0, 0, 1), mirror=False, head=.5):
+        q = Vector(n).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        for p in pts:
+            s.stack.append(s.stack[-1]@Matrix.Translation(p)@q); ac.Kit.cyl(s, role, bone, r, r*head*2, verts=6, bevel=0, mirror=mirror, detail=False); ac.Kit.cyl(s, 'black_steel', bone, r*1.45, r*.35, verts=10, bevel=0, mirror=mirror, detail=False); s.stack.pop()
+    def _put(s, bm, role, bone, loc, rot, bevel, segs, mirror, detail, angle=25): return ac.Kit._put(s, bm, role, bone, loc, rot, bevel, 3 if bevel > .011 else 2 if bevel > .0045 else 1, mirror, detail, angle)
+    def surface(s, *a, res=.036, **k): return super().surface(*a, res=res*.72, **k)
     def shell(s, role, bone, rows, th=.02, n=6, hard=False, **k):
         if not hard and len(rows) > 2: m = max(len(r) for r in rows); rows = grim._smooth([tuple(r)+(0,)*(m-len(r)) for r in rows], 2)
-        return ac.Kit.shell(s, role, bone, rows, th=th, n=max(round(n*1.6), 8), **k)
-    def cyl(s, *a, verts=20, **k): return ac.Kit.cyl(s, *a, verts=round(verts*1.3) if verts >= 10 else verts, **k)
-    def sphere(s, *a, seg=16, **k): return ac.Kit.sphere(s, *a, seg=round(seg*1.3), **k)
+        return ac.Kit.shell(s, role, bone, rows, th=th, n=max(round(n*1.9), 7), **k)
+    def cyl(s, *a, verts=20, **k): return ac.Kit.cyl(s, *a, verts=round(verts*1.35) if verts >= 10 else verts, **k)
+    def ring(s, *a, verts=28, **k): return ac.Kit.ring(s, *a, verts=round(verts*(1.6 if verts > 50 else 1.15)), **k)
+    def sphere(s, *a, seg=16, **k): return ac.Kit.sphere(s, *a, seg=round(seg*1.35), **k)
+    def ribs(s, role, bone, pts, r, wide=.006, every=.012, mirror=False):
+        """hose with rings along it"""
+        ac.Kit.tube(s, 'rubber', bone, pts, r*.82, 6, True, mirror=mirror, steps=3); c = ac.spline; P = [Vector(p) for p in pts]; D = [0]
+        for a, b in zip(P, P[1:]): D.append(D[-1]+(b-a).length)
+        n = max(3, int(D[-1]/every/1.35)); K = [(d, tuple(p)) for d, p in zip(D, P)]
+        for i in range(n+1):
+            d = D[-1]*i/n; p, q = Vector(c(max(0, d-.004), K)), Vector(c(min(D[-1], d+.004), K))
+            with s.along(p, q, (.3, .5, .8)): ac.Kit.cyl(s, role if i in (0, n) else 'black_steel', bone, r*(1.3 if i in (0, n) else 1), wide*(1.8 if i in (0, n) else 1), bevel=0, verts=8, mirror=mirror, detail=False)
+    def slots(s, bone, at, n, size, step, rot=(0, 0, 0), mirror=False, role='char'):
+        """row of short dark cuts; step = vector from one to the next"""
+        for i in range(n): s.box(role, bone, size, Vector(at)+Vector(step)*(i-(n-1)/2), rot, min(size)*.3, mirror=mirror, detail=False)
 _look = ac.stage
 def stage(*a, **k): _look(*a, **k); v = bpy.context.scene.view_settings; v.view_transform = 'AgX'; v.look = 'AgX - Medium High Contrast'       # the same light on every sheet
 ac.stage = stage
@@ -31,6 +47,40 @@ def dye(paint, lens, metal=None):
     for r, c in paint.items(): grim.PAINT[r] = (c, *grim.PAINT[r][1:]) if isinstance(c, str) else c
     grim.METAL.update(metal or {}); ac.GLOWS['lens_cyan'] = lens; ac.GLOWS['glow_dim'] = (lens[0], lens[0])
     a, b = lens; ac.CUSTOM['soulglow'] = lambda n, c: dict(color=n.vm('SCALE', ac.hexlin(a), scale=.5), metal=0., rough=.2, emis=n.vm('SCALE', n.mix(n.ramp(n.noise(c['co'], 9, 3), .35, .7), ac.hexlin(a), ac.hexlin(b)), scale=.7), height=0.)
+# ---------------------------------------------------------------- zone map: which paint is main armour (R), second (G), dark (B), trim (A)
+def zones(o, name, groups):
+    """groups = four lists of roles. Bakes <name>_Zones.png beside the other maps and prints the middle brightness of each zone for Skins.cs"""
+    N0 = 1024; h = o.copy(); h.data = o.data.copy(); bpy.context.collection.objects.link(h); s = bpy.context.scene; ac.cycles(1); s.render.bake.margin = 8; s.render.bake.use_clear = True; out = np.zeros((N0, N0, 4), np.float32)
+    for z, G in enumerate(groups):
+        im = bpy.data.images.new('zone', N0, N0, alpha=True, float_buffer=True, is_data=True)
+        for i, m in enumerate(o.data.materials):
+            q = bpy.data.materials.new('zone'); q.use_nodes = True; nt = q.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); v = 1. if m.name.replace('AC_', '').split('.')[0] in G else 0.; e.inputs[0].default_value = (v, v, v, 1); u = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], u.inputs[0]); t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.nodes.active = t; h.data.materials[i] = q
+        ac._select(h); o.hide_render = True; bpy.ops.object.bake(type='EMIT', margin=8); a = np.empty(N0*N0*4, np.float32); im.pixels.foreach_get(a); out[..., z] = a.reshape(N0, N0, 4)[..., 0]; bpy.data.images.remove(im)
+    o.hide_render = False; bpy.data.objects.remove(h); s.render.bake.margin = 0; ac.write_png(f'{ac.TEX}/{name}_Zones.png', ac._u8(out)); return out
+def middles(name, out):
+    b = bpy.data.images.load(f'{ac.TEX}/{name}_BaseColor.png'); b.colorspace_settings.name = 'Non-Color'; n = b.size[0]; a = np.empty(n*n*4, np.float32); b.pixels.foreach_get(a); k = n//out.shape[0]; a = a.reshape(n, n, 4)[::k, ::k, :3]; lin = np.where(a <= .04045, a/12.92, ((a+.055)/1.055)**2.4); L = lin@np.array([.2126, .7152, .0722]); bpy.data.images.remove(b)
+    print('MIDS', name, [round(float(np.median(L[(out[..., z] > .9)&(L > 1e-5)])), 4) if (out[..., z] > .9).any() else 0 for z in range(4)], 'share', [round(float((out[..., z] > .5).mean()), 3) for z in range(4)])
+def half(name, kind):
+    """the quiet maps need half the size"""
+    p = f'{ac.TEX}/{name}_{kind}.png'; b = bpy.data.images.load(p); b.colorspace_settings.name = 'Non-Color'; b.alpha_mode = 'CHANNEL_PACKED'; n = b.size[0]; c = b.channels; a = np.empty(n*n*c, np.float32); b.pixels.foreach_get(a); bpy.data.images.remove(b); a = a.reshape(n//2, 2, n//2, 2, c).mean((1, 3)); ac.write_png(p, ac._u8(a if kind == 'Mask' else a[..., :3]))
+# ---------------------------------------------------------------- portraits of the chromas: the sums of HuntDye.shader and HuntGlow.shader, colours read from Skins.cs
+def dyes(name):
+    import re; s = open(os.environ.get('NF_SKINS') or ac.ROOT+'/Assets/Hunt/Skins.cs', encoding='utf-8').read(); return [(n, c.replace('"', '').split(',')) for n, c in re.findall(r'\{"('+name+r'_\w+)",new\(([^)]*)\)\}', s)]
+def faces(o, r, name):
+    ac.finish(o, name); nt = o.data.materials[0].node_tree; img = {k: next(n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and name+'_'+k in n.image.filepath) for k in ('BaseColor', 'Emission')}; lin = lambda a: np.where(a <= .04045, a/12.92, ((a+.055)/1.055)**2.4)
+    def px(im, step=1): im.colorspace_settings.name = 'Non-Color'; n = im.size[0]; a = np.empty(n*n*4, np.float32); im.pixels.foreach_get(a); return a.reshape(n, n, 4)[::step, ::step, :3]
+    base = lin(px(img['BaseColor'], 2)); em = lin(px(img['Emission'])); z = px4(bpy.data.images.load(f'{ac.TEX}/{name}_Zones.png')); z = z.repeat(2, 0).repeat(2, 1); L = base@np.array([.2126, .7152, .0722]); mid = [float(np.median(L[(z[..., i] > .9)&(L > 1e-5)])) for i in range(4)]
+    def put(node, a): im = bpy.data.images.new('dyed', a.shape[1], a.shape[0], alpha=True); q = np.ones((*a.shape[:2], 4), np.float32); q[..., :3] = ac._srgb(a); im.pixels.foreach_set(q.ravel()); im.update(); node.image = im
+    nodes = {k: next(n for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image == img[k]) for k in img}; z = z/np.maximum(1, z.sum(2, keepdims=True))
+    for n, c in dyes(name):
+        out = base*(1-z.sum(2, keepdims=True).clip(0, 1))
+        for i in range(4):
+            d = np.array(ac._lin(c[i])[:3]); d = d*(1+(.42-1)*min(1, d.max()*3.2)); q = L/max(mid[i], 1e-4); bare = (((q-2.4)/4).clip(0, 1)*.6)[..., None]; out = out+((d*(q.clip(.12, 2.2)**.75)[..., None])*(1-bare)+(d*1.6+.12)*bare)*z[..., i:i+1]
+        put(nodes['BaseColor'], out.clip(0, 1)); t = np.array(ac._lin(c[4])[:3]); put(nodes['Emission'], burn(em, t)); portrait(o, r, n)
+def px4(im): im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED'; n = im.size[0]; a = np.empty(n*n*4, np.float32); im.pixels.foreach_get(a); return a.reshape(n, n, 4)
+def burn(e, tone):
+    p = e.max(2, keepdims=True); h = ((e.min(2, keepdims=True)-.12)/.68).clip(0, 1); h = h*h*(3-2*h)*.38; return (tone*(1-h)+h)*p
+ZONES = (('bone', 'deep_teal'), ('bone_dark', 'slate', 'slate_dark'), ('gunmetal', 'black_steel', 'rubber', 'char'), ('mark_teal', 'brass', 'burnt'))
 # ---------------------------------------------------------------- tool arms: two bones, a hand and a pincer
 def arm_bones(A, B, C, s=1.):
     a, b, c = map(Vector, (A, B, C)); q = lambda x, y, z: tuple(c+Vector((x, y, z))*s)
@@ -43,11 +93,17 @@ def arm(k, A, B, C, s=1., plate='bone', trim='slate'):
             k.box('gunmetal', bone, (.030*s, .030*s, L), (0, 0, L/2), bevel=.005*s, taper=(.8, .8), **M)
             k.shell(plate, bone, [(L*.22, r*.9*s, r*s, -30, 210), (L*.5, r*1.25*s, r*1.3*s, -40, 220), (L*.80, r*.95*s, r*s, -20, 200)], .010*s, 6, power=2.8, bevel=.003*s, **M)
             k.piston(bone, bone, (-.024*s, -.016*s, .02*s), (-.022*s, -.014*s, L*.9), .007*s, **M)
+            k.shell(trim, bone, [(L*.40, r*1.36*s, r*1.42*s, 70, 110), (L*.52, r*1.38*s, r*1.44*s, 66, 114), (L*.64, r*1.28*s, r*1.34*s, 72, 108)], .006*s, 4, power=2.8, bevel=.0015*s, **MN); k.ring('steel_worn', bone, r*.98*s, r*.70*s, .008*s, (0, 0, L*.86), bevel=.001, verts=16, **MN)
+            k.tube('rubber', bone, [(r*.3*s, r*1.0*s, .010*s), (r*.5*s, r*1.45*s, L*.35), (r*.4*s, r*1.35*s, L*.7), (0, r*.7*s, L*.95)], .0042*s, verts=8, **M)
     with k.group(loc=C, scale=s):
         k.cyl('gunmetal', 'Hand_L', .030, .050, (0, -.010, 0), axis='Y', bevel=.005, verts=14, **M); k.ring('black_steel', 'Hand_L', .036, .024, .014, (0, -.018, 0), axis='Y', bevel=.002, verts=16, **MN); k.cyl('burnt', 'Hand_L', .010, .050, (0, -.050, 0), axis='Y', bevel=.002, verts=10, **MN); k.cyl('lens_cyan', 'Hand_L', .0055, .010, (0, -.078, 0), axis='Y', bevel=0, verts=8, **MN)
+        for a in range(5):
+            with k.group(rot=(0, 72*a, 0)): k.cyl('steel_worn', 'Hand_L', .004, .010, (.030, -.026, 0), axis='Y', bevel=.0008, verts=6, **MN)
+        for q in (-.006, .006): k.tube('rubber', 'Hand_L', [(q, .020, .030), (q*1.6, -.012, .040), (q, -.040, .026)], .0032, verts=8, **M)
         for n, g in ((1, 1), (2, -1)):
             c = f'Claw{n}_L'; k.cyl('black_steel', c, .013, .036, (g*.024, -.030, 0), bevel=.003, verts=12, **MN)
             k.prism('steel_worn', c, [(g*x, y) for x, y in ((.014, -.022), (.044, -.040), (.062, -.085), (.050, -.130), (.010, -.165), (.030, -.120), (.036, -.085), (.022, -.052))], .024, axis='Z', bevel=.004, **M)
+            k.cyl('steel_worn', c, .007, .042, (g*.024, -.030, 0), bevel=.001, verts=8, **MN); k.cyl('steel_worn', c, .0045, .036, (g*.056, -.088, 0), bevel=.001, verts=8, **MN)
             k.prism(trim, c, [(g*x, y) for x, y in ((.034, -.036), (.054, -.046), (.070, -.086), (.058, -.122), (.052, -.086), (.040, -.056))], .032, axis='Z', bevel=.003, **MN)
 def claws(P, o, s='LR'):
     for q in s:
@@ -111,13 +167,15 @@ def portrait(ob, arm, name):
     out = ac.ROOT+'/Assets/Hunt/Resources/Portraits/'+name+'.png'; t = OUT+name+'_p.png'; s.render.resolution_x = s.render.resolution_y = 1024; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.filepath = t; bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(t); im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED'; a = np.empty(1024*1024*4, np.float32); im.pixels.foreach_get(a); a = a.reshape(1024, 1024, 4); al = a[..., 3:]; k = np.concatenate([a[..., :3]*al, al], 2).reshape(512, 2, 512, 2, 4).mean((1, 3)); k[..., :3] /= np.maximum(k[..., 3:], 1e-4); os.remove(t)
     ac.write_png(out, ac._u8(k)); print('PORTRAIT', out); [bpy.data.objects.remove(x) for x in keep]; s.world = old; s.render.film_transparent = False; s.view_settings.exposure = 0; s.render.image_settings.color_mode = 'RGB'
-def main(name, geo, bones, cl, frames, c=(0, 0, .5), d=2.7, mv=(65, 14)):
+def main(name, geo, bones, cl, frames, c=(0, 0, .5), d=2.7, mv=(65, 14), zone=ZONES):
     """frames = the six frames of Move on the sheet, mv = their camera"""
-    mode = next((m for m in ('look', 'pose', 'make', 'sheet') if m in sys.argv), 'look'); low = name.lower(); o = geo(); r = ac.rig(o, bones, name)
+    mode = next((m for m in ('look', 'pose', 'make', 'zones', 'faces') if m in sys.argv), 'look'); low = name.lower(); o = geo(); r = ac.rig(o, bones, name)
     for n, fr, fn in cl: ac.action(r, n, fr, fn, False)              # not the loop flag: turning rings end on a symmetric step, not on zero
     views = [(c, d, a, e) for a, e in ((35, 24), (90, 8), (180, 14), (-20, 53))]
     if mode == 'look': ac.use(r, 'Idle', 0); ac.tiles(OUT+low+'_look.png', views+[((0, -.2, .55), 1.5, -30, 20), ((0, .1, .55), 1.6, 145, 32)], 600, 520, 3)
     if mode == 'make': portrait(o, r, name)
+    if mode == 'zones': middles(name, zones(o, name, zone))          # only the zone map; the textures stay
+    if mode == 'faces': faces(o, r, name)
     if mode in ('look', 'pose', 'make'): ac.ground_check(r, o, -.02, 2)
     if mode in ('look', 'pose'):
         L = [('Move', f) for f in frames]+[('Idle', 30), ('Idle', 58)]+[('Build', 10), ('Build', 30), ('Hit', 2), ('Cast', 6), ('Cast', 10), ('Death', 8), ('Death', 17), ('Death', 36), ('Spawn', 6), ('Spawn', 13), ('Ride', 0), ('Ride', 20)]
@@ -125,5 +183,5 @@ def main(name, geo, bones, cl, frames, c=(0, 0, .5), d=2.7, mv=(65, 14)):
     if mode == 'make':
         r.animation_data.action = None
         for pb in r.pose.bones: pb.matrix_basis.identity()
-        bpy.context.view_layer.update(); ac.bake(o, name, 2048); ac.export_fbx(name, r, o)
+        bpy.context.view_layer.update(); z = zones(o, name, zone); ac.bake(o, name, 4096, 16, 1); middles(name, z); half(name, 'Emission'); half(name, 'Mask'); ac.export_fbx(name, r, o)
         ac.use(r, 'Idle', 0); ac.tiles(OUT+low+'_a.png', views, 480, 420, 4); L = frames; ac.tiles(OUT+low+'_b.png', [(c, d*1.05, *mv)]*6, 320, 280, 6, setup=lambda i: ac.use(r, 'Move', L[i])); ac.verify(name)

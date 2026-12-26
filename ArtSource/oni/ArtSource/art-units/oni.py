@@ -115,6 +115,11 @@ SAY, SAZ, SAL = -7, 0, (.022, -.022, 0)                                         
 def saya(P, x=0., y=0., z=0.): 
     """where the second sword hangs; call it after the legs (sword() does it too) """
     k = flexed(P); P.say = (x, y, z); P.rot('Saya', x, y+SAY+SAF[0]*k, z+SAZ+SAF[1]*k); P.loc('Saya', *(a+b*k for a, b in zip(SAL, SAF[2:])))
+def saya_up(P, z0=.045):
+    """the end of the second sword lies on the ground, never in it"""
+    D, h = P.world('Saya'); v = D@(SB-Vector(BONES['Saya'][0])); l = v.length
+    if h.z+v.z >= z0: return
+    w = Vector((v.x, v.y, 0)).normalized(); dz = clamp(z0-h.z, -l, l); w = w*sqrt(l*l-dz*dz)+Vector((0, 0, dz)); P.q['Saya'] = P.world(P.b['Saya'].parent.name)[0].transposed()@v.rotation_difference(w).to_matrix()@D
 def core(P, v): P.scale('Core', v)
 def blades(P, r): P.scale('Blade_R', (1.05 if r > 1 else max(r, .10), r, 1.05 if r > 1 else max(r, .10)))
 def knees(P, D, h):
@@ -395,6 +400,7 @@ def death(P, t, f):
     v = sp(f, *[(q_[0], (*q_[1], *Vector(q_[2]).normalized()), *q_[4:]) for q_ in Q]); two = (Vector(v[:3])-Vector(v[3:6]).normalized()*.13, Vector(v[3:6]).normalized()); w = ease((f-7)/9); g <= 0 and saya(P); left = mixgrip(on_saya(P), two, w)
     if f > 37: q = sp(f, (37, (-.040, -.512, .909)), (41.5, (.24, -.74, .56)), (44, (.40, -.98, .32)), (46.5, (.60, -1.34, .085), 'h'), (58, (.60, -1.34, .085))); left = mixgrip((two[0] if f < 38 else Vector(q), two[1]), (Vector(q), Vector((-.15, -.98, -.05))), ease((f-37)/2 if f < 38 else 1)); left = (left[0], two[1].lerp(Vector((-.15, -.98, -.05)), ease((f-37)/8)).normalized())
     u = ease((f-37)/9); cut(P, f, Q, left, pr=PR-20*ease((f-6)/8)*(1-u)+50*u, pl=PL+25*ease((f-8)/8)*(1-u)+50*u)
+    saya_up(P)
     core(P, C((0, 1), (7, 1.6), (17, .9), (24, .8), (40, .30), (56, .05))); blades(P, 1)
 DEATH_T = (0., 0., 0., 0.); LIE, LP = (.02, -.36, -.795), 86      # lying: where the hips are, how far they are pitched
 def lying(P, f):

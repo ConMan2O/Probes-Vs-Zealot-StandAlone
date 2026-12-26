@@ -98,7 +98,9 @@ def imp(p):
     [sys.path.insert(0, d) for d in (HERE, HERE+'/parts') if d not in sys.path]; return importlib.import_module(p)
 def skeleton():
     """(ac, knight, bones) of the game; cape and skirt chains included"""
-    r = project()+'/ArtSource/'; sys.path[:0] = [r+'art-common', r+'art-units']; import ac, knight, knight_geo; return ac, knight, {**knight.BONES, **knight_geo.cloth_bones()}
+    r = project()+'/ArtSource/'; sys.path[:0] = [r+'art-common', r+'art-units']; mine = sys.modules.pop('arms', None); import ac, knight, knight_geo     # both folders have an arms.py
+    if mine: sys.modules['arms'] = mine
+    return ac, knight, {**knight.BONES, **knight_geo.cloth_bones()}
 def do_build(p, out):
     import bpy, numpy as np, time; hd = imp('hd'); hd.reset(); t = time.time(); m = imp(p); objs = m.cached() if hasattr(m, 'cached') else m.build(); objs = [o for o in dict.fromkeys(objs) if o and o.type == 'MESH']; _, _, B = skeleton(); B = set(B)|{b[:-2]+'_R' for b in B if b.endswith('_L')}; dg = bpy.context.evaluated_depsgraph_get(); dg.update(); n = 0
     for o in objs:
