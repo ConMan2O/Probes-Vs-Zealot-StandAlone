@@ -29,7 +29,7 @@ SCENE     reset(), part(name) -> collection used for all later objects, tag(obj,
 BODY      body() -> object of the bare body (watertight, one surface), on_body(point, direction) -> (hit, normal, distance) or None, sdf(points)
 MATERIALS mat(name): steel steel2 bronze mech carbon leather cloth lining blade glow, and suit, rubber, dark (hole insides)
 RENDER    render(path, objs, views, w, samples), sheet(path, objs, close=(target, distance)), VIEWS. One picture, views side by side.
-Run anything through:  bash bl.sh <script.py> [args]
+Run anything through:  bash <scratchpad>/tools/bl.sh <script.py> [args]
 """
 import bpy, bmesh, os, sys, math, hashlib, inspect
 import numpy as np

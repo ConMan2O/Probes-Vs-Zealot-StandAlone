@@ -47,6 +47,12 @@ hd.RECIPE['bone'] = lambda N, co: hd._metal(N, co, 'c4c0b4', 'fffdf2', .30, .8, 
 hd.RECIPE['silver'] = lambda N, co: hd._metal(N, co, '85888e', 'd6dade', .40, .8, 1.15, ('2c2622', .45), .35)
 hd.RECIPE['horn'] = lambda N, co: hd._metal(N, co, '3a3c42', 'c0c6ce', .34, .9, 1., ('1a1210', .4), .5)
 
+# the second Oni: near black gunmetal rubbed bare on its edges, ox-blood lames over black iron, heavy wool, dark red silk, aged bronze
+_M = lambda *a: (lambda N, co: hd._metal(N, co, *a))
+hd.RECIPE.update(gun=_M('2b2d31', '8b9097', .44, 1.0, 1.0, ('3a2217', .30), .5), gun2=_M('1b1c1f', '6a6f76', .50, .8, 1.1, ('2f1c14', .35), .6), mechd=_M('232427', '7d7f83', .38, .9, 1.2, ('4a2a18', .45), .3), bronzed=_M('54422f', 'b3946a', .42, .9, 1.2, ('22140c', .5), .4),
+ lame=_lacquer('3c0e12', '1d0709', '80695e', .40, .35), lamek=_lacquer('201b1c', '121011', '77716c', .42, .40),
+ wool=_weave('131315', '1b1b1e', '38383d', '1d1a1a'), woolred=_weave('360b10', '220709', '5a2226', '180a0b'), silk=_cord('5a1016', '3c0a0f', '120607'), silkrope=_strand('4e0e14', '330a0e', '110506'), core_hot=lambda N, co: dict(color=(.05, .002, .006), metal=0., rough=.35, emis=(1., .10, .10), power=3.2, height=0., dist=.0001))
+
 # ------------------------------------------------------------------ rows of scales
 def kozane(n, h=.0030, head=.30, lap=.75):
     """relief of one row: n narrow scales, each lies over its neighbour (saw tooth with a round back) and ends in a round head at the top"""

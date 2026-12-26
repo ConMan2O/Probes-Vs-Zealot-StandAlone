@@ -99,7 +99,12 @@ public partial class Hunt {
         bool leaver=test=="leave"&&guest||test=="hostleave"&&!guest;
         if(test!=null&&test.StartsWith("ramp"))rampGap=int.Parse(test.Substring(4));
         hostRed=test=="swap"||rampGap==1||rampGap==3;speed=2;arena=test=="swap"?3:test=="ctc"?5:0;
-        if(wan)hostRed=harsh;
+        if(wan){
+            hostRed=harsh;
+            // Run full matches with the live defaults. Only the scripted siege
+            // needs Camping Trip's specific ramp coordinates and 2x timing.
+            if(!test.Contains("Siege")){arena=5;speed=1;}
+        }
         legacyPlayback=wan&&test.Contains("Legacy");
         Debug.Log($"PAIR {test} guest={guest} audio={AudioListener.volume}");
         if(guest)yield return new WaitForSecondsRealtime(1);
@@ -113,7 +118,7 @@ public partial class Hunt {
                 if(beacon==null||beacon.matches.Count==0){Application.Quit();yield break;}
                 ip=beacon.matches[0].address;Join();
             }
-        }else Connect(guest);
+        }else{ip="127.0.0.1";Connect(guest);} // Never reuse a saved multiplayer address in a loopback test.
         if(wan)link.Impair(harsh?180:80,harsh?40:15,harsh?5:1);
         float limit=Time.realtimeSinceStartup+18;
         while(!offered&&link!=null&&Time.realtimeSinceStartup<limit)yield return null;

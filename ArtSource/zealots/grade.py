@@ -4,7 +4,7 @@ Lights keep their own colour instead of burning out to white, cloth and paint ar
 import bpy,sys,os,numpy as np
 src,dst,name=sys.argv[sys.argv.index('--')+1:][:3]
 #        colour of the light,   its peak, metal, cloth and paint
-LOOK={'Harrow':((.16,1.0,.56),.78,.86,(.50,.55,.57)),'Anvil':((1.0,.42,.10),.66,.80,(.74,.74,.70)),'Oni':((1.0,.13,.26),.72,.88,(.80,.74,.74))}[name]
+LOOK={'Harrow':((.16,1.0,.56),.78,.86,(.50,.55,.57)),'Anvil':((1.0,.42,.10),.66,.80,(.74,.74,.70)),'Oni':((1.0,.12,.05),.80,.88,(.80,.74,.74))}[name]
 def load(k):
     i=bpy.data.images.load(os.path.join(src,f'Hunter_{name}_{k}.png'));i.colorspace_settings.name='Non-Color'
     a=np.empty(i.size[0]*i.size[1]*4,'f');i.pixels.foreach_get(a);return i,a.reshape(-1,4)

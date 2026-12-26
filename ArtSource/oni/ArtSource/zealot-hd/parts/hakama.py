@@ -1,80 +1,233 @@
-"""Below the waist: wide pleated trousers (soft, own bone chains), eight laced skirt panels, sash and thick rope with knot and tails, two scabbards at the left hip.
-bl.sh parts/hakama.py preview [close]"""
+"""Between waist and knee: machine belt with its buckle and clamp hose, two turns of red rope with a flat knot and two tassels, skirt armour in eight panels,
+heavy wool trousers (sculpted folds), and the second sword in its scabbard.
+bl.sh parts/hakama.py preview [front] [belt] [skirt] [zoom] [saya] [back] [cloth] [rts] [bend] [check]"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from okit import *
-g = lambda x, c, w: np.exp(-((x-c)/w)**2); I = np.interp
+from okit import _lacquer, _weave, _strand
+import bmesh
+HERE = os.path.dirname(os.path.abspath(__file__)); I = np.interp; sm = hd.step
+# own recipes: iron with ox-blood lacquer left in patches; worn red-brown leather over metal
+_M = lambda *a: (lambda N, co: hd._metal(N, co, *a))
+def _dull(f, spec):
+    def g(N, co): d = f(N, co); d['spec'] = spec; return d
+    return g
+def _grain(f, red, dark, amt):
+    """rubbed streaks down the lames: ox-blood showing through the black, bare scratches, dirt between"""
+    def g(N, co):
+        d = f(N, co); s_ = N.noise(N.vm('MULTIPLY', co, (240, 240, 13)), 1., 5, .65); q = N.noise(N.vm('MULTIPLY', co, (70, 70, 9)), 1., 5, .7); fine = N.noise(N.vm('MULTIPLY', co, (700, 700, 40)), 1., 3, .6); lin = hd._lin
+        c = N.mix(N.mul(N.ramp(q, .50, .66), amt), d['color'], lin(red)); c = N.vm('SCALE', c, scale=N.ramp(s_, .30, .70, .48, 1.35)); c = N.mix(N.mul(N.ramp(fine, .62, .74), .35), c, lin(dark))
+        d['color'] = c; d['height'] = N.add(d['height'], N.add(N.mul(s_, .8), N.mul(fine, .3))); d['rough'] = .86; d['metal'] = 0.; return d
+    return g
+def _wool(N, co):
+    """thick napped wool: the weave of okit under a crinkled nap of 3 to 5 mm, no shine"""
+    d = _weave('121214', '1a1a1d', '2c2c30', '1a1816')(N, co); a = N.noise(co, 210., 4, .62, .6); b_ = N.noise(co, 620., 3, .6); k = N.ramp(N.add(N.mul(a, .75), N.mul(b_, .25)), .36, .62, .60, 1.28); d['color'] = N.vm('SCALE', d['color'], scale=k); d['height'] = N.add(N.mul(d['height'], .35), N.add(N.mul(a, 1.5), N.mul(b_, .4))); d['dist'] = .0020; d['spec'] = .05; d['rough'] = 1.; return d
+hd.RECIPE.update(woolh=_wool, ropeh=_strand('571b1b', '3c1213', '170909'), lamei=_grain(_dull(_lacquer('242323', '151414', '5c544e', .72, .0), .10), '34181a', '504b48', .35), lamem=_grain(_dull(_lacquer('321516', '181313', '5f524b', .70, .0), .11), '461b19', '54463f', .60), lamer=_grain(_dull(_lacquer('461716', '2a0e0f', '80604f', .66, .0), .14), '521e1b', '6e4c42', .55), hide=_dull(_lacquer('151211', '0d0b0b', '3c322c', .74, .0), .18),
+ sayar=_dull(_lacquer('430e12', '24080b', '7a5c52', .52, .0), .28), slatr=_grain(_dull(_lacquer('3c1715', '260d0c', '3c1715', .70, .0), .12), '4a1f1a', '3a1a16', .5), slatk=_dull(_lacquer('171413', '0f0d0d', '1b1716', .74, .0), .10),
+ clipd=_M('201e1d', '55504b', .58, .7, 1.2, ('40261a', .5), .3), clipr=_M('2a1e18', '5a4536', .58, .7, 1.2, ('2a160c', .6), .3), buck=_M('74777c', 'c4c8cc', .50, .9, .85, ('3a2217', .22), .5), brz=_M('3c3228', '917a5e', .46, .9, 1.2, ('1e130c', .5), .4))
+
+# ------------------------------------------------------------------ helpers
+SK = [(1.215, .186, .160), (1.150, .208, .182), (1.080, .233, .211), (.970, .265, .250), (.880, .287, .280), (.780, .306, .309), (.730, .313, .319)]
+S0 = hd.loft(SK, (0, .006, 0), (0, .006, 1))
+def P_(a, z, l=0.): a, z = np.broadcast_arrays(V(a), V(z)); return S0(a, z)+S0.n(a, z)*np.asarray(l+0*a)[..., None]
+def swell(b, P, segs, up=None, n=20, fx=1., fy=1.):
+    """lathe along a path: segs = [(material, [(metres along, radius), ...]), ...]; every piece is closed"""
+    P = V(P); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); T_, S, N = hd._frames(P, None if up is None else np.tile(V(up), (len(P), 1))); at = lambda X, s: np.stack([np.interp(s, L, X[:, k]) for k in range(3)], -1); a = np.linspace(0, 2*pi, n, endpoint=False)
+    for m, pr in segs:
+        s, r = V(pr).T; D = [s[0]]; R_ = [r[0]]                    # long pieces get intermediate rings so that they follow the bend
+        for i in range(1, len(s)): k = max(1, int((s[i]-s[i-1])/.006)); q = np.arange(1, k+1)/k; D += list(s[i-1]+(s[i]-s[i-1])*q); R_ += list(r[i-1]+(r[i]-r[i-1])*q)
+        D, R_ = V(D), V(R_); C, X, Y = at(P, D), _nrm(at(S, D)), _nrm(at(N, D)); G = C[:, None]+(X[:, None]*(np.cos(a)*fx)[None, :, None]+Y[:, None]*(np.sin(a)*fy)[None, :, None])*R_[:, None, None]; G = np.concatenate([C[None, :1].repeat(n, 1), G, C[None, -1:].repeat(n, 1)]); uv = np.stack(np.broadcast_arrays((a*R_.max())[None], np.concatenate([[D[0]], D, [D[-1]]])[:, None]), -1); b.grid(G, m, uv, loop_u=True)
+def ringp(s0, s1, r, c=.0015): return [(s0, r-c), (s0+c, r), (s1-c, r), (s1, r-c)]
+def loops(b, M, L, mat, close=True):
+    """stack of chamfered rectangles (w, h, chamfer, z)"""
+    G = []
+    for w, h, c, z in L: x, y = w/2, h/2; G.append([(x-c, -y, z), (x, -y+c, z), (x, y-c, z), (x-c, y, z), (-x+c, y, z), (-x, y-c, z), (-x, -y+c, z), (-x+c, -y, z)])
+    G = V(G); G = np.concatenate([G[:1]*(0, 0, 1), G, G[-1:]*(0, 0, 1)]) if close else G; b.grid(hd._xf(M, G.reshape(-1, 3)).reshape(G.shape), mat, G[..., :2]+G[..., 2:], loop_u=True)
+def slab(b, F, u0, u1, v0, v1, h, th, mat, bev=.0012, nu=3, nv=8, skew=0., notch=0.):
+    """closed lame on a surface F(u, v, height): bevelled rim, slightly domed; h = fn(v 0..1)"""
+    W = max(np.linalg.norm(F(V([u1]), V([.5*(v0+v1)]), V([0.]))-F(V([u0]), V([.5*(v0+v1)]), V([0.]))), 1e-4); H = max(np.linalg.norm(F(V([u0]), V([v1]), V([0.]))-F(V([u0]), V([v0]), V([0.]))), 1e-4); e, f = bev/W, bev/H
+    x = np.concatenate([[0, 0, e], np.linspace(e, 1-e, nu+2)[1:-1], [1-e, 1, 1]]); y = np.concatenate([[0, 0, f], np.linspace(f, 1-f, nv+2)[1:-1], [1-f, 1, 1]]); X, Y = np.meshgrid(x, y); i, j = np.meshgrid(np.arange(len(x)), np.arange(len(y))); m, n = len(y), len(x)
+    d = np.minimum(np.minimum(i, n-1-i), np.minimum(j, m-1-j)); z = np.where(d == 0, -th, np.where(d == 1, -bev, 0.))+.0006*(1-(2*X-1)**2)*(d > 1); c = notch/H*np.clip(1-np.minimum(X, 1-X)*W/.004, 0, 1); Y2 = Y-c*np.clip((Y-.5)*2, 0, 1); q = lambda X, Y, z: F(u0+(u1-u0)*X+skew*(Y-.5), v0+(v1-v0)*Y, z+h(Y))
+    G = q(X, Y2, z); uv = np.stack([X*W, Y*H], -1); b.grid(G, mat, uv, flip=True); B = q(X, Y2, np.full(X.shape, -th)); b.grid(B, mat, uv, flip=False)
+
 # ------------------------------------------------------------------ trousers
-Z = [.30, .40, .60, .80, .95, 1.03, 1.12]; HEM = .318
-def leg(a, z, d=0.):
-    """left trouser leg: angle (0 front, 90 outside), height -> point. d = offset inwards"""
-    r = np.radians(a); s, c = np.sin(r), np.cos(r); cx = I(z, [.3, .6, 1.12], [.150, .140, .108]); cy = I(z, [.3, .6, 1.12], [.015, -.022, .004])
-    ro, ri, rf, rb = I(z, Z, [.172, .160, .144, .124, .100, .090, .080]), I(z, Z, [.128, .124, .116, .112, .106, .104, .102]), I(z, Z, [.186, .176, .155, .131, .116, .106, .100]), I(z, Z, [.212, .192, .158, .140, .130, .124, .118])
-    pw = 2/2.25; se = lambda v: np.sign(v)*np.abs(v)**pw; t = np.clip((1.12-z)/(1.12-HEM), 0, 1); amp = .003+.0205*t**1.15
-    w = a+7*np.sin(np.radians(2*a+40))+9*(t-.3)*np.sin(np.radians(a*1.5+80))+2.5*np.sin(z*17+a*.05); x = np.mod(w/360*15, 1); tri = np.where(x < .80, (x/.80)**1.25, ((1-x)/.20)**.8)-.5; wob = .35*np.sin(np.radians(a*4)+z*9)+.30*np.sin(np.radians(a*7)-z*14+1)
-    k = np.where(s > 0, 1., .55); h = amp*(tri*1.25+wob*.55)*k+.0032*np.sin(z*46+.05*a+2*np.sin(np.radians(3*a)))*(1-t)*t*3-.0035*g(z, 1.0, .02)*np.sin(np.radians(a*9))-d
-    X = cx+(np.where(s > 0, ro, ri)+h)*se(s); Y = cy-(np.where(c > 0, rf, rb)+h)*se(c); lim = .0035+d+I(z, [.3, .70, .92], [.018, .010, 0]); X = np.where(X < lim+.02, lim+.02*np.exp((X-lim-.02)/.02), X)
-    return np.stack([X, Y, z+(1-t)*0+.006*np.sin(np.radians(a*3+20))*t**4], -1)
+#        z, centre x y, half width x y of the left leg
+SEC = V([(1.175, .092, .002, .086, .122), (1.08, .104, .002, .097, .138), (.95, .118, -.006, .110, .152), (.80, .146, -.014, .138, .184), (.70, .174, -.020, .167, .218), (.625, .182, -.022, .175, .228), (.40, .176, -.020, .168, .220)])
+# valleys of the cloth: [(degrees round the leg, 0 = front, 90 = outside; height along the cloth, depth)], width. Below .50 the cloth turns under, .40 is the gather on the shin
+VAL = [([(-9, 1.12, .010), (-6, .90, .022), (4, .70, .030), (14, .58, .020), (20, .47, .012)], .024), ([(20, 1.12, .010), (25, .92, .018), (39, .74, .032), (50, .62, .030), (47, .54, .022), (38, .47, .014)], .026),
+ ([(42, 1.10, .010), (50, .88, .022), (66, .72, .026), (74, .60, .014)], .022), ([(46, .530, .010), (64, .555, .018), (84, .610, .015), (100, .680, .004)], .021), ([(-30, 1.12, .010), (-31, .90, .024), (-26, .72, .030), (-13, .58, .024), (2, .49, .014)], .026),
+ ([(6, .800, .003), (14, .690, .012), (28, .600, .016), (34, .52, .010)], .014), ([(72, 1.12, .010), (80, .92, .018), (94, .76, .026), (100, .60, .026), (96, .49, .014)], .024), ([(100, 1.12, .010), (110, .90, .022), (122, .72, .030), (124, .57, .022), (118, .46, .012)], .026),
+ ([(128, 1.12, .010), (138, .92, .018), (147, .74, .026), (144, .58, .026), (138, .47, .012)], .024), ([(152, 1.12, .010), (160, .90, .022), (168, .72, .030), (164, .56, .020)], .026), ([(176, 1.12, .010), (182, .92, .020), (190, .70, .028), (184, .54, .022), (176, .45, .012)], .024),
+ ([(200, 1.12, .010), (205, .88, .022), (212, .70, .028), (206, .55, .018)], .026), ([(-128, 1.10, .008), (-124, .85, .012), (-116, .66, .018), (-112, .50, .016)], .024), ([(-96, .80, .004), (-92, .66, .012), (-90, .52, .014)], .022), ([(-66, 1.10, .008), (-62, .86, .016), (-60, .68, .026), (-46, .54, .022), (-30, .46, .012)], .024),
+ ([(-48, .82, .004), (-44, .70, .014), (-34, .60, .012)], .013), ([(120, .620, .004), (134, .575, .018), (156, .560, .020), (176, .590, .006)], .016), ([(-84, .60, .004), (-64, .550, .016), (-40, .520, .018), (-18, .525, .006)], .015)]
+def leg_cloth(na=330, ns=230):
+    """outer skin of the left leg, rows waist -> gather; second value: height along the cloth"""
+    f = lambda v, p=2.25: np.sign(v)*np.abs(v)**(2/p); sec = lambda z: [I(z, SEC[::-1, 0], SEC[::-1, k]) for k in range(1, 5)]
+    q = np.linspace(0, 2*pi, 2001); L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(.166*f(np.sin(q))), np.diff(.22*f(np.cos(q)))))]); a = np.interp(np.linspace(0, L[-1], na+1)[:-1], L, q); Y = np.linspace(1.175, .40, ns)[:, None]; A = np.broadcast_to(a, (ns, na)); d = np.degrees(A); bump = lambda c, w: np.exp(-(((d-c+180) % 360-180)/w)**2)
+    zw = .635-.015*bump(270, 60)+.006*bump(30, 40); D = .078+.060*bump(-75, 45)-.022*bump(28, 32)+.022*bump(105, 40)+.020*bump(180, 45)              # height of the widest place, depth of the bag under it
+    t = np.clip((zw-Y)/(zw-.40), 0, 1); z = np.where(t > 0, zw, Y); cx, cy, rx, ry = sec(z); X = np.stack([cx+rx*f(np.sin(A)), cy-ry*f(np.cos(A)), z], -1); ring = np.stack([.137+.074*np.sin(A), -.022-.074*np.cos(A), .552+.018*np.cos(A)], -1); ph = pi*t; k = (1-np.cos(ph))/2; P = X*(1-k)[..., None]+ring*k[..., None]; P[..., 2] -= D*np.sin(ph)
+    # base normal, then the folds are pressed in along it
+    def nrm(P): n = np.cross(np.gradient(P, axis=0), np.roll(P, -1, 1)-np.roll(P, 1, 1)); n = _nrm(n); return n if (n[ns//3]*(P[ns//3]-P[ns//3].mean(0))).sum() > 0 else -n
+    N = nrm(P); h = np.zeros((ns, na)); U = d*.0034
+    rng = np.random.default_rng(12); extra = []
+    for i in range(26):                                      # small creases between the big folds, mostly over the bag
+        x, y = i*360/26+rng.uniform(-6, 6), rng.uniform(.58, .74); l = rng.uniform(.05, .10); g_ = rng.uniform(-90, 90); extra.append(([(x-g_*l, y+l, .001), (x, y, rng.uniform(.006, .011)), (x+g_*l*.7, y-l, .001)], rng.uniform(.008, .013)))
+    for pts, w in [(p_, w_*.86) for p_, w_ in VAL]+extra:
+        c = hd.curve([(x*.0034, y) for x, y, _ in pts])(np.linspace(0, 1, 60)); dep = np.interp(np.linspace(0, 1, 60), np.linspace(0, 1, len(pts)), [p[2] for p in pts]); best = np.full(h.shape, 9.); sd = np.zeros(h.shape); de = np.zeros(h.shape); en = np.zeros(h.shape)
+        for i in range(59):
+            e = c[i+1]-c[i]; l = e@e; dx = (U-c[i, 0]+.612) % 1.224-.612; dy = Y-c[i, 1]; s = np.clip((dx*e[0]+dy*e[1])/l, 0, 1); qx, qy = dx-s*e[0], dy-s*e[1]; r = np.hypot(qx, qy); m = r < best; best = np.where(m, r, best); sd = np.where(m, np.sign(qx*e[1]-qy*e[0]), sd); de = np.where(m, dep[i]+(dep[i+1]-dep[i])*s, de)
+        g = best/(w*np.where(sd > 0, 1.35, .80)); h += de*(-1.18*np.exp(-np.sqrt(g*g+.03)**1.25*1.15)+.42*np.exp(-((g-1.75)/.85)**2))
+    u = np.radians(d); gather = 1-sm(.42, .56, Y); h += gather*(.0060*np.sin(17*u+1.3*np.sin(3*u)+2*Y)+.0035*np.sin(29*u+1.+2*np.sin(2*u))); wv = np.sin(7*u+31*Y+2*np.sin(3*u))*np.sin(5*u-23*Y+1.7*np.sin(2*u+9*Y)); h += .0030*wv*(1-sm(.75, 1.05, Y))+.0012*np.sin(19*u+61*Y+3*np.sin(4*u-20*Y))*np.sin(11*u-47*Y)*(1-sm(.65, .95, Y))
+    h *= np.clip((1.175-Y)/.10, .15, 1)*np.clip((Y-.40)/.03, 0, 1); P = P+N*h[..., None]
+    for _ in range(3): Q = (np.roll(P, 1, 1)+np.roll(P, -1, 1)+2*P)/4; Q[1:-1] = (Q[:-2]+Q[2:]+2*Q[1:-1])/4; P[1:-1] = Q[1:-1]
+    lim = .004; P[..., 0] = np.where(P[..., 0] < lim+.012, lim+.012*np.exp((P[..., 0]-lim-.012)/.012), P[..., 0]); return P, np.broadcast_to(Y, (ns, na)), a, nrm(P)
 def trousers():
-    n, m = 460, 250; A = np.linspace(0, 360, n, endpoint=False); z = 1.118-(1.118-HEM)*np.linspace(0, 1, m); A2, Z2 = np.meshgrid(A, z); b = hd.Buf(); O = leg(A2, Z2); In = leg(A2, Z2, .0042); uv = np.stack([A2/360*.95, -Z2], -1)
-    hemz = np.stack([leg(A, np.full(n, HEM-.0016), d) for d in (.0008, .0034)]); G = np.concatenate([O, hemz, In[::-1]]); UV = np.concatenate([uv, uv[-1:]-(0, .003), uv[-1:]-(0, .006), uv[::-1]]); k = (len(G)-1)*n; mi = np.zeros(k, int); mi[(m+1)*n:] = 1
-    ix = np.arange(len(G)*n).reshape(-1, n); ix = np.concatenate([ix, ix[:, :1]], 1); f = np.stack([ix[:-1, :-1], ix[:-1, 1:], ix[1:, 1:], ix[1:, :-1]], -1).reshape(-1, 4); b.add(G.reshape(-1, 3), f, (mi, ['hakama', 'hakama_in']), UV.reshape(-1, 2), True); o = b.make('cloth_hakama', 'Thigh_L', 180, 0)
-    c = co(o); z = c[:, 2]; ctr = np.stack([I(z, [.3, .6, 1.12], [.150, .140, .108]), I(z, [.3, .6, 1.12], [.015, -.022, .004])], -1); d = _nrm(c[:, :2]-ctr); hip = hd.step(.94, 1.07, z); lo = 1-hd.step(.575, .70, z); l2 = 1-hd.step(.40, .54, z); W = {'Hips': hip, 'Thigh_L': (1-hip)*(1-lo)}
-    for q, v in (('F', (0, -1)), ('O', (1, 0)), ('B', (0, 1)), ('I', (-1, 0))): p = np.clip(d@np.array(v), 0, 1)**2; W[f'Hak{q}1_L'] = lo*(1-l2)*p; W[f'Hak{q}2_L'] = lo*l2*p
-    group(o, W); return hd.mirror([o])
+    G, Y, a, N = leg_cloth(); m, n = G.shape[:2]; P = G
+    lu = np.linalg.norm(np.diff(P[m//2], axis=0), axis=1).sum(); lv = np.linalg.norm(np.diff(P[:, 0], axis=0), axis=1).sum(); q = np.linspace(0, 1, m)[:, None]; UV = np.stack(np.broadcast_arrays(np.arange(n)[None]/n*lu, q*lv), -1); In = G-N*.0045
+    A = np.concatenate([G, In[::-1], G[:1]]); U2 = np.concatenate([UV, UV[::-1], UV[:1]]); b = hd.Buf(); b.grid(A, 'woolh', U2, loop_u=True, flip=False); o = b.make('hakama_cloth', 'Thigh_L', 180, 1e-7)
+    # weights: by the place on the cloth (row) and the side of the leg
+    p = co(o); from mathutils.kdtree import KDTree; R_ = G.reshape(-1, 3); kd = KDTree(len(R_)+len(R_)); W0 = np.concatenate([R_, In.reshape(-1, 3)]); [kd.insert(x, i) for i, x in enumerate(W0)]; kd.balance(); ix = np.array([kd.find(x)[1] for x in p]) % len(R_)
+    y = Y.reshape(-1)[ix]; ang = a[ix % n]; z = p[:, 2]; mid = np.exp(-(np.clip(p[:, 0], 0, 1)/.055)**2); hip = np.maximum(sm(.90, 1.12, z), mid*sm(.84, .93, z)); hem = (1-sm(.405, .475, y))*(1-.5*np.clip(np.cos(ang), 0, 1)**2); lo = 1-sm(.60, .80, y); W = {'Hips': hip, 'Shin_L': hem*(1-hip), 'Thigh_L': (1-hip)*(1-hem)*(1-np.minimum(lo, 1))}
+    dr = np.stack([np.sin(ang), -np.cos(ang)], -1); k = {q: np.clip(dr@np.array(v), 0, 1)**2 for q, v in (('F', (0, -1)), ('O', (1, 0)), ('B', (0, 1)), ('I', (-1, 0)))}
+    for q in k: W[f'Hak{q}_L'] = (1-hip)*(1-hem)*lo*k[q]
+    t = sum(W.values()); W['Thigh_L'] = W['Thigh_L']+np.maximum(1-t, 0); return hd.mirror([group(o, W)])
 
-# ------------------------------------------------------------------ skirt panels
-SK = [(1.160, .190, .152), (1.110, .202, .166), (1.050, .220, .186), (.950, .246, .216), (.850, .266, .240), (.740, .286, .262), (.66, .300, .276)]
+# ------------------------------------------------------------------ skirt armour
+PANEL = dict(  # left edge angle top, bottom; right edge top, bottom; row limits; wide lames; bone side; layer. The odd panels lie over their neighbours, wide laps keep the bell closed when the legs spread
+    F=(-21.5, -19.5, 21.5, 19.5, (1.190, 1.130, 1.055, .980, .905, .826, .745), 5, '', .0135), A=(13., 8.5, 75., 77., (1.190, 1.134, 1.064, .993, .922, .848, .774), 9, '_L', 0.), S=(58., 57., 121., 122., (1.190, 1.136, 1.068, .999, .930, .858, .786), 9, '_L', .0135),
+    C=(104., 102.5, 167., 171.5, (1.190, 1.134, 1.064, .993, .922, .848, .774), 9, '_L', 0.), B=(157., 159., 203., 201., (1.190, 1.130, 1.055, .980, .905, .828, .750), 5, '', .0135))
 def panels():
-    S = hd.loft(SK, (0, .006, 0), (0, .006, 1)); L = []
-    for nm, a, sfx, n in (('F', (-19.5, 19.5), '', 5), ('A', (23, 62), '_L', 5), ('S', (66, 113), '_L', 5), ('C', (117, 157), '_L', 5), ('B', (161, 199), '', 5)):
-        zb = .735 if nm in 'FB' else .755 if nm != 'S' else .775; bn = lambda i: f'Kus{nm}{1 if i < 3 else 2}{sfx}'; m = lambda i: 'blood' if i == 4 or (i == 1) else 'urushi'
-        o, F = rows('kus_'+nm, S, n, a, (1.108, zb), m, bn, 9 if nm != 'S' else 11, up=.0066, lacing=np.linspace(.11, .89, 5), th=.0038, res=.0023, scale_h=.0036, left=lambda e: -1.1*(e+1), right=lambda e: 1.1*(e+1), bot=lambda e: -.004*(1-abs(e)**2)); o = list(o)
-        b = hd.Buf()
-        for u in np.linspace(.13, .87, 4):                        # cords the panel hangs on
-            q = np.array([u]); P = [F[0](q, np.array([v]))[0]+F[0].n(q, np.array([v]))[0]*l for v, l in ((.62, -.0012), (.52, .0026), (.25, .0030))]; N = [F[0].n(q, np.array([.3]))[0]]*3; aa = a[0]+(a[1]-a[0])*u; P += [S(aa, 1.128)+S.n(aa, 1.128)*.004]; N += [S.n(aa, 1.128)]; ribbon(b, *smooth_path(P, N), .0062, .0021, 'cord')
-        o.append(b.make(f'kus_{nm}_hang_seam', bn(0), 40)); L += hd.mirror(o) if sfx else o
+    L = []
+    for nm, (a0, a1, b0, b1, Z, n, sfx, lay) in PANEL.items():
+        rng = np.random.default_rng(dict(F=3, A=5, S=7, C=11, B=13)[nm]); zt, zb = Z[0], Z[-1]
+        def F(u, v, h):                                      # u across the panel, v = world height, h = height over the backing
+            t = np.clip((zt-v)/(zt-zb), 0, 1.05); a = (a0+(a1-a0)*t)*(1-u)+(b0+(b1-b0)*t)*u; return P_(a, v, .0065+lay*np.clip((1.215-v)/.10, .35, 1)+h)
+        T0 = Matrix.Identity(4); back = hd.Buf(); slab(back, F, .004, .996, zt+.004, zb+.010, lambda y: -.0035+0*y, .0035, 'lamei', .001, 24, 46); lam, bnd, clip = hd.Buf(), hd.Buf(), hd.Buf(); pit = 1/n
+        out = lambda x: -.0010+.0095*np.clip(x, 0, 1)**1.3    # each row leans out over the next one
+        nr = len(Z)-1
+        for i in range(nr):
+            top, bot = Z[i]+(.012 if i else 0), Z[i+1]; last = i >= nr-2; pred = (.06, .12, .10, .16)[i] if not last else 1
+            for k in range(n):
+                c = (k+.5)*pit; w = pit*(.66 if last else .71); m = 'lamer' if last else ('lamem' if rng.random() < pred else 'lamei'); d = rng.uniform(-.0014, .0014); r = rng.uniform(-.0005, .0005); sk = rng.uniform(-.004, .004)*pit*5
+                slab(lam, F, c-w/2, c+w/2, top, bot+d, lambda y, r=r: out(y)+r, .0042, m, .0012, 3, 8, sk, .0012)
+                if k < n-1: g_ = c+pit/2; w2 = pit*(.29 if last else .245); slab(lam, F, g_-w2/2, g_+w2/2, top, bot+.0035+rng.uniform(0, .002), lambda y: out(y)-.0042, .0024, 'slatr' if last else 'slatk', .0008, 1, 6)
+        for i in range(nr-1):
+            zb_ = Z[i+1]; low = i >= nr-3; red = True; hb = .0070 if not low else .0082; zc = zb_+(.0050 if not low else -.0050); lift = .0128
+            slab(bnd, F, -.006, 1.006, zc+hb, zc-hb, lambda y: lift+0*y, .0036, 'lamer' if low else 'lamem', .0010, 30, 1)
+            for k in range(n):
+                if (k+i) % 2 and i < nr-2 and n > 5 or rng.random() < .12: continue
+                c = (k+.5)*pit+(0 if low else rng.uniform(-.18, .18)*pit); long = 1. if low else rng.uniform(.70, .95); mt = 'clipd' if rng.random() < .8 else 'clipr'; v = zc+np.array([.021, .018, .0115, .0085, 0, -.0085, -.0115, -.018, -.0225])*long; h = np.array([.0095, .0100, .0112, .0148, .0154, .0148, .0078, .0036, .0024])
+                q = np.linspace(0, 1, 9); C = F(np.full(9, c), v, h); N = S0.n(np.full(9, a0+(b0-a0)*c), v); hd._sweep(clip, C, [(-.0033, -.0008), (-.0033, .0009), (-.0024, .0016), (.0024, .0016), (.0033, .0009), (.0033, -.0008)][::-1], mt, N)
+                M = hd.frame(tuple(F(V(c), V(zc+.0205*long), V(.0098))), tuple(N[0]), (1, 0, 0)); hd._ring(clip, M, .0046, .0021, .0026, mt, 16)
+        for k in range(n):
+            c = (k+.5)*pit; M = hd.frame(tuple(F(V(c), V(zb+.0150), V(.0078))), tuple(S0.n(V(a0+(b0-a0)*c), V(zb))), (1, 0, 0)); hd._ring(clip, M, .0072, .0040, .0018, 'clipd', 18); hd._lathe(clip, [(0, -.001), (.0046, -.001), (.0046, .0014), (.0040, .0030), (.0024, .0040), (0, .0043)], M, 'clipd', 16)
+        O = [b.make(f'hakama_kus{nm}_{q}', f'Kus{nm}1{sfx}', 32) for b, q in ((back, 'back'), (lam, 'lames'), (bnd, 'bands'), (clip, 'clips'))]
+        for o in O: z = co(o)[:, 2]; w = sm(.925, 1.015, z); group(o, {f'Kus{nm}1{sfx}': w, f'Kus{nm}2{sfx}': 1-w})
+        L += hd.mirror(O) if sfx else O
     return L
 
-# ------------------------------------------------------------------ sash, rope, knot, tails
+# ------------------------------------------------------------------ belt, buckle, clamp hose
+BR = (.190, .169); BZ = 1.274
+def bp(a, l=0., z=BZ): a = np.radians(V(a)); return np.stack([(BR[0]+l)*np.sin(a), .006-(BR[1]+l)*np.cos(a), z+0*a], -1)
 def belt():
-    S = hd.loft(SK, (0, .006, 0), (0, .006, 1)).lift(.004); L = []; fold = lambda a, z: .0030*np.sin((z-1.13)*420+1.4*np.sin(np.radians(a*2+30))+.8*np.sin(np.radians(a*5)))+.004*g(z, 1.145, .03); L.append(hd.shell('obi_sash', S, 'Hips', 'hakama_in', (0, 360), (1.096, 1.188), fold, .0026))
-    ring = lambda z0, l, dz=0.: [tuple(S.lift(l)(a, z0+dz*np.cos(np.radians(a)))) for a in np.linspace(0, 360, 41)]
-    L.append(rope('rope_main', ring(1.146, .0165, .010), .0190, 'Hips', 3, mats=('rope', 'rope', 'ropered'), n=14)); L.append(rope('rope_low', ring(1.112, .0120, .006), .0085, 'Hips', 3, mats=('cord',)))
-    y = float(S(180, 1.146)[1]); K = lambda x, d, z: (x, y+d, z)                                        # the knot on the back: a flat double loop over a wound core
-    L.append(rope('rope_knot', [K(-.045, .022, 1.150), K(-.020, .046, 1.168), K(.018, .054, 1.152), K(.034, .044, 1.122), K(.006, .040, 1.104), K(-.026, .050, 1.120), K(-.020, .062, 1.150), K(.016, .064, 1.164), K(.046, .030, 1.142)], .0185, 'Hips', 3, mats=('rope', 'rope', 'ropered'), n=14))
-    for s in (1, -1): L.append(rope(f'rope_loop{s}', [K(s*.010, .040, 1.140), K(s*.060, .056, 1.166), K(s*.128, .040, 1.160), K(s*.158, .030, 1.118), K(s*.128, .046, 1.082), K(s*.066, .058, 1.098), K(s*.012, .044, 1.128)], .0150, 'Hips', 3, mats=('rope', 'rope', 'ropered'), n=12))
-    for s, nm in ((1, 'CordA'), (-1, 'CordB')):
-        P = [K(s*.012, .050, 1.118), K(s*.024, .078, 1.050), K(s*.034, .096, .960), K(s*.042, .112, .860), K(s*.050, .122, .760), K(s*.052, .128, .680)][: 6 if s > 0 else 5]; o = rope('rope_tail'+nm, P, .0150, nm+'1', 3, mats=('rope', 'rope', 'ropered'), n=12); e = V(P[-1]); d = _nrm(e-V(P[-2])); t = tassel('rope_tassel'+nm, tuple(e+d*.010), d, nm+'3', .125, .030, 'rope', 60, 9+s)
-        b = hd.Buf(); M = hd.frame(tuple(e-d*.012), d); hd._lathe(b, [(.0150, -.012), (.0185, -.011), (.0195, -.006), (.0195, .008), (.0180, .012), (.0150, .013)], M, 'silver', 32); hd._ring(b, M, .0205, .0180, .004, 'silver', 32, z0=-.002); L.append(b.make('rope_ferrule'+nm, nm+'3', 40)); z = co(o)[:, 2]
-        z1, z2 = .960, .835; w2 = 1-hd.step(z1-.05, z1+.05, z); w3 = 1-hd.step(z2-.05, z2+.05, z); group(o, {nm+'1': 1-w2, nm+'2': w2-w3, nm+'3': w3}); L += [o, t]
-    return L
+    L = []; b = hd.Buf(); under = hd.Buf()                    # a dark band behind everything, from the hoses down to the skirt
+    a = np.linspace(0, 2*pi, 96, endpoint=False); pr = [(1.250, -.028), (1.254, -.024), (1.252, -.020), (1.235, -.018), (1.205, -.008), (1.180, .004), (1.172, .002), (1.176, -.028)]; under.grid(np.stack([bp(np.degrees(a), l, z) for z, l in pr+pr[:1]]), 'hide', loop_u=True, flip=True); L.append(under.make('hakama_waist', 'Hips', 40))
+    for s in (1, -1):
+        A = bp(np.linspace(15, 182, 240)*s); g, c, br, h = 'gun', 'gun2', 'brz', 'rubber'
+        seg = [(g, ringp(.000, .011, .0265, .002)), (c, ringp(.010, .018, .0200)), (br, ringp(.017, .024, .0235)), (c, [(.023, .0165), (.060, .0165)]), (br, ringp(.030, .034, .0185, .001)), (g, ringp(.040, .052, .0195, .002)), (br, ringp(.058, .065, .0230)), (g, ringp(.064, .078, .0265, .003)), (c, ringp(.077, .084, .0220))]
+        x = .083; rng = np.random.default_rng(4)
+        while x < .400:                                     # ribbed hose, every fourth joint a metal collar
+            for k in range(4): l = rng.uniform(.0125, .0155); seg.append(('lamem' if (k == 2 and rng.random() < .7) else 'hide', [(x, .0215), (x+.0025, .0245), (x+l-.0025, .0245), (x+l, .0215)])); x += l-.0004
+            seg += [(c, ringp(x-.001, x+.006, .0262)), (g, ringp(x+.005, x+.014, .0275, .002)), (c, ringp(x+.013, x+.020, .0262))]; x += .0195
+        swell(b, A, [q for q in seg if q[1][-1][0] < .46], (0, 0, 1), 22)
+    L.append(b.make('hakama_belt', 'Hips', 35)); b = hd.Buf()
+    M = hd.frame((0, -.203, 1.276), (0, -1, .03), (1, 0, 0))    # buckle
+    loops(b, M, [(.096, .084, .010, -.022), (.102, .090, .012, -.017), (.102, .090, .012, .000), (.098, .086, .0115, .0036), (.0670, .0560, .0080, .0225), (.0640, .0530, .0075, .0234), (.0615, .0505, .0070, .0214), (.0595, .0485, .0065, .0214), (.0575, .0465, .0060, .0238), (.0545, .0435, .0055, .0245)], 'buck')
+    for y in (.0385, -.0385): hd._block(b, M@T((0, y*1.06, .0020)), (.054, .012, .020), 'buck', .0022, (.9, .7))
+    for x in (-.0485, .0485): hd._block(b, M@T((x, 0, .0)), (.012, .040, .018), 'gun2', .002, (.8, .85))
+    for x in (-.0062, .0062): loops(b, M@T((x, 0, .0241)), [(.0095, .0285, .002, -.001), (.0095, .0285, .002, .0010), (.0085, .0275, .0018, .0016), (.0066, .0256, .001, .0016), (.0062, .0252, .001, .0006)], 'gun2')
+    L.append(b.make('hakama_buckle', 'Hips', 28)); b = hd.Buf()
+    for x in (-.0062, .0062): loops(b, M@T((x, 0, .0241)), [(.0062, .0252, .0016, .0), (.0062, .0252, .0016, .0018), (.0048, .0238, .0014, .0028)], 'core_hot')
+    L.append(b.make('hakama_buckle_light', 'Hips', 30)); b = hd.Buf()
+    # his right side: a thick hose comes round from the back, bends over and ends in a clamp on the belt; a wrapped strut hangs from the clamp
+    H = hd._dense([(-.130, .152, 1.290), (-.212, .088, 1.294), (-.246, .006, 1.305), (-.242, -.066, 1.327), (-.206, -.126, 1.345), (-.170, -.164, 1.341), (-.145, -.187, 1.314), (-.138, -.192, 1.284)], .003); n = len(H); tot = np.linalg.norm(np.diff(H, axis=0), axis=1).sum(); seg = []; x = 0.; rng = np.random.default_rng(8)
+    while x < tot-.108: l = rng.uniform(.012, .019); seg.append(('lamem' if rng.random() < .28 else 'hide', [(x, .0195), (x+.003, .0225), (x+l-.003, .0225), (x+l, .0195)])); x += l-.0004
+    e = tot-.110; seg += [('gun2', ringp(e, e+.008, .0245)), ('gun', ringp(e+.007, e+.018, .0262, .003))]; swell(b, H, seg, (0, 0, 1), 20); swell(b, H, [('gun', [(e+.017, .0205), (e+.022, .0240), (e+.047, .0240), (e+.049, .0225), (e+.052, .0225), (e+.054, .0245), (e+.084, .0245), (e+.088, .021), (tot, .021)])], (0, 0, 1), 8, 1., 1.)
+    c = V((-.138, -.191, 1.272)); out = _nrm(V((-.62, -.78, 0))); M = hd.frame(tuple(c), tuple(out), (0, 0, 1)); hd._block(b, M, (.056, .042, .050), 'gun', .007, (.86, .8)); hd._block(b, M@T((0, 0, .024)), (.034, .024, .010), 'gun2', .002, (.85, .8)); hd._cyl(b, M@T((0, 0, .028)), .0068, .0050, 'brz', 6)
+    for y in (-.0235, .0235): hd._cyl(b, M@T((.012, y, .004))@R(-pi/2 if y > 0 else pi/2, 4, 'X'), .0085, .006, 'mechd', 16)
+    Q = hd._dense([c+out*.010+(0, 0, -.018), (-.160, -.205, 1.232), (-.184, -.190, 1.204), (-.212, -.155, 1.172), (-.236, -.110, 1.138), (-.249, -.070, 1.108)], .003); t2 = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); swell(b, Q, [('gun', [(0, .013), (.004, .0165), (.030, .0165), (.034, .0150), (.037, .0150), (.040, .0172), (.066, .0172), (.069, .0150)])], (0, 0, 1), 8)
+    seg = [('brz', ringp(.067, .073, .0175))]; x = .072
+    while x < t2-.012: l = rng.uniform(.0085, .012); seg.append(('lamem' if rng.random() < .45 else 'hide', [(x, .0135), (x+.002, .0160), (x+l-.002, .0160), (x+l, .0135)])); x += l-.0004
+    seg.append(('gun2', ringp(x, x+.010, .0172, .003))); swell(b, Q, seg, (0, 0, 1), 18); L.append(b.make('hakama_clamp', 'Hips', 35)); return L
 
-# ------------------------------------------------------------------ scabbards
-def saya(name, pts, w, th, bone, mat, bands, glow=False):
-    """flattened tube with a crisp ridge along the back, mouth collar, bands, end shoe"""
-    P = hd._dense(pts, .005); T_ = _nrm(np.gradient(P, axis=0)); up = np.tile((0, 0, 1.), (len(P), 1)); a = np.linspace(0, 2*pi, 32, endpoint=False); q = np.linspace(0, 1, len(P)); se = lambda v, p: np.sign(v)*np.abs(v)**p; sec = np.stack([th*se(np.cos(a), .75), w*se(np.sin(a), .85)*(1-.03*(np.sin(a) > .9))], -1); b = hd.Buf(); hd._sweep(b, P, [tuple(x) for x in sec], mat, up, 1-.14*q**2); L = [b.make(name, bone, 40)]; Ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); b = hd.Buf()
-    for t, l, k, m in bands:                                  # position (metres), length, extra thickness, material
-        i = np.clip(np.linspace(np.interp(t, Ln, np.arange(len(P))), np.interp(t+l, Ln, np.arange(len(P))), 12), 0, len(P)-1); Q = np.stack([np.interp(i, np.arange(len(P)), P[:, j]) for j in range(3)], -1); x = np.linspace(0, 1, 12); s = (1-.14*np.interp(i, np.arange(len(P)), q)**2)*(1+k/th*np.minimum(1, np.minimum(x, 1-x)*9)**.5); hd._sweep(b, Q, [tuple(z) for z in sec], m, up[:12], s)
-    L.append(b.make(name+'_bands', bone, 40)); return L, P, T_, Ln
-def scabbards():
-    L = []; B = 'Saya'; o, P, T_, Ln = saya('saya_long', [(.236, -.250, 1.150), (.256, .0, 1.075), (.284, .30, .972), (.318, .62, .872), (.352, .90, .806)], .0270, .0170, B, 'urushi', [(0, .034, .0030, 'silver'), (.050, .012, .0022, 'silver'), (.40, .030, .0024, 'silver'), (.80, .022, .0024, 'silver'), (Ln_end := 1.105, .110, .0034, 'silver')]); L += o
-    o, Q, T2, Lq = saya('saya_short', [(.196, -.250, 1.222), (.222, .0, 1.160), (.250, .22, 1.098), (.276, .40, 1.052)], .0225, .0150, B, 'blood', [(0, .028, .0028, 'silver'), (.30, .020, .0022, 'silver'), (.590, .085, .0030, 'silver')]); L += o
-    at = lambda P, Ln, t: V([np.interp(t, Ln, P[:, k]) for k in range(3)])
-    # machined spine module on the long one, cords round both
-    for t in (.13, .22, .31): c, d = at(P, Ln, t), _nrm(at(P, Ln, t+.01)-at(P, Ln, t)); x = _nrm(np.cross((0, 0, 1.), d)); x = x if x[0] > 0 else -x; M = hd.frame(tuple(c+x*.0165), x, d); b = hd.Buf(); hd._block(b, M, (.058, .024, .0070), 'silver', .0018, (.94, .8)); [hd._block(b, M@T((k, 0, .0036)), (.0040, .014, .0014), 'dark', .0004) for k in np.linspace(-.018, .018, 5)]; L.append(b.make(f'saya_module{t}', B, 35))
-    for i, (PP, LL, t, r1, r2) in enumerate(((P, Ln, .215, .034, .024), (P, Ln, .262, .034, .024), (Q, Lq, .215, .029, .021))):
-        c, d = at(PP, LL, t), _nrm(at(PP, LL, t+.02)-at(PP, LL, t)); x = _nrm(np.cross(d, (0, 0, 1.))); z = np.cross(x, d); a = np.linspace(0, 2*pi*2.02, 60); R_ = [tuple(c+x*np.cos(k)*r2+z*np.sin(k)*r1+d*(k/(2*pi)-1)*.0125) for k in a]; L.append(rope(f'saya_cord{i}', R_, .0062, B, 3, mats=('ropered',)))
-    c = at(P, Ln, .24); L.append(rope('saya_tie', [tuple(c+(-.02, .0, .030)), tuple(V((.222, .02, 1.155))), (.214, .045, 1.150), tuple(c+(.006, .055, .034)), tuple(c+(.026, .05, -.02)), tuple(c+(.030, .035, -.105)), tuple(c+(.034, .045, -.185))], .0062, B, 3, mats=('ropered',))); L.append(tassel('saya_tassel', tuple(c+(.034, .046, -.192)), (0, .05, -1), B, .07, .014, 'ropered', 26, 2))
-    # the short blade: hilt in front of the mouth, a burning line under the collar and along the scabbard (bone Blade_L)
-    m, d = Q[0], -T2[0]; H = [tuple(m+d*x+V((0, 0, .06*x*x))) for x in np.linspace(.012, .158, 9)]; Hp = hd._dense(H, .003); up = np.tile((0, 0, 1.), (len(Hp), 1)); a = np.linspace(0, 2*pi, 20, endpoint=False); b = hd.Buf(); hd._sweep(b, Hp, [(.0112*cos(k), .0158*sin(k)) for k in a], 'gi', up); Tn, S_, N_ = hd._frames(Hp, up); s = np.linspace(0, 1, len(Hp))
+# ------------------------------------------------------------------ rope, knot, cords, tassels
+def cordp(pts, r, step_=.004):
+    """round braid along a path: three fat strands that cross like a plait"""
+    P = hd._dense(pts, step_); T_, S, N = hd._frames(P, np.tile((0, -1., .2), (len(P), 1))); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); out = []
+    for k in range(3): a = 2*pi*(L/(r*5.0)+k/3); out.append(P+S*(np.sin(a)*r*.58)[:, None]+N*(np.sin(2*a)*r*.34)[:, None])
+    return out
+def ropes():
+    L = []; a = np.linspace(0, 360, 121); W = np.radians(a); lift = .0215
+    for k, ph in enumerate((0., pi)): q = 3*W+ph+.5*np.sin(W); z = 1.199+.0125*np.cos(q)+.003*np.sin(2*W+1); L.append(rope(f'hakama_rope{k}', P_(a, z, lift+.0105*np.sin(q)), .0138, 'Hips', 3, mats=('ropeh',), n=9))
+    L.append(rope('hakama_rope_top', bp(np.linspace(0, 360, 61), .0145, 1.303+.004*np.cos(np.radians(np.linspace(0, 360, 61))*2)), .0080, 'Hips', 3, mats=('ropeh',), n=8))
+    y = float(P_(0., 1.2, lift)[1]); b = []                       # flat knot: four turns laid over the two ropes, one turn across below them
+    for i, x in enumerate((-.0215, .0, .0215)):
+        t = np.linspace(0, 2*pi, 25); zz = 1.201+(.0315-.003*(abs(x) > .01))*np.sin(t); yy = y-.006-(.0215-.003*(abs(x) > .01))*np.cos(t); xx = x*(1-.12*np.abs(np.sin(t)))+.006*np.sin(t)*(1.2 if i == 1 else .4); b.append(rope(f'hakama_knot{i}', np.stack([xx, yy, zz], -1), .0127, 'Hips', 3, mats=('ropeh',), n=9))
+    L += b
+    for s, nm in ((1, 'a'), (-1, 'b')):
+        pts = [(s*.012, y-.004, 1.182), (s*.030, y-.022, 1.181), (s*.0385, y-.036, 1.158), (s*.0375, -.2430, 1.125), (s*.0365, -.2620, 1.075), (s*.0360, -.2750, 1.030)]; bf = hd.Buf()
+        for Q in cordp(pts, .0122): hd._sweep(bf, Q, hd._circle(.0061, 9, 1., 1.), 'ropeh')
+        o = bf.make('hakama_cord_'+nm, 'Tassel1', 60); z = co(o)[:, 2]; h = sm(1.140, 1.185, z); lo = (1-sm(1.055, 1.125, z)); group(o, {'Hips': h, 'Tassel1': (1-h)*(1-lo), 'Tassel2': lo}); L.append(o)
+        p = V(pts[-1]); d = _nrm(V((s*.012, -.10, -1))); M = hd.frame(tuple(p), tuple(d), (1, 0, 0)); bf = hd.Buf(); rng = np.random.default_rng(3+s)
+        hd._lathe(bf, [(0, -.012), (.0100, -.011), (.0140, -.006), (.0150, .002), (.0130, .012), (.0125, .018), (.0150, .024), (.0185, .040), (.0200, .078), (0, .080)], M, 'silk', 24)
+        for zz, r in ((-.004, .0148), (.0045, .0158), (.0130, .0145)): t = np.linspace(0, 2*pi, 32, endpoint=False); e = np.linspace(0, 2*pi, 9); G = np.stack([np.stack([(r+.0046*np.cos(x))*np.cos(t), (r+.0046*np.cos(x))*np.sin(t), zz+.0046*np.sin(x)+0*t], -1) for x in e]); bf.grid(hd._xf(M, G.reshape(-1, 3)).reshape(G.shape), 'ropeh', loop_u=True)
+        for i in range(34):
+            t = 2*pi*i/34+rng.uniform(-.05, .05); g = np.linspace(0, 1, 9); ln = rng.uniform(.080, .093); r = .0135+(.0105+rng.uniform(-.0012, .0022))*g**.65; Q = np.stack([r*np.cos(t+.10*g), r*np.sin(t+.10*g), .014+ln*g], -1); hd._sweep(bf, hd._xf(M, Q), hd._circle(.0025, 6), 'ropeh', None, 1-.15*g)
+        L.append(bf.make('hakama_tassel_'+nm, 'Tassel2', 60))
+    # slack ends: a loop over his right hip, one under the sword on the left
+    def hang(nm, s, pts, r=.0105):
+        P = np.stack([P_(a*s, z, l) for a, z, l in pts]); o = rope(nm, P, r, 'Hips', 3, mats=('ropeh',), n=8); z = co(o)[:, 2]; w = sm(1.10, 1.185, z); x = '_L' if s > 0 else '_R'; group(o, {'Hips': w, 'KusS1'+x: 1-w}); return o
+    L.append(hang('hakama_loop_r', -1, [(74, 1.200, .030), (84, 1.180, .042), (92, 1.125, .036), (99, 1.060, .034), (107, 1.018, .035), (116, 1.028, .035), (122, 1.090, .035), (127, 1.160, .040), (134, 1.200, .030)]))
+    L.append(hang('hakama_loop_r2', -1, [(80, 1.206, .028), (92, 1.172, .040), (103, 1.120, .036), (113, 1.092, .036), (122, 1.120, .036), (131, 1.176, .040), (140, 1.202, .028)]))
+    L.append(hang('hakama_loop_l', 1, [(20, 1.205, .030), (30, 1.196, .040), (42, 1.168, .037), (56, 1.130, .034), (70, 1.106, .034), (86, 1.108, .034), (100, 1.140, .036), (112, 1.186, .038), (120, 1.202, .028)])); return L
+
+# ------------------------------------------------------------------ the second sword
+def saya():
+    H, E = V((.135, -.300, 1.325)), V((.420, .130, .590)); d = _nrm(E-H); out = V((.83, -.55, 0)); out = _nrm(out-d*(out@d)); q = np.linspace(0, 1, 260); P = H+(E-H)*q[:, None]+out*(.046*np.sin(np.pi*np.clip((q-.12)/.88, 0, 1))**1.2)[:, None]; Lg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); tot = Lg[-1]
+    at = lambda s: np.stack([np.interp(s, Lg, P[:, k]) for k in range(3)], -1); L = []; b = hd.Buf(); up = out
+    # hilt
+    swell(b, P, [('brz', [(.000, .0150), (.002, .0185), (.012, .0205), (.016, .0205), (.018, .0190), (.030, .0190), (.032, .0212), (.037, .0212), (.039, .0190)]), ('hide', [(.038, .0165), (.120, .0158), (.238, .0172)]), ('gun', ringp(.236, .250, .0215, .002)), ('gun2', ringp(.258, .268, .0225, .002))], up, 24, .86, 1.06)
+    hd._cyl(b, hd.frame(tuple(at(0.)-d*.0012), tuple(-d), (1, 0, 0)), .0095, .0026, 'gun2', 20); T_, S, N = hd._frames(P, np.tile(up, (len(P), 1))); s = np.linspace(.041, .235, 150); C = at(s); X = _nrm(np.stack([np.interp(s, Lg, S[:, k]) for k in range(3)], -1)); Y = _nrm(np.stack([np.interp(s, Lg, N[:, k]) for k in range(3)], -1)); rr = np.interp(s, [.038, .12, .238], [.0165, .0158, .0172])
     for sg in (1, -1):
-        for ph in (0, pi): k = ph+sg*2*pi*s*3.; e = S_*(np.cos(k)*.0112)[:, None]+N_*(np.sin(k)*.0158)[:, None]; n = _nrm(S_*(np.cos(k)/.0112)[:, None]+N_*(np.sin(k)/.0158)[:, None]); ribbon(b, Hp+e+n*(.0004+.0008*(sg > 0)), n, .0085, .0016, 'cord')
-    L.append(b.make('tanto_hilt', B, 45)); b = hd.Buf(); M = hd.frame(tuple(m+d*.010), d, (1, 0, 0)); a = np.linspace(0, 2*pi, 40, endpoint=False)
-    for z0, z1, k in ((-.0028, .0028, 1.),): G = np.stack([np.stack([.024*k*r*np.cos(a), .030*k*r*np.sin(a), 0*a+z], -1) for r, z in ((.3, z0), (.94, z0), (1, z0+.0008), (1, z1-.0008), (.94, z1), (.80, z1-.0006), (.3, z1-.0006))]); b.grid(hd._xf(M, G.reshape(-1, 3)).reshape(G.shape), 'silver', loop_u=True)
-    M = hd.frame(tuple(m+d*.158), d, (1, 0, 0)); G = np.stack([np.stack([.0125*r*np.cos(a), .0172*r*np.sin(a), 0*a+z], -1) for r, z in ((1.02, -.012), (1.10, -.011), (1.10, .004), (.98, .010), (.4, .012), (.02, .0122))]); b.grid(hd._xf(M, G.reshape(-1, 3)).reshape(G.shape), 'silver', loop_u=True); L.append(b.make('tanto_fittings', B, 40))
-    b = hd.Buf(); t = np.linspace(.040, .285, 50); C = np.stack([at(Q, Lq, x) for x in t]); D = _nrm(np.gradient(C, axis=0)); X = _nrm(np.cross(np.tile((0, 0, 1.), (len(C), 1)), D)); X = X*np.sign(X[:, :1]); hd._sweep(b, C+X*.0147+V((0, 0, .004)), [(-.0020, -.001), (-.0020, .0012), (.0020, .0012), (.0020, -.001)][::-1], 'oni_glow', X, np.clip(np.minimum(np.arange(50), 49-np.arange(50))/6+.2, 0, 1)); L.append(b.make('tanto_glow', 'Blade_L', 40)); return L
-def build(): hd.part('hakama'); return trousers()+panels()+belt()+scabbards()
+        for ph in (0, pi): k = ph+sg*2*pi*(s-.041)/.052; e = X*(np.cos(k)*rr*.86)[:, None]+Y*(np.sin(k)*rr*1.06)[:, None]; n = _nrm(X*(np.cos(k)/.86)[:, None]+Y*(np.sin(k)/1.06)[:, None]); hd._sweep(b, C+e+n*(.0002+.0012*(sg > 0)), [(-.00525, -.0006), (-.00525, .0012), (-.0042, .0022), (.0042, .0022), (.00525, .0012), (.00525, -.0006)], 'hide', n)
+    a = np.linspace(0, 2*pi, 48, endpoint=False); M = hd.frame(tuple(at(.254)), tuple(d), tuple(out)); w = 1+.05*np.cos(4*a); G = np.stack([np.stack([.0385*k*w*np.cos(a), .0330*k*w*np.sin(a), 0*a+z], -1) for k, z in ((.4, -.0040), (.80, -.0040), (.84, -.0030), (.90, -.0030), (.94, -.0045), (.985, -.0040), (1, -.0024), (1, .0024), (.985, .0040), (.94, .0045), (.4, .0040), (.4, -.0040))]); b.grid(hd._xf(M, G.reshape(-1, 3)).reshape(G.shape), 'gun', loop_u=True); L.append(b.make('hakama_saya_hilt', 'Saya', 40)); b = hd.Buf()
+    # scabbard: leather throat, metal collar, dark body with a worn red inlay, metal shoe
+    r0 = .0205; swell(b, P, [('hide', [(.264, .0190), (.268, .0208), (.372, .0208)]), ('gun', [(.366, .0215), (.369, .0235), (.392, .0235), (.394, .0220), (.397, .0220), (.399, .0250), (.413, .0250), (.416, .0225)]), ('lamem', ringp(.415, .423, .0238)), ('brz', [(tot-.052, .0205), (tot-.050, .0225), (tot-.043, .0225), (tot-.041, .0208), (tot-.004, .0198), (tot, .0170)])], up, 24, .84, 1.10); swell(b, P, [('sayar', [(.418, r0), (tot-.046, .0186)])], up, 16, .84, 1.10)
+    for z in (.279, .352): hd._block(b, hd.frame(tuple(at(z)+up*.0215), tuple(up), tuple(d)), (.010, .014, .006), 'mechd', .0015)
+    hd._block(b, hd.frame(tuple(at(.383)+_nrm(np.cross(d, up))*.021), tuple(_nrm(np.cross(d, up))), tuple(d)), (.030, .016, .010), 'gun', .002, (.8, .8)); s = np.linspace(.436, tot-.060, 60); C = at(s); f = V(out)*.86-np.cross(d, out)*-.5; f = _nrm(f-d*(f@d)); X = V([np.dot(f, np.cross(d, up)), np.dot(f, up)]); rad = np.interp(s, [.418, tot], [r0, .0186]); k = 1/np.sqrt((X[0]/.84)**2+(X[1]/1.10)**2)
+    n = np.tile(f, (60, 1)); hd._sweep(b, C+f*(rad*k-.0030)[:, None], [(-.0072, -.002), (-.0072, .0026), (-.0058, .0040), (.0058, .0040), (.0072, .0026), (.0072, -.002)][::-1], 'lamer', n); L.append(b.make('hakama_saya', 'Saya', 35))
+    X, Y = _nrm(np.cross(d, up)), up                         # red cord bindings and the tie to the belt
+    for i, (s0, s1, t) in enumerate(((.288, .306, 2.), (.316, .345, 3.))): w = np.linspace(0, 2*pi*t, int(28*t)); c = at(s0+(s1-s0)*w/w[-1]); L.append(rope(f'hakama_saya_cord{i}', c+X*(np.cos(w)*.0245)[:, None]+Y*(np.sin(w)*.0295)[:, None], .0068, 'Saya', 3, mats=('ropeh',), n=8))
+    for i, (p0, pts) in enumerate(((.300, [(82, 1.150, .046), (78, 1.196, .032)]),)):
+        c = at(p0); g = [c+Y*.030+X*.004, c+Y*.012-X*.032 if (X@V((-1, .4, 0))) < 0 else c+Y*.012+X*.032]+[P_(*x) for x in pts]; o = rope(f'hakama_saya_tie{i}', g, .0085, 'Hips', 3, mats=('ropeh',), n=8); e = np.linalg.norm(co(o)-c, axis=1); w = sm(.03, .10, e); group(o, {'Saya': 1-w, 'Hips': w}); L.append(o)
+    return L
+def outward(O):
+    """all faces of every closed piece look outwards (swept tubes of the library come out inverted)"""
+    for o in O: bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); o.data.update()
+    return O
+def build(): hd.part('hakama'); return outward(trousers()+panels()+belt()+ropes()+saya())
 if __name__ == '__main__' and 'preview' in sys.argv:
-    import time; t = time.time(); hd.reset(); O = build(); print('build', round(time.time()-t)); hd.stats(O)
-    if 'close' in sys.argv: hd.render('hakama_close.png', O, [((.15, -.1, 1.02), 1.7, 40, 8), ((0, .1, 1.0), 1.7, 180, 10)], 900, 900, 48)
-    else: hd.render('hakama.png', O, [((0, 0, .75), 3.6, a, e) for a, e in ((0, 3), (40, 8), (90, 4), (180, 10), (15, 55))], 500, 620, 40)
+    import time; t = time.time(); hd.reset(); O = build(); print('build', round(time.time()-t)); hd.stats(O); D = '../out/hk/'
+    if 'check' in sys.argv:
+        for o in O:
+            bm = bmesh.new(); bm.from_mesh(o.data); print(o.name, 'volume %.6f' % bm.calc_volume(signed=True), 'open edges', sum(e.is_boundary for e in bm.edges), sorted(g_.name for g_ in o.vertex_groups) or o['bone']); bm.free()
+    if 'bend' in sys.argv:                                   # knee bent 90 degrees, thigh raised 45
+        for o in [o for o in O if 'cloth' in o.name]:
+            c = co(o); W = {g_.index: g_.name for g_ in o.vertex_groups}; A = np.zeros(len(c)); 
+            for v in o.data.vertices: A[v.index] = sum(g_.weight for g_ in v.groups if W[g_.group].startswith('Shin'))/max(sum(g_.weight for g_ in v.groups), 1e-6)
+            H_ = np.array([sum(g_.weight for g_ in v.groups if W[g_.group] == 'Hips')/max(sum(g_.weight for g_ in v.groups), 1e-6) for v in o.data.vertices]); rot = lambda p, q, d: (p-q)@np.array(R(radians(d), 3, 'X')).T+q
+            kn, hp = V((0, -.040, .595)), V((0, 0, 1.075)); sh = rot(c, kn, 90); c1 = c*(1-A)[:, None]+sh*A[:, None]; c2 = rot(c1, hp, -45)*(1-H_)[:, None]+c*H_[:, None]; o.data.vertices.foreach_set('co', c2.astype(np.float32).ravel()); o.data.update()
+        hd.render('hk/bend.png', [o for o in O if 'cloth' in o.name], [((0, -.15, .75), 3., a, e, 110) for a, e in ((0, 0), (60, 5), (90, 0), (150, -10))], 520, 560, 48, 1.4)
+    C = dict(front=[((-.01, 0, .855), 6.2, 0, -3)], belt=[((-.03, -.1, 1.21), 2.2, 0, 0)], skirt=[((-.09, -.1, 1.00), 2.4, -14, 0)], zoom=[((0, -.25, .87), 1., 0, 0)], saya=[((.25, -.1, .96), 3.6, 0, 0)], back=[((0, 0, .87), 6.2, a, 4) for a in (90, 180, 270)], cloth=[((0, 0, .66), 2.6, a, -3) for a in (0, 40)], rts=[((0, 0, .85), 14, 0, 53)])
+    F = dict(front=(1100, 1100, 85), belt=(1300, 640, 160), skirt=(1000, 760, 130), zoom=(900, 700, 130), saya=(600, 1200, 110), back=(640, 1000, 85), cloth=(800, 640, 130), rts=(500, 500, 110))
+    for k in C:
+        if k in sys.argv: w, h, l = F[k]; hd.render(f'hk/{k}.png', O, [(*v, l) for v in C[k]], w, h, 64, 1.6 if k == 'cloth' else .4)

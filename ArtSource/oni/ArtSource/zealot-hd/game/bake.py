@@ -23,7 +23,7 @@ def prep(m):
         if st is not None: nt.links.new(st,e.inputs[1])
         return e.outputs[0]
     E['C']=em(src('Base Color')); ao=nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples=12; ao.inputs['Distance'].default_value=.10; c=nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(src('Metallic'),c.inputs[0]); nt.links.new(src('Roughness'),c.inputs[1]); nt.links.new(ao.outputs['AO'],c.inputs[2]); E['P']=em(c.outputs[0])
-    E['E']=em(src('Emission Color'),src('Emission Strength')); r=nt.nodes.new('ShaderNodeRGB'); k=IDS.setdefault(m.get('hd') or m.name.split('.')[0],len(IDS)+1); r.outputs[0].default_value=(k/64,0,0,1); E['I']=em(r.outputs[0]); E['N']=p.outputs[0]; E['out']=out.inputs[0]; E['nt']=nt; return E
+    E['E']=em(src('Emission Color'),src('Emission Strength')); r=nt.nodes.new('ShaderNodeRGB'); k=IDS.setdefault(m.get('hd') or m.name.split('.')[0],len(IDS)+1); r.outputs[0].default_value=(k/128,0,0,1); E['I']=em(r.outputs[0]); E['N']=p.outputs[0]; E['out']=out.inputs[0]; E['nt']=nt; return E
 names=sorted({(m.get('hd') or m.name.split('.')[0]) for o in D.objects if o.type=='MESH' and o.parent for m in o.data.materials if m}); IDS.update({n:i+1 for i,n in enumerate(names)}); json.dump(IDS,open(G+'/ids.json','w'))
 M={m:prep(m) for m in {m for o in D.objects if o.type=='MESH' and o not in low for m in o.data.materials if m}}
 lm=D.materials.new('LOW'); lm.use_nodes=True; tn=lm.node_tree.nodes.new('ShaderNodeTexImage'); lm.node_tree.nodes.active=tn
@@ -32,7 +32,7 @@ for i in im.values(): i.pixels.foreach_set(np.zeros(SIZE*SIZE*4,np.float32))
 jobs=[]
 for g in groups:
     for cl in (False,True):
-        L=[o for o in low if J['grp'][o['src']]==g and o['src'].startswith('cloth')==cl]
+        L=[o for o in low if J['grp'][o['src']]==g and o['src'].startswith(('cloth','cape_l','cape_m','cape_s'))==cl]
         if L: jobs.append((g,cl,L))
 act=[]
 for g,cl,L in jobs:
@@ -43,7 +43,7 @@ for g,cl,L in jobs:
     H=[D.objects[n] for o in L for n in [o['src']]+J['host'].get(o['src'],[])]
     if len(L)>1: bpy.ops.object.join()
     a=bpy.context.view_layer.objects.active; a.data.materials.clear(); a.data.materials.append(lm); a.data.polygons.foreach_set('material_index',[0]*len(a.data.polygons)); act.append((g,cl,a,H))
-cloth=[o for o in D.objects if o.name.startswith('cloth')]
+cloth=[o for o in D.objects if o.name.startswith(('cloth','cape_l','cape_m','cape_s'))]
 used={h for x in act for h in x[3]}
 for n in J['mirror']:
     if n in D.objects and D.objects[n] not in used: D.objects.remove(D.objects[n])
@@ -63,7 +63,7 @@ for (g,cl,a,H),Q in zip(act,sets):
     bpy.context.view_layer.objects.active=Q[0]
     if len(Q)>1: bpy.ops.object.join()
     new.append((g,cl,a,[bpy.context.view_layer.objects.active]))
-act=new; cloth=[x[3][0] for x in act if x[1]]+[o for o in s.objects if o.name.startswith('cloth') and o not in [x[3][0] for x in act]]
+act=new; cloth=[x[3][0] for x in act if x[1]]+[o for o in s.objects if o.name.startswith(('cloth','cape_l','cape_m','cape_s')) and o not in [x[3][0] for x in act]]
 bpy.context.view_layer.update(); say('ready',len(act),'bakes per pass, GPU',[d.name for d in pr.devices if d.use])
 for cl in (False,True):
     for o in cloth: o.hide_render=not cl

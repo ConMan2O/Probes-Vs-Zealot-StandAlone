@@ -5,10 +5,11 @@ from mathutils import Vector; from mathutils.bvhtree import BVHTree; from mathut
 T0=time.time(); say=lambda *a:print(f'[{time.time()-T0:.0f}]',*a,flush=True); K=knight(); D=bpy.data
 for o in K.objs:
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free()
+_o=next(o for o in K.objs if o.name=='kabuto_slit'); _c=np.empty(len(_o.data.vertices)*3,np.float32); _o.data.vertices.foreach_get('co',_c); _c=_c.reshape(-1,3); _z=_c[:,2].mean(); _c[:,2]=_z+(_c[:,2]-_z)*1.8; _c[:,1]-=.0025; _o.data.vertices.foreach_set('co',_c.ravel())     # the burning slit has to be seen from the game camera
 say('all faces point outward')
 K.pose('bind'); bpy.ops.wm.save_as_mainfile(filepath=G+'/high.blend',compress=False,copy=True); say('high saved'); D=bpy.data; N={o.name:o for o in K.objs}
 DET=re.compile(r'(rivets?|bolts\d?|_rv\d?|_r\d?|_riv[AB]|_lrv\d|_saddlerv|_crestb|_b|_seam\d?|_lseam\d|_line|_saddleline|_armline|_fringe|_wire|_crests|_ribs\d?(_[oi])?|_slots\d|_threads|_band[A2]?|_pivot1?|_keel|_cop_keel|_visor_crease|_crest|_collarb|_capbolts|_portbolts_[lr]|_light|_emitters|_etch|_trim_[rf]|_panel_rim)$')
-KEEP={'kabuto_horn_r','kabuto_hornroot_r'}
+KEEP={'kabuto_horn_r','kabuto_hornroot_r','kabuto_slit','kabuto_crest','hakama_buckle_light','hakama_tassel_b','hakama_cord_b','hakama_loop_r','hakama_loop_r2'}
 DROP=re.compile(r'(undersuit_spine|undersuit_knee|undersuit_hipj|undersuit_elbow|undersuit_ankle|undersuit_neck|legs_upper_act|threads)')
 co=lambda o:(lambda c:(o.data.vertices.foreach_get('co',c),c.reshape(-1,3))[1])(np.empty(len(o.data.vertices)*3,np.float32))
 area=lambda o:(lambda a:(o.data.polygons.foreach_get('area',a),float(a.sum())*1e4)[1])(np.empty(len(o.data.polygons),np.float32))
@@ -25,7 +26,7 @@ for o in own:
     (det if (n not in KEEP and (DET.search(n) or a<6)) else lows).append(o)
 say('meshes',len(lows),'details',len(det))
 # ---- light copies
-DENS=dict(undersuit=.40,cloth=1.15,kabuto=2.9,bushi=1.95,hakama=1.3,ashi=1.6,katana=5.)
+DENS=dict(undersuit=.40,cloth=1.15,kabuto=2.5,bushi=1.3,arms=2.0,hakama=.75,ashi=1.45,cape=.5,katana=2.6)
 def unwrap_ring(m):
     """the last column of a closed tube joins u = .95 with u = 0: give those corners the far value"""
     u=np.empty(len(m.loops)*2,np.float32); q=m.uv_layers[0].data; q.foreach_get('uv',u); u=u.reshape(-1,2); st=np.empty(len(m.polygons),np.int32); m.polygons.foreach_get('loop_start',st)
@@ -43,7 +44,7 @@ def light(o):
         cs=np.array([v.co for v in c]); comps.append((float(np.linalg.norm(np.ptp(cs,axis=0))),c))
     big=max(c[0] for c in comps); kill=[v for d,c in comps if d<.013 and d<big*.5 for v in c]
     if kill: bmesh.ops.delete(bm,geom=kill,context='VERTS'); bm.to_mesh(m)
-    bm.free(); a=area(l); q=36+.72*(2.4 if re.search('cord|_tie|age_loop|age_wrap|age_end',o.name) else 1.)*DENS.get('cloth' if o.name.startswith('cloth') else p,1.6)*a
+    bm.free(); a=area(l); q=36+.72*(2.4 if re.search('cord|_tie|age_loop|age_wrap|age_end',o.name) else 1.)*(4. if o.name=='kabuto_mask' else 6. if o.name=='kabuto_slit' else 1.)*DENS.get('cloth' if o.name.startswith('cloth') else p,1.6)*a
     for g in o.vertex_groups: (l.vertex_groups.get(g.name) or l.vertex_groups.new(name=g.name))
     tri=sum(len(f.vertices)-2 for f in m.polygons)
     if o.get('bones')=='weights' or o.name.startswith('cloth'): pass
@@ -80,7 +81,7 @@ for pose in ('bind','idle','attack@4','move@8','death@50','spawn@10'):
     for n,m in ents:
         v=place(n,m,M); f=geo[n][1]; f=f[:,::-1] if m else f
         V.append(v);F.append(f+k);k+=len(v);own_.append((n,len(f)))
-    V=np.concatenate(V);F=np.concatenate(F); isc=np.concatenate([np.full(c,n.startswith('cloth')) for n,c in own_]); tr=BVHTree.FromPolygons(V.tolist(),F[~isc].tolist()); tc=BVHTree.FromPolygons(V.tolist(),F.tolist())
+    V=np.concatenate(V);F=np.concatenate(F); isc=np.concatenate([np.full(c,n.startswith(('cloth','cape_'))) for n,c in own_]); tr=BVHTree.FromPolygons(V.tolist(),F[~isc].tolist()); tc=BVHTree.FromPolygons(V.tolist(),F.tolist())
     a,b,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]; nn=np.cross(b-a,c-a); nn/=np.maximum(np.linalg.norm(nn,axis=1),1e-12)[:,None]; ce=(a+b+c)/3; i=0
     for n,cnt in own_:
         s=seen[n]
@@ -191,9 +192,12 @@ bpy.ops.object.mode_set(mode='OBJECT'); say('unwrapped')
 for l in me: l.data.uv_layers[0].name='UVMap'; l.data.uv_layers.active_index=0; l.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-W=dict(kabuto=1.5,bushi=1.1,hakama=.92,ashi=.9,katana=1.3,undersuit=.55)
+W=dict(kabuto=1.6,bushi=1.1,arms=1.05,hakama=.92,ashi=.95,cape=.62,katana=1.5,undersuit=.55)
 for l in me:
-    u=l.data.uv_layers[0].data; a=np.empty(len(u)*2,np.float32); u.foreach_get('uv',a); a*=.70 if l['src'].startswith('cloth') else W.get(N[l['src']]['part'],1.); u.foreach_set('uv',a)
+    u=l.data.uv_layers[0].data; a=np.empty(len(u)*2,np.float32); u.foreach_get('uv',a); a=a.reshape(-1,3,2); from bpy_extras import mesh_utils as MU; ar=np.empty(len(l.data.polygons),np.float32); l.data.polygons.foreach_get('area',ar)
+    for isl in MU.mesh_linked_uv_islands(l.data):       # every island gets the same texels per metre: Blender leaves some tiny ones far too large
+        x=a[isl]; d1,d2=x[:,1]-x[:,0],x[:,2]-x[:,0]; t=float(np.abs(d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]).sum()/2); m=x.reshape(-1,2).min(0); k=math.sqrt(max(float(ar[isl].sum()),1e-9)/max(t,1e-12)); size=float(np.ptp(x.reshape(-1,2),axis=0).max())*k; far=float(np.ptp(np.array([v.co for f in isl[:400] for v in [l.data.vertices[i] for i in l.data.polygons[f].vertices]]),axis=0).max()); k*=min(1.,3*far/max(size,1e-9)) if len(isl)<400 else 1.; a[isl]=(x-m)*k
+    a=a.ravel(); a*=.70 if l['src'].startswith('cloth') else (3. if l['src']=='kabuto_mask' else W.get(N[l['src']]['part'],1.)); u.foreach_set('uv',a)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM',rotate=True,rotate_method='ANY',scale=True,margin_method='FRACTION',margin=.0009,shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); say('packed')
 from bpy_extras import mesh_utils; q=sorted(((len(mesh_utils.mesh_linked_uv_islands(l.data)),l.name) for l in me),reverse=True); say('islands',sum(x[0] for x in q),q[:12])
 ua=wa=0

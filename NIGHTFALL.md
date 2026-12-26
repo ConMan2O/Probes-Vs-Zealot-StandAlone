@@ -32,7 +32,7 @@ The Hangar offers four Zealot skins, Crimson, Harrow, Anvil and Oni, each with i
 
 - **Harrow:** a reaper with a light scythe.
 - **Anvil:** a siege walker with a hammer.
-- **Oni:** a masked samurai with a light blade.
+- **Oni:** a horned samurai in ox-blood scales and a torn cloak, whose katana burns white hot at the tip.
 
 The Glow page gives any body its glow in another colour. How the models are made is in `ArtSource`, one folder per body; `ArtSource/zealots/grade.py` is the last colour pass of the three.
 

@@ -1,104 +1,160 @@
-"""Head: ribbed bowl, short raised brim, flared neck guard of four rows, turned back ears, two unequal horns, the demon half mask with teeth, two slanted eyes, throat guard.
-bl.sh parts/kabuto.py preview [close|back]"""
+"""Head of the second Oni: ribbed iron bowl with a riveted front strap, drooping brim, wide dark neck guard, two ox-blood ears with bosses, two great ribbed horns, the demon half mask
+under one straight red slit, layered black cheek guards, segmented neck with hoses. Rigid: Head, the neck pieces Neck. Extra recipes: hornd, maskred, ivory, shik, ironk, agedb, slit, slithot.
+bl.sh parts/kabuto.py preview [ref|close|back|all]"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from okit import *
-B = 'Head'; CY = -.010; AX = dict(a=(0, CY, 0), b=(0, CY, 1)); wrapd = lambda a: np.abs((np.asarray(a, float)+180) % 360-180)
-g = lambda x, c, w: np.exp(-((x-c)/w)**2)
-BOWL = [(1.930, .1200, .1400), (1.955, .1215, .1415), (1.985, .1180, .1375), (2.015, .1070, .1250), (2.040, .0900, .1050), (2.060, .0690, .0800), (2.074, .0450, .0520), (2.081, .0240, .0275), (2.084, .0120, .0130)]
-CONE = [(1.965, .1215, .1400), (1.948, .1300, .1480), (1.925, .1640, .1780), (1.900, .1990, .2100), (1.875, .2300, .2370), (1.845, .2580, .2600), (1.82, .272, .272)]
-FACE = [(1.775, .0520, .0760), (1.795, .0650, .0930), (1.825, .0790, .1060), (1.860, .0900, .1130), (1.900, .0970, .1170), (1.950, .1010, .1220)]
-eye = lambda a: 1.9040+.0165*np.clip((wrapd(a)-8)/26, 0, 1.6)
+import okit; from math import degrees
+B = 'Head'; CY = -.010; AX = dict(a=(0, CY, 0), b=(0, CY, 1)); wrapd = lambda a: np.abs((np.asarray(a, float)+180) % 360-180); g = lambda x, c, w: np.exp(-((x-c)/w)**2)
+hd.RECIPE.update(hornd=lambda N, co: hd._metal(N, co, '4a4139', 'a89c8d', .48, 1.05, 1.2, ('2a1a10', .55), .5), maskred=okit._lacquer('5c0b11', '2a0508', '9c7468', .33, .30), ivory=okit._lacquer('8d8472', '51483a', 'bdb5a2', .30, .0),
+ shik=lambda N, co: hd._metal(N, co, '19191b', '4c4a47', .53, .7, 1.2, ('24140d', .40), .5), ironk=lambda N, co: hd._metal(N, co, '3a3b3e', '7d7973', .54, .85, 1.2, ('3a2616', .34), .8), slit=lambda N, co: dict(color=(.05, .002, .001), metal=0., rough=.35, emis=(1., .008, .004), power=1.5, height=0., dist=.0001),
+ slithot=lambda N, co: dict(color=(.05, .002, .001), metal=0., rough=.35, emis=(1., .075, .030), power=4., height=0., dist=.0001), agedb=lambda N, co: hd._metal(N, co, '71685b', 'b3a89a', .50, .9, 1.2, ('22160e', .5), .4))
 
+# ------------------------------------------------------------------ bowl
+Z0, HB, RX, RY = 1.9500, .1280, .1090, .1250
+def _dome(a, t):
+    """a = angle, t = degrees from the pole; under 90 the wall runs straight down (1 degree = 1 mm)"""
+    r = np.radians(a); q = np.radians(np.minimum(t, 90)); k = np.sin(q)**.94; low = np.maximum(t-90, 0)*.001
+    return np.stack([RX*k*np.sin(r), CY-RY*k*np.cos(r), Z0+HB*np.cos(q)-low], -1)
+DOME = hd.Surf(_dome, .4, .4, lambda a, t: V((0, CY, 1.95))+0*np.asarray(a)[..., None], (20, 60))
+rad = lambda t: np.sin(np.radians(np.clip(t, 1, 90)))**.94*(RX+RY)/2
 def bowl():
-    S = hd.loft(BOWL, **AX); L = []; z0, z1 = 2.084, 1.932; n = 18
+    L = []; n = 22
     def ribs(u, v, P):
-        d = np.abs(2*np.mod(u*n+.5, 1)-1); r = np.hypot(P[..., 0], P[..., 1]-CY); w = np.clip(.0035/np.maximum(2*pi*r/n, 1e-3)*2, .05, .9); k = hd.step(.030, .055, r)*(1-hd.step(1.944, 1.936, P[..., 2])); return k*(.0042*np.clip(1-d/w, 0, 1)**.6-.0022*(1-(2*np.abs(d-.5))**2))
-    F = hd.patch(S, hd.box(-180, 180, z0, z1), relief=[ribs]); ua = lambda a: .5+a/360; vz = lambda z: (z0-z)/(z0-z1)
-    L.append(hd.plate('kabuto_bowl', F, B, 'urushi', th=.0045, rim='step', rim_r=.0016, rim_mat='silver', edges='b', corner=0, res=.0015, inner='urushi2'))
-    L.append(hd.rivets('kabuto_bowl_rivets', F, [(ua(a), vz(z)) for a in np.arange(-170, 171, 20) for z in (1.962, 1.990, 2.018)], B, .0024, 'urushi2', None)); L.append(hd.rivets('kabuto_bowl_rivetsb', F, [(ua(a), vz(1.9405)) for a in np.arange(-174, 175, 12)], B, .0022, 'silver', None))
-    # crown: turned vent, silver petals
-    b = hd.Buf(); M = T((0, CY, 2.0805)); hd._lathe(b, [(.0300, -.006), (.0300, -.0010), (.0285, .0010), (.0235, .0016), (.0225, .0036), (.0170, .0044), (.0160, .0030), (.0130, .0030), (.0120, .0085), (.0095, .0100), (.0072, .0100), (.0066, .0050), (0, .0050)], M, 'silver', 48)
-    for k in range(12):
-        a = 2*pi*k/12; q = np.linspace(0, 1, 9); Q = np.stack([(.024+.018*q)*np.cos(a), CY+(.024+.018*q)*np.sin(a)*1.12, 2.0812-.0095*q**1.7+.0006], -1); hd._sweep(b, Q, [(.0040, 0), (.0024, .0018), (0, .0023), (-.0024, .0018), (-.0040, 0)][::1], 'silver', np.tile((0, 0, 1.), (9, 1)), np.maximum(1-q**2.2, .05))
-    L.append(b.make('kabuto_crown', B, 40))
-    # front field: three silver spines run down from the crown, a machined sensor block sits between the horns
-    L.append(hd.rib('kabuto_spines_ribs', F, [[(ua(a), vz(2.066)), (ua(a), vz(2.02)), (ua(a), vz(1.948))] for a in (0, 180)], B, .0024, 'silver', 1., .04, .0026))
-    Q = hd.patch(S.lift(.0045), hd.sides([(-17, 1.988), (0, 1.998), (17, 1.988)], [(17, 1.988), (19, 1.965), (12, 1.946)], [(-12, 1.946), (0, 1.942), (12, 1.946)], [(-17, 1.988), (-19, 1.965), (-12, 1.946)]), keel=.006, keel_w=.7)
-    L.append(hd.plate('kabuto_mount', Q, B, 'silver', th=.006, rim='step', rim_r=.0014, corner=.005, res=.0014, cuts=dict(u=[.28, .72]))); L.append(hd.bolts('kabuto_mount_bolts', Q, [(.12, .25), (.88, .25), (.14, .75), (.86, .75)], B, .0021)); b = hd.Buf(); M = Q.frame(.5, .5, 0, .0002); hd._lathe(b, [(.0085, -.002), (.0085, .0025), (.0075, .0036), (.0060, .0036), (.0056, .0016), (0, .0016)], M, 'mech', 28); hd._cyl(b, M, .0045, .0024, 'oni_glow', 20); L.append(b.make('kabuto_eye3_light', B, 35))
+        t = 7+91*v; d = np.abs(np.mod(u*n+.5, 1)-.5)*2*pi*rad(t)/n; k = hd.step(12, 30, t)*(1-hd.step(80, 85, t)); w = .0021
+        return k*(.0030*np.clip(1-(d/w)**4, 0, 1)**.7-.0011*g(d, w+.0016, .0016))
+    F = hd.patch(DOME, hd.box(-180, 180, 7, 98), relief=[ribs]); L.append(hd.plate('kabuto_bowl', F, B, 'ironk', th=.0045, rim='plain', corner=0, res=.0015, inner='gun2'))
+    ua = lambda a: .5+a/360; vt = lambda t: (t-7)/91.
+    # straps front and back, over the crown
+    def strap(nm, c, w, t0, t1, res=.0014):
+        O = lambda u, v: np.stack([c+(2*u-1)*np.degrees(w/rad(t0+(t1-t0)*v)), t0+(t1-t0)*v], -1); Q = hd.patch(DOME.lift(.0052), O, relief=[lambda u, v, P: .0012*(1-(2*u-1)**2)]); return Q, hd.plate(nm, Q, B, 'ironk', th=.0065, rim='step', rim_r=.0011, corner=.003, res=res, inner='gun2')
+    Q, o = strap('kabuto_strap', 0, .0165, 9, 88); L.append(o); L.append(hd.rivets('kabuto_strap_rivets', Q, [(.5, v) for v in (.30, .47)]+[(x, .93) for x in (.2, .8)], B, .0021, 'mechd', None)); Q2, o = strap('kabuto_strapb', 180, .0125, 9, 80, .0018); L.append(o); L.append(hd.rivets('kabuto_strapb_rivets', Q2, [(.5, v) for v in (.3, .55, .8)], B, .0020, 'mechd', None))
+    # crest plate on the strap: a long standing leaf in a raised frame, and the ring at the brow
+    def lens(k, lift): return hd.patch(Q.lift(lift), lambda u, v: np.stack([.5+(u-.5)*.40*k*np.sin(pi*np.clip(.06+.88*v, 0, 1))**.45, .725+(v-.5)*.235*(1+.3*(k-1))], -1), relief=[lambda u, v, P: .0022*(1-np.abs(2*u-1))*np.sin(pi*np.clip(v, 0, 1))**.5])
+    L.append(hd.plate('kabuto_crest', lens(1.35, .0022), B, 'agedb', th=.0034, rim='plain', corner=.002, res=.0010)); L.append(hd.plate('kabuto_crest_leaf', lens(.72, .0050), B, 'mechd', th=.0032, rim='plain', corner=.001, res=.0009))
+    b = hd.Buf(); p = V(DOME(np.array(0.), np.array(91.))); M = T((0, p[1]-.0075, 1.9500))@R(pi/2, 4, 'X')@Matrix.Diagonal((1.75, .85, 1, 1)); hd._lathe(b, [(.0052, -.004), (.0076, -.004), (.0080, .0012), (.0070, .0032), (.0058, .0032), (.0050, .0012), (.0046, .0006), (0, .0014)], M, 'agedb', 32); L.append(b.make('kabuto_browring', B, 40))
+    # finial: low oval plate, collar, flat knob
+    b = hd.Buf(); M = T((0, CY, Z0+HB-.0010)); D = Matrix.Diagonal((1., 1.18, 1, 1)); hd._lathe(b, [(0, -.004), (.0245, -.004), (.0252, .0014), (.0240, .0034), (.0205, .0040), (.0196, .0054), (.0188, .0086), (.0172, .0102), (.0128, .0106), (.0118, .0092), (.0070, .0092), (.0058, .0112), (0, .0118)], M@D, 'ironk', 44)
+    for s in (0, 1): hd._block(b, M@R(pi*s, 4, 'Z')@T((0, -.0215, .0050))@R(radians(14), 4, 'X'), (.0150, .0130, .0075), 'mechd', .0014)
+    L.append(b.make('kabuto_finial', B, 38))
+    # brow band: strong belt round the foot of the bowl, rivets
+    W = hd.patch(DOME.lift(.0046), hd.box(-112, 112, 81.5, 96.5)); L.append(hd.plate('kabuto_band', W, B, 'ironk', th=.0060, rim='step', rim_r=.0011, corner=.003, res=.0016, inner='gun2')); L.append(hd.rivets('kabuto_band_rivets', W, [(.5+s*x, .5) for x in (.115, .20, .285, .37, .455) for s in (-1, 1)], B, .0023, 'mechd', None))
     return L
 def brim():
-    def f(a, s): r = np.radians(a); d = wrapd(a); q = np.clip(s, -.2, 1.2); k = np.cos(np.radians(np.clip(d, 0, 90)))**.5; o = .034*k+.006; z = 1.9455-(.0035+.0165*np.sin(np.radians(np.clip(d, 0, 90)))**2)*q-.004*q*q+.0065*q*np.exp(-(d/16)**2); return np.stack([(.1205+o*q)*np.sin(r), CY-(.1410+o*1.1*q)*np.cos(r), z], -1)
-    S = hd.Surf(f, .4, .004, lambda a, s: V((0, CY, 1.80))+0*a[..., None], (20, .5)); F = hd.patch(S, hd.box(-72, 72, .0, 1., bot=lambda e: -.28*abs(e)**6), relief=[lambda u, v, P: .0022*g(np.abs(2*u-1), 0, .05)*hd.step(.1, .4, v)])
-    return [hd.plate('kabuto_brim', F, B, 'urushi', th=.0036, rim_r=.0030, rim_mat='silver', edges='blr', corner=.004, res=.0016, inner='blood'), hd.rib('kabuto_brim_ribs', F, [[(u, .52) for u in np.linspace(.03, .97, 24)]], B, .0011, 'silver'), hd.rivets('kabuto_brim_rivets', F, [(u, .24) for u in np.linspace(.08, .92, 9)], B, .0022, 'silver', None)]
+    """short visor: slopes down and out, sags a little at its middle, thick rolled edge rubbed bare"""
+    def f(a, s):
+        r = np.radians(a); d = np.clip(wrapd(a), 0, 100); q = np.clip(s, -.3, 1.2); k = np.clip(np.cos(np.radians(d*.86)), 0, 1)**.55; o = .012+.030*k
+        z = 1.9450-(.0225*q+.0060*q*q)*(.55+.45*k)-.0030*q*g(d, 0, 26); return np.stack([(.1135+o*.62*q)*np.sin(r), CY-(.1295+o*q)*np.cos(r), z], -1)
+    S = hd.Surf(f, .4, .004, lambda a, s: V((0, CY, 1.80))+0*np.asarray(a)[..., None], (20, .5))
+    def leaf(u, v, P):                                       # shallow chased leaves on both sides of a middle ridge
+        x = np.abs(2*u-1); h = .0016*g(x, 0, .030)*hd.step(.05, .3, v); c = np.mod(x*4.2-.55*(v-.2)**1*1.2, 1); return h-.0013*(g(c, .5, .045))*hd.step(.10, .25, v)*(1-hd.step(.78, .90, v))*hd.step(.05, .10, x)*(1-hd.step(.88, .95, x))
+    F = hd.patch(S, hd.box(-84, 84, -.12, 1.), relief=[leaf]); return [hd.plate('kabuto_brim', F, B, 'ironk', th=.0042, rim_r=.0033, rim_mat='ironk', edges='blr', corner=.010, res=.0014, inner='gun2')]
+
+# ------------------------------------------------------------------ neck guard and ears
+CONE = [(1.970, .1130, .1290), (1.952, .1200, .1370), (1.930, .1470, .1640), (1.905, .1810, .1980), (1.880, .2150, .2330), (1.860, .2390, .2520), (1.835, .2600, .2680), (1.80, .272, .280)]
 def neckguard():
-    S = hd.loft(CONE, **AX); us = np.linspace(.045, .955, 17); o, Fs = rows('kabuto_shikoro', S, 4, lambda i: (66-2*i, 294+2*i), (1.952, 1.846), lambda i: 'blood' if i == 3 else 'urushi', B, lambda i: (34, 40, 46, 50)[i], up=.006, lacing=lambda i: us, bot=lambda e: -.010*(1-abs(e))**1.4*0-.006*abs(e)**3, res=.0021, scale_h=.0034, th=.0034)
-    L = o; q = []
-    # ears: the front ends of the two upper rows turned outward
-    C = lambda z, a=66.: V(S(np.array([a]), np.array([z]))[0]); nn = lambda z, a=66.: V(S.n(np.array([a]), np.array([z]))[0]); fw = V((cos(radians(66)), -sin(radians(66))*0-.35, 0)); fw = V((-.55, -.83, 0)); P = []
-    for z in np.linspace(1.957, 1.884, 6):
-        c, n = C(z)+nn(z)*.002, _nrm(nn(z)+V((0, 0, .35))); k = 1-.18*((z-1.92)/.036)**2; P.append([c-fw*.010*1, c+n*.016*k+fw*.010, c+n*.036*k+fw*.010, c+n*.056*k-fw*.004, c+n*.070*k-fw*.030])
-    F = hd.patch(hd.net(P, tuple(C(1.92, 90)*V((.6, .6, 1)))), relief=[lambda u, v, P: .0022*g(np.hypot((u-.56)*1.3, v-.5), .27, .045)]); q.append(hd.plate('kabuto_ear', F, B, 'crimson', th=.0040, rim_r=.0032, rim_mat='silver', corner=.016, res=.0015, inner='urushi2')); q.append(hd.rivets('kabuto_ear_rivets', F, [(.20, .14), (.20, .86), (.90, .5)], B, .0024, 'silver', None))
-    b = hd.Buf(); hd._lathe(b, [(.0095, -.002), (.0095, .0018), (.0085, .0028), (.0062, .0028), (.0056, .0044), (.0030, .0056), (0, .0058)], F.frame(.56, .5), 'silver', 32); q.append(b.make('kabuto_ear_bolts', B, 35))
-    return L+hd.mirror(q)
+    S = hd.loft(CONE, **AX); L, Fs = rows('kabuto_shikoro', S, 4, lambda i: (70+1.5*i, 290-1.5*i), (1.957, 1.861), 'shik', B, lambda i: (30, 35, 40, 45)[i], up=.0075, knots=False, rim_mat='shik', bot=lambda e: -.027*(1-abs(e)**2.2), res=.0021, scale_h=.0034, th=.0042); q = []
+    F = Fs[-1]; L.append(hd.rivets('kabuto_shikoro_rivets', F, [((k+.5)/45, .84) for k in range(45)], B, .0019, 'mechd', None))
+    # end strip along the front edge of all rows: hinge plate the ears stand on
+    E = S.lift(.0085); O = lambda u, v: np.stack([67.0+4.5*v+(8.-3.0*v)*u, 1.9560-.0960*v-.003*u*v], -1); H = hd.patch(E, O); q.append(hd.plate('kabuto_endstrip', H, B, 'ironk', th=.0075, rim='step', rim_r=.0010, corner=.004, res=.0018, inner='gun2')); q.append(hd.rivets('kabuto_endstrip_rivets', H, [(.5, v) for v in (.62, .74, .86, .95)], B, .0023, 'mechd', None))
+    # ear: thick curved slab; u from the hinge outwards, v down the slope
+    P = []; A0, A1, C0, C1 = V((.0950, -.074, 1.9640)), V((.1560, -.086, 1.9090)), V((.1450, -.074, 2.0080)), V((.2020, -.082, 1.9520))
+    for v in np.linspace(0, 1, 5): a, c = A0+(A1-A0)*v, C0+(C1-C0)*v; P.append([a+(c-a)*u+V((0, -.024*sin(pi*min(1, u*.92+.04))+.016*max(0, u-.6)/.4*u, 0)) for u in np.linspace(0, 1, 7)])
+    G = hd.patch(hd.net(P, (.12, .05, 1.93))); q.append(hd.plate('kabuto_ear', G, B, 'maskred', th=.0095, rim_r=.0052, rim='roll', rim_mat='maskred', corner=.0045, res=.0014, inner='maskred'))
+    b = hd.Buf(); M = G.frame(.52, .50); hd._lathe(b, [(.0160, -.004), (.0160, .0016), (.0150, .0034), (.0128, .0038), (.0116, .0026), (.0110, .0008), (.0100, .0008), (.0094, .0030), (.0070, .0046), (.0036, .0054), (0, .0056)], M, 'agedb', 40); q.append(b.make('kabuto_ear_boss', B, 32))
+    b = hd.Buf()                                             # two hinge lugs between strip and ear
+    for v in (.24, .78): p = V(G(np.array(.03), np.array(v))); n = V(G.n(np.array(.03), np.array(v))); hd._block(b, hd.frame(p-n*.009+V((-.004, .004, -.003)), n, (.74, 0, -.67)), (.020, .016, .018), 'ironk', .003)
+    q.append(b.make('kabuto_ear_lugs', B, 35)); return L+hd.mirror(q)
+
+# ------------------------------------------------------------------ horns
+HORN = [(.040, -.106, 1.974), (.051, -.116, 1.985), (.092, -.146, 2.026), (.119, -.156, 2.060), (.151, -.158, 2.117), (.1655, -.150, 2.178), (.158, -.139, 2.226), (.140, -.128, 2.260), (.116, -.119, 2.284), (.091, -.113, 2.299)]
 def horns():
-    """swept steel horns, triangular section with a keen front edge; the right one was cut off and capped"""
-    L = []
-    for s, pts, r0, name in ((1, [(.050, -.118, 1.968), (.082, -.140, 2.000), (.130, -.148, 2.052), (.172, -.118, 2.118), (.192, -.060, 2.182), (.194, .010, 2.236), (.182, .080, 2.272)], .0215, 'l'), (-1, [(.050, -.118, 1.968), (.082, -.140, 2.000), (.128, -.146, 2.048), (.158, -.122, 2.096), (.172, -.088, 2.134)], .0215, 'r')):
-        P = hd._dense([(x*s, y, z) for x, y, z in pts], .0022); q = np.linspace(0, 1, len(P)); Ls = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); full = .420; r = r0*np.clip(1-(Ls/full)**1.75, .05, 1)*np.clip((Ls[-1]-Ls)/.03+(s < 0)*1., .04, 1)**.6; T_ = _nrm(np.gradient(P, axis=0)); up = _nrm(P-V((0, .02, 1.98))); 
-        r = r*(1+.13*(np.abs(np.sin(pi*Ls/.0140))**.6-.6)*(1-hd.step(.12, .24, Ls)))                      # growth rings near the root
-        a = np.linspace(0, 2*pi, 28, endpoint=False); sec = np.stack([.80*np.cos(a)*(1-.30*np.sin(a)), np.sin(a)*(1.0+.30*(np.sin(a) > 0)*np.abs(np.sin(a))**4)], -1); b = hd.Buf(); hd._sweep(b, P, [tuple(x) for x in sec], 'horn', up, r)
-        L.append(b.make('kabuto_horn_'+name, B, 50)); b = hd.Buf(); M = hd.frame(P[0]+T_[0]*.010, T_[0]); hd._lathe(b, [(.0225, -.016), (.0272, -.013), (.0282, -.004), (.0282, .002), (.0266, .004), (.0250, .004), (.0244, .010), (.0232, .012), (.0200, .012)], M, 'silver', 40); [hd._cyl(b, M@T((.0272*cos(x), .0272*sin(x), -.001))@R(pi/2, 4, 'Y')@R(0, 4, 'Z'), .0016, .003, 'mech', 8) for x in np.linspace(0, 2*pi, 8, endpoint=False)]; L.append(b.make('kabuto_hornroot_'+name, B, 40))
-        if s < 0: e = P[-1]; M = hd.frame(e-T_[-1]*.016, T_[-1]); k = float(r[-1]); b = hd.Buf(); hd._lathe(b, [(k*.9, -.004), (k*1.34, -.003), (k*1.40, .001), (k*1.40, .012), (k*1.25, .015), (k*1.18, .015), (k*1.12, .024), (k*.80, .028), (k*.50, .028), (k*.45, .022), (0, .022)], M, 'silver', 32); L.append(b.make('kabuto_horncap', B, 35))
-    return L
+    P = hd._dense(HORN, .0011); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); E = L[-1]; q = L/E
+    r = .0240*np.interp(q, [0, .12, .3, .5, .66, .78, .88, .95, 1], [1, 1, .93, .78, .61, .44, .28, .14, .035]); T_ = _nrm(np.gradient(P, axis=0))
+    # overlapping rings: each swells to its upper lip, then a cut
+    ed = [.040]
+    while ed[-1] < E*.74: ed.append(ed[-1]+.0270*(1-.45*ed[-1]/E))
+    k = np.clip(np.searchsorted(ed, L)-1, 0, len(ed)-2); e = V(ed); x = np.clip((L-e[k])/(e[k+1]-e[k]), 0, 1); on = hd.step(E*.80, E*.60, L)*(L > .03); d = np.min(np.abs(L[:, None]-e[None]), 1); r = r*(1+on*(.030*(x-.5)))-on*.0021*np.exp(-(d/.0010)**2)*np.clip(r/.018, .3, 1)
+    a = np.linspace(0, 2*pi, 40, endpoint=False); sec = np.stack([np.cos(a), np.sin(a)*(1+.05*np.cos(2*a))], -1); b = hd.Buf(); hd._sweep(b, P, [tuple(c) for c in sec], 'hornd', np.tile((0, -1., .2), (len(P), 1)), np.maximum(r, .0007)); o = [b.make('kabuto_horn', B, 45)]
+    b = hd.Buf(); i = int(np.argmin(np.abs(L-.0155))); M = hd.frame(P[i], T_[i]); hd._lathe(b, [(.0250, -.022), (.0335, -.022), (.0345, -.0100), (.0338, -.0072), (.0312, -.0060), (.0302, -.0040), (.0300, .0050), (.0312, .0062), (.0322, .0080), (.0322, .0112), (.0308, .0130), (.0268, .0132), (.0250, .0118), (.0240, .0060), (.0205, .0060)], M, 'ironk', 52)
+    for x in np.linspace(0, 2*pi, 10, endpoint=False): hd._cyl(b, M@R(x, 4, 'Z')@T((.0290, 0, .0008))@R(pi/2, 4, 'Y'), .0023, .0028, 'mechd', 14)
+    o.append(b.make('kabuto_socket', B, 38)); return hd.mirror(o)
+
+# ------------------------------------------------------------------ mask
+FACE = [(1.765, .0440, .0680), (1.785, .0530, .0900), (1.815, .0690, .1030), (1.855, .0810, .1090), (1.900, .0860, .1120), (1.950, .0880, .1140)]
+RF = .086; sx = lambda x: RF*np.arcsin(np.clip(np.asarray(x, float)/RF, -1, 1))     # x of the front view -> way along the skin
+UP = lambda x: np.interp(x, [0, .012, .026, .036, .047, .056, .060], [1.8420, 1.8425, 1.8445, 1.8490, 1.8495, 1.8400, 1.8310]); LO = lambda x: np.interp(x, [0, .012, .026, .036, .047, .056, .060], [1.8275, 1.8265, 1.8225, 1.8165, 1.8140, 1.8210, 1.8305])
+def _line(s, z, pts, w, h, kind='round', taper=.15):
+    """fold along a front view polyline (x,z), measured on the skin"""
+    C = hd.curve([(float(sx(a)), b) for a, b in pts])(np.linspace(0, 1, 90)); best = np.full(s.shape, 9.); at = np.zeros(s.shape)
+    for k in range(89): a, c = C[k], C[k+1]; e = c-a; q = np.clip(((s-a[0])*e[0]+(z-a[1])*e[1])/max(e@e, 1e-12), 0, 1); d = np.hypot(s-a[0]-q*e[0], z-a[1]-q*e[1]); m = d < best; best = np.where(m, d, best); at = np.where(m, (k+q)/89, at)
+    x = np.clip(best/(w/2), 0, 1); return h*((1-x*x)**2 if kind == 'round' else (1-np.sqrt(x*x*.985+.015))**2*(1+.6*x)*1.3)*(hd.step(0, taper, at)*hd.step(0, taper, 1-at) if taper else 1)
+def sculpt(P):
+    s = RF*np.abs(np.arctan2(P[..., 0]/.084, -(P[..., 1]-CY)/.110)); z = P[..., 2]; h = 0*z; l = lambda *a, **k: _line(s, z, *a, **k)
+    h += .0060*np.exp(-((s-.060)/.022)**2-((z-1.880)/.014)**2)                                                       # cheek mass
+    h += l([(.018, 1.8800), (.034, 1.8785), (.052, 1.8830), (.068, 1.8960), (.080, 1.9130)], .024, .0095, 'ridge', .10)      # cheek bone under the socket
+    h += l([(.020, 1.8740), (.036, 1.8725), (.056, 1.8650), (.0690, 1.8500), (.0690, 1.8320), (.0580, 1.8120), (.046, 1.8000)], .019, .0110, 'ridge', .22)     # the great fold round the mouth
+    h -= l([(.027, 1.8790), (.044, 1.8745), (.062, 1.8705), (.0760, 1.8560), (.0790, 1.8400)], .0095, .0068, 'round', .15)
+    h -= l([(.020, 1.8665), (.036, 1.8650), (.050, 1.8585), (.0590, 1.8480), (.0610, 1.8340), (.0520, 1.8150)], .0095, .0060, 'round', .12)
+    h += l([(.0800, 1.8760), (.0795, 1.8560), (.0765, 1.8350)], .012, .0040, 'ridge', .2)
+    nz = np.interp(z, [1.8585, 1.8630, 1.8685, 1.8730, 1.8820, 1.8930, 1.9010], [0, .0140, .0290, .0310, .0225, .0145, .0100]); nw = np.interp(z, [1.862, 1.870, 1.876, 1.888, 1.90], [.0080, .0092, .0078, .0060, .0060]); h += nz*np.exp(-(s/nw)**2.6)      # nose
+    h += .0140*np.exp(-((s-.0150)/.0068)**2-((z-1.8675-.12*(s-.015))/.0068)**2); h -= .0100*np.exp(-((s-.0095)/.0040)**2-((z-1.8605)/.0030)**2)
+    h += l([(.0150, 1.8745), (.0215, 1.8700), (.0235, 1.8620)], .0060, .0030, 'round', .2); h += .0026*np.sin(np.clip((z-1.8800)/.018, 0, 1)*pi*3)**2*np.exp(-(s/.012)**2)               # wings, folds on the bridge
+    h += .0030*np.exp(-(s/.020)**2-((z-1.8535)/.006)**2)-.0020*np.exp(-(s/.0028)**2-((z-1.854)/.006)**2)
+    U, D = UP(s), LO(s); lim = 1-hd.step(.044, .058, s); h += .0068*g(z, U+.0042, .0040)*lim+.0095*g(z, D-.0046, .0044)*(1-hd.step(.040, .056, s)); h -= .0035*g(z, D-.0118, .0030)*(1-hd.step(.026, .044, s))   # lips
+    h += .0115*np.exp(-(s/.025)**4)*g(z, 1.7970, .0120)                                                              # chin with cut grooves
+    for c in (.0, .0072, .0144): h -= .0026*g(s, c, .0016)*hd.step(1.8030, 1.8055, z)*(1-hd.step(1.8125, 1.8155, z))
+    h += l([(.0290, 1.7860), (.0480, 1.7960), (.0640, 1.8100)], .013, .0040, 'ridge', .2)
+    m = hd.step(1.8060, 1.8036, z+.10*np.maximum(s-.010, 0))*hd.step(.0275, .0245, s); h = h*(1-m)+.0066*m                # seat of the chin iron
+    ins = hd.step(-.0003, .0021, np.minimum(U-z, z-D))*(1-hd.step(.0570, .0590, s)); return h*(1-ins)-.0165*ins
+def relax(o, n=4, k=.5):
+    """takes the saw teeth out of steep folds"""
+    me = o.data; c = co(o); e = np.empty(len(me.edges)*2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); m = len(c); w = np.maximum(np.bincount(e.ravel(), minlength=m), 1)[:, None]
+    for i in range(n*2): s = np.stack([np.bincount(e[:, 0], c[e[:, 1], j], m)+np.bincount(e[:, 1], c[e[:, 0], j], m) for j in range(3)], -1)/w; c = c+(s-c)*(k if i % 2 == 0 else -k*.92)
+    me.vertices.foreach_set('co', c.astype(np.float32).ravel()); me.update(); return o
 def mask():
-    S = hd.loft(FACE, **AX); L = []; W = 84
-    zt = lambda a: np.minimum(eye(a)-.0050, 1.921)+.022*np.exp(-(wrapd(a)/6.)**4); zb = lambda a: 1.7860+.050*(wrapd(a)/W)**2.2
-    O = lambda u, v: (lambda a: np.stack([a, zt(a)*(1-v)+zb(a)*v], -1))((2*u-1)*W)
-    zu = lambda d: 1.8540+.0085*g(d, 15, 7)-.0115*hd.step(19, 33, d); zl = lambda d: 1.8290+.0105*hd.step(15, 32, d)-.002*g(d, 12, 6)
-    def sculpt(u, v, P):
-        a = np.degrees(np.arctan2(P[..., 0], -(P[..., 1]-CY))); d = np.abs(a); z = P[..., 2]; h = 0*z
-        nz = np.interp(z, [1.862, 1.869, 1.878, 1.900, 1.926], [0, .020, .0265, .0145, .0055]); nw = np.interp(z, [1.865, 1.878, 1.905, 1.93], [9.5, 8.5, 5.0, 5.5]); h += nz*np.exp(-(d/nw)**2.4); h += .0085*g(d, 9.5, 4.2)*g(z, 1.8705, .0068); h -= .0050*g(d, 6.2, 2.4)*g(z, 1.8635, .0030)        # nose, wings, nostrils
-        bz = np.sin(np.clip((z-1.876)/.036, 0, 1)*pi*3.)**2; h += .0024*bz*np.exp(-(d/9)**2)                                                                                 # snarl folds on the bridge
-        ck = lambda c, zc, wa, wz, r: np.exp(-((d-c)/wa+r*(z-zc)/wz)**2-((z-zc)/wz)**2); h += .0150*ck(38, 1.8880, 15, .0120, .35)                                          # cheek bones
-        cr = 1.8720-.00125*np.clip(d-10, 0, 60)-.0010*np.clip(d-30, 0, 60); m = hd.step(9, 16, d)*(1-hd.step(50, 62, d)); h -= .0080*m*g(z, cr, .0040); h += .0080*m*g(z, cr-.0085, .0046)   # the fold from the nose to the jaw
-        rr = np.hypot((d-24)*.00175, (z-1.843)*1.0); an = hd.step(27, 35, d)*(1-hd.step(62, 76, d)); h += .0062*an*np.sin(rr*2*pi/.0128+.6)*np.exp(-((rr-.030)/.020)**2)      # rings of folds round the corners of the mouth
-        h += .0030*g(d, 24, 12)*np.sin((z-.0004*d)*2*pi/.0075)*hd.step(1.884, 1.890, z)*(1-hd.step(1.900, 1.906, z))                                                     # creases under the eyes
-        U, D = zu(d), zl(d); lip = lambda c, w: g(z, c, w)*(1-hd.step(31, 38, d)); h += .0075*lip(U+.0040, .0046)+.0070*lip(D-.0040, .0046); ins = hd.step(-.0002, .0022, np.minimum(U-z, z-D))*(1-hd.step(30.5, 32.5, d)); h = h*(1-ins)-.0135*ins            # lips and open mouth
-        h += .0085*np.exp(-(d/17)**2)*g(z, 1.8040, .0115)-.0030*np.exp(-(d/3.5)**2)*g(z, 1.8010, .010)+.0030*hd.step(55, 80, d); return h
-    F = hd.patch(S, O, relief=[sculpt]); ua = lambda a: .5+a/(2*W); vz = lambda a, z: (zt(a)-z)/(zt(a)-zb(a))
-    L.append(hd.plate('kabuto_mask', F, B, 'crimson', th=.0036, rim_r=.0024, rim_mat='silver', edges='tlr', corner=.006, res=.00115, inner='urushi2'))
-    # teeth: one arc behind the lips, four fangs
-    b = hd.Buf(); G = hd.patch(S, O)
-    def tooth(a, z, w, l, up=-1, c=.0, out=-.0035, lean=0.):
-        a_ = np.array([a]); p0 = V(S(a_, np.array([z]))[0]); n = V(S.n(a_, np.array([z]))[0]); x = _nrm(np.cross(n, (0, 0, 1.))); q = np.linspace(0, 1, 10); ln = np.stack([p0+n*(out+c*np.sin(q_*pi*.6))+V((0, 0, up*l*q_))+x*(lean*q_*l) for q_ in q]); r = w*np.sqrt(np.clip(1-q**2.2, 0, 1))*(1 if c else np.where(q < .75, 1., 1.)); r = np.maximum(r, w*.10); hd._sweep(b, ln, hd._circle(1., 12, 1., .8), 'bone', np.tile(n, (10, 1)), r)
-    for a in np.arange(-10.5, 11, 4.2): tooth(a, 1.8595, .0036, .0125 if abs(a) > 5 else .0110)
-    for a in (-22, -26.5, 22, 26.5): tooth(a, 1.8560, .0032, .0100)
-    for a in np.arange(-24, 25, 4.0):
-        if abs(abs(a)-11.8) > 2.4: tooth(a, 1.8235+.0045*(abs(a)/24)**2, .0034, .0100, 1)
-    for s in (1, -1): tooth(s*16., 1.8650, .0050, .0285, -1, .0100, .0005, s*-.10); tooth(s*11.8, 1.8230, .0044, .0205, 1, .0080, .0005, s*.10)
+    S = hd.loft(FACE, **AX); L = []; W = 80.
+    zt = lambda a: np.interp(RF*np.radians(wrapd(a)), [0, .007, .014, .024, .036, .052, .070, .090, .120], [1.8985, 1.8980, 1.8920, 1.8860, 1.8850, 1.8900, 1.9000, 1.9130, 1.9180])
+    zb = lambda a: np.interp(RF*np.radians(wrapd(a)), [0, .018, .030, .052, .075, .100, .120], [1.7770, 1.7775, 1.7815, 1.7980, 1.8180, 1.8400, 1.8560])
+    q = np.linspace(-W, W, 321); k = np.exp(-.5*(np.arange(-14, 15)/5.)**2); k /= k.sum(); zs = np.convolve(np.pad(zt(q), 14, 'edge'), k, 'valid'); zt = lambda a: np.interp(a, q, zs); ys = np.convolve(np.pad(zb(q), 14, 'edge'), k, 'valid'); zb = lambda a: np.interp(a, q, ys)
+    O = lambda u, v: (lambda a: np.stack([a, zt(a)*(1-v)+zb(a)*v], -1))((2*u-1)*W); F = hd.patch(S, O, relief=[lambda u, v, P: sculpt(P)])
+    L.append(relax(hd.plate('kabuto_mask', F, B, 'maskred', th=.0036, rim_r=.0021, rim_mat='maskred', edges='tblr', corner=.006, res=.00100, inner='gun2'), 9))
+    ang = lambda x: degrees(float(np.arcsin(np.clip(x/RF, -1, 1)))); L.append(hd.shell('kabuto_mouth', S.lift(-.0110), B, 'dark', (-46, 46), (1.812, 1.858), res=.003))
+    b = hd.Buf()
+    def tooth(x, z, w, l, up=-1, out=-.004, c=0., lean=0.):
+        a_ = np.array([ang(x)]); p0 = V(S(a_, np.array([z]))[0]); n = V(S.n(a_, np.array([z]))[0]); X = _nrm(np.cross(n, (0, 0, 1.))); q = np.linspace(0, 1, 12); ln = np.stack([p0+n*(out+c*sin(q_*pi*.62))+V((0, 0, up*l*q_))+X*(lean*q_*q_*l) for q_ in q]); r = np.maximum(w*np.sqrt(np.clip(1-q**(1.5 if c else 5), 0, 1)), w*.12); hd._sweep(b, ln, hd._circle(1., 14, 1., .8), 'ivory', np.tile(n, (12, 1)), r)
+    for x in (-.0208, -.0150, -.0091, -.0030, .0030, .0091, .0150, .0208): tooth(x, 1.8465, .0029, .0115 if abs(x) > .01 else .0100); tooth(x*.96, 1.8215+(.0012 if abs(x) < .012 else 0), .0028, .0098, 1, -.0045)
+    for s in (1, -1): tooth(s*.0290, 1.8510, .0050, .0300, -1, .0010, .0075, s*-.10); tooth(s*.0430, 1.8110, .0048, .0330, 1, .0010, .0065, s*.06); tooth(s*.0500, 1.8515, .0030, .0125, -1, -.003, .002)
     L.append(b.make('kabuto_teeth', B, 60))
-    L.append(hd.shell('kabuto_mouth', S.lift(-.0122), B, 'rubber', (-31, 31), (1.822, 1.868), res=.003))
-    # brow over the eyes, leaning in to the nose
-    zt2 = lambda a: 1.9500+0*a; zb2 = lambda a: eye(a)+.0052-.0010*g(wrapd(a), 0, 6); O2 = lambda u, v: (lambda a: np.stack([a, zt2(a)*(1-v)+zb2(a)*v], -1))((2*u-1)*66)
-    def brow(u, v, P): a = np.degrees(np.arctan2(P[..., 0], -(P[..., 1]-CY))); d = np.abs(a); return .0125*g(v, .74, .30)*(1-.55*hd.step(30, 60, d))*(1-.45*g(d, 0, 4.5))+.0022*np.sin(np.clip(v, 0, 1)*pi*4)*g(d, 0, 12)
-    F2 = hd.patch(S.lift(.0005), O2, relief=[brow]); L.append(hd.plate('kabuto_brow', F2, B, 'crimson', th=.0036, rim_r=.0022, rim_mat='urushi2', edges='b', corner=.003, res=.0014, inner='urushi2'))
-    # behind them: black shell, lens troughs and the two burning slits
-    H = S.lift(-.0060); L.append(hd.shell('kabuto_dark', H, B, 'rubber', (-64, 64), (1.890, 1.945), res=.003)); b = hd.Buf()
-    for s in (1, -1):
-        q = np.linspace(0, 1, 40); a = s*(10.0+23.5*q); hh = .0029*np.sin(pi*np.clip(q, .0, 1)**.72)**.75+.00015; z = eye(a)+.0004; k = np.linspace(-1, 1, 7); G2 = np.stack([H(a, z+hh*x)+H.n(a, z+hh*x)*(.0042-.0012*x*x) for x in k]); b.grid(G2, 'oni_glow', flip=s > 0)
-        for x in (-1, 1): Q = H(a, z+hh*x*1.0)+H.n(a, z+hh*x)*.0030; hd._sweep(b, Q, hd._circle(.0010, 8), 'mech')
-    L.append(b.make('kabuto_eyes', B, 60))
-    # jaw hardware: side vents, clasps, chin cord
-    J = hd.patch(S.lift(.0030), hd.sides([(70, 1.905), (84, 1.912), (100, 1.915)], [(100, 1.915), (103, 1.88), (98, 1.845)], [(74, 1.838), (86, 1.838), (98, 1.845)], [(70, 1.905), (74, 1.87), (74, 1.838)])); h = (.26, .76, .30, .78); q = [hd.plate('kabuto_cheekplate', J, B, 'urushi', th=.0045, rim_r=.0022, rim_mat='silver', corner=.007, res=.0016, holes=[h]), hd.vent('kabuto_cheekvent', J, h, B, 5, 'silver', .006, .0045), hd.bolts('kabuto_cheek_bolts', J, [(.14, .14), (.86, .14), (.14, .88), (.86, .88)], B, .0018)]
-    P = lambda a, z, l: tuple(S.lift(l)(np.array(float(a)), np.array(float(z)))); q.append(braid('kabuto_chincord', [P(95, 1.905, .009), P(80, 1.862, .010), P(58, 1.822, .010), P(32, 1.798, .011), P(12, 1.788, .012), P(0, 1.7845, .0125)], .0095, B, ('cord', 'cord', 'cord'))); L += hd.mirror(q)
-    L.append(rope('kabuto_chinknot', [(-.010, -.112, 1.789), (-.004, -.119, 1.7915), (.006, -.118, 1.786), (.010, -.112, 1.781)], .0055, B, 3, mats=('cord',))); L += [tassel(f'kabuto_tassel{s}', (s*.010, -.117, 1.775), (s*.25, -.18, -1), B, .040, .0085, 'ropered', 22, s+3) for s in (1, -1)]
-    return L
+    # chin boss: worn iron half round set in the chin
+    C = hd.patch(S, lambda u, v: np.stack([(2*u-1)*np.interp(v, [0, .12, .35, .7, 1], [4.5, 9, 13, 15, 15.5]), 1.8025-.0195*v], -1), relief=[lambda u, v, P: u*0+.0102+.0034*np.cos((2*u-1)*pi/2)*np.sin(pi*np.clip(.15+.7*v, 0, 1))]); L.append(hd.plate('kabuto_chin', C, B, 'agedb', th=.0070, rim='plain', corner=.004, res=.0011, inner='gun2'))
+    # the shadow over it: black visor, one straight slit, brow with furrows deep under the brim
+    H = S.lift(-.0050); L.append(hd.shell('kabuto_visor', H, B, 'dark', (-88, 88), (1.872, 1.944), res=.003)); q = np.linspace(-1, 1, 90); x = .0510*q; a = np.degrees(np.arcsin(x/RF)); hh = .0022*np.clip(1-np.abs(q)**4, 0, 1)**.7+.0002; zc = 1.9040; b = hd.Buf(); k = V((-1, -.7, -.38, 0, .38, .7, 1))
+    G = np.stack([H(a, zc+hh*y)+H.n(a, zc+hh*y)*(.0052-.0010*y*y) for y in k]); [b.grid(G[i:j], m, flip=True) for i, j, m in ((0, 3, 'slit'), (2, 5, 'slithot'), (4, 7, 'slit'))]; L.append(b.make('kabuto_slit', B, 60)); b = hd.Buf()
+    for y in (-1, 1): hd._sweep(b, H(a, zc+y*(hh+.0014))+H.n(a, zc+0*a)*.0026, hd._circle(.0018, 10), 'gun2')
+    L.append(b.make('kabuto_slit_frame', B, 50))
+    zl = lambda a: 1.9105+.0050*hd.step(8, 60, wrapd(a)); Q = hd.patch(S.lift(-.001), lambda u, v: (lambda a: np.stack([a, 1.9440*(1-v)+zl(a)*v], -1))((2*u-1)*70.), relief=[lambda u, v, P: .0085*g(v, .72, .26)*(1-.6*hd.step(.3, 1., np.abs(2*u-1)))*(1-.55*g(2*u-1, 0, .055))+.0022*np.sin(v*15)*g(np.abs(2*u-1), .0, .16)]); L.append(hd.plate('kabuto_brow', Q, B, 'maskred', th=.0036, rim='plain', corner=.004, res=.0016, inner='gun2'))
+    return L+guards()
+def guards():
+    """black cheek guards: three layered bands that run from the temple round the jaw"""
+    S = hd.loft([(1.750, .0480, .0760), (1.770, .0560, .0840), (1.800, .0690, .0960), (1.840, .0825, .1060), (1.880, .0885, .1110), (1.945, .0910, .1140)], **AX); q = []; C = hd.curve([(73, 1.944), (76, 1.905), (77, 1.865), (71, 1.826), (52, 1.7960), (30, 1.7790)])
+    for i in range(3):
+        def O(u, v, i=i): p = C(v); f = hd.step(.35, 1., v)[..., None]; dr = V((15., -.001))*(1-f)+V((3., -.0085))*f; return p+dr*(i*.86+u)[..., None]
+        F = hd.patch(S.lift(.0015+.0068*i), O, relief=[lambda u, v, P: .0085*u+.0020*np.sin(pi*np.clip(u, 0, 1))]); q.append(hd.plate(f'kabuto_guard{i}', F, B, 'ironk' if i != 1 else 'gun2', th=.0045, rim_r=.0021, rim_mat='ironk', edges='l', corner=.005, res=.0016, inner='gun2')); q.append(hd.rivets(f'kabuto_guard{i}_rivets', F, [(.55, v) for v in ((.42, .70), (.30, .60), (.50, .78))[i]], B, .0021, 'mechd', None))
+    return hd.mirror(q)
+
+# ------------------------------------------------------------------ neck
 def throat():
-    S = hd.loft([(1.810, .0800, .0860), (1.785, .0890, .0980, 0, .004), (1.755, .1050, .1120, 0, .012), (1.725, .1230, .1260, 0, .022), (1.695, .1370, .1340, 0, .032)], (0, .0, 0), (0, .0, 1)); o, F = rows('kabuto_throat', S, 3, lambda i: (-80+2*i, 80-2*i), (1.806, 1.712), lambda i: 'blood' if i == 2 else 'urushi', 'Neck', lambda i: (18, 20, 22)[i], up=.004, lacing=lambda i: np.linspace(.09, .91, 9), bot=lambda e: -.012*(1-abs(e)**1.6), res=.0021, scale_h=.0024, th=.0028)
-    H = hd.loft([(1.700, .110, .105, 0, -.010), (1.750, .084, .088), (1.800, .080, .092), (1.850, .092, .106), (1.900, .104, .120), (1.950, .110, .128), (1.975, .108, .126)], **AX); fold = lambda a, z: .0022*np.sin(z*330+.03*a+2*np.sin(np.radians(a*2)))*hd.step(1.89, 1.84, z)-.030*np.exp(-(wrapd(a)/52)**4)*hd.step(1.775, 1.805, z)
-    a = hd.shell('kabuto_hood', H, B, 'gi', (58, 302), (1.835, 1.950), fold, .0035); c = hd.shell('kabuto_hoodlow', H, 'Neck', 'gi', (0, 360), (1.702, 1.850), fold, .0035); return o+[a, c]
+    S = hd.loft([(1.690, .0800, .0800, 0, .006), (1.730, .0690, .0700, 0, .002), (1.780, .0640, .0670), (1.830, .0650, .0700), (1.860, .0680, .0740)], **AX); seg = lambda a, z: .0042*np.sqrt(np.clip(1-(2*np.mod((z-1.690)/.0150, 1)-1)**2, 0, 1))-.0050*g(wrapd(a), 0, 9)*0
+    L = [hd.shell('kabuto_neck', S, 'Neck', 'shik', (0, 360), (1.692, 1.856), seg, .0021)]; q = []
+    # hoses from the jaw down into the collar, clamps, throat bar
+    A = [(.074, -.040, 1.822), (.071, -.070, 1.800), (.056, -.090, 1.772), (.040, -.094, 1.742), (.034, -.088, 1.706)]; q.append(hd.bellows('kabuto_hose', A, .0088, 'Neck', 'gun2', .0068, .22, 18)); D = [(.086, -.020, 1.815), (.086, -.050, 1.790), (.074, -.076, 1.758), (.060, -.084, 1.726), (.056, -.080, 1.700)]; q.append(hd.bellows('kabuto_hose2', D, .0074, 'Neck', 'shik', .0045, .14, 16)); E = [(.090, .008, 1.820), (.093, -.020, 1.790), (.086, -.046, 1.755), (.078, -.058, 1.715), (.076, -.056, 1.698)]; q.append(hd.bellows('kabuto_hose3', E, .0078, 'Neck', 'gun2', .0075, .20, 16))
+    b = hd.Buf()
+    for pts, r, at in ((A, .0088, (.30, .66)), (D, .0070, (.24, .58)), (E, .0078, (.42,))):
+        P = hd._dense(pts, .002); T_ = _nrm(np.gradient(P, axis=0)); [hd._ring(b, hd.frame(P[int(c*len(P))], T_[int(c*len(P))]), r+.0026, r-.0014, .0085, 'mechd', 24, .0012, -.0042) for c in at]
+    q.append(b.make('kabuto_hose_clamps', 'Neck', 35)); return L+hd.mirror(q)
 def build(): hd.part('kabuto'); return bowl()+brim()+neckguard()+horns()+mask()+throat()
 if __name__ == '__main__' and 'preview' in sys.argv:
-    import time; t = time.time(); hd.reset(); O = build(); print('build', round(time.time()-t)); hd.stats(O); c = (0, -.02, 1.965)
-    if 'close' in sys.argv: hd.render('kabuto_close.png', O, [((0, -.12, 1.88), .95, 0, 2), ((.0, -.10, 1.88), .95, -38, 4)], 900, 900, 48)
-    else: hd.render('kabuto.png', O, [(c, 1.9, 0, 3), (c, 1.9, -35, 8), (c, 1.9, 90, 4), (c, 1.9, 180, 12), (c, 1.9, 15, 55)], 500, 620, 40)
+    import time; t = time.time(); hd.reset(); O = build(); print('build', round(time.time()-t)); hd.stats(O); c = (0, -.02, 2.03); A = set(sys.argv); n = 'kab/'; X = .15
+    if A & {'ref', 'all'}: hd.render(n+'ref.png', O, [((-.018, -.05, 2.032), 5, 0, 0, 311)], 900, 1020, 64, X)
+    if A & {'close', 'all'}: hd.render(n+'close.png', O, [((0, -.10, 1.86), 3, 0, 0, 430), ((0, -.10, 1.86), 3, -32, 4, 430)], 800, 800, 64, X)
+    if A & {'turn', 'all'}: hd.render(n+'turn.png', O, [(c, 4, x, y, 230) for x, y in ((-30, 4), (90, 3), (150, 10), (180, 12), (15, 53))], 500, 560, 40, X)

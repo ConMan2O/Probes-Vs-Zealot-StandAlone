@@ -32,8 +32,8 @@ Shader "Hunt/Blade"
                 float heat=lerp(.42,1,smoothstep(.15,.95,y));
                 float lick=tex2D(_HuntNoise,float2(i.uv.x*.23+.5,y*.9-t*.22)).r*.6+tex2D(_HuntNoise,float2(i.uv.x*.5+.1,y*1.9-t*.41)).r*.4;
                 float core=exp(-x*x*70),glow=exp(-x*x*9)*(.55+.75*lick),tip=exp(-pow((y-.97)*7,2))*exp(-x*x*5);
-                float a=(core*.55+glow*.36+tip*.55)*heat*ends*saturate((1-x)*3)*(.93+.07*sin(t*9.1+y*5));
-                float3 c=lerp(_Tone.rgb,1,saturate(core*.35+tip*core*.3));
+                float a=(core*(.8+1.9*smoothstep(.55,1,y))+glow*.30+tip*.7)*heat*ends*saturate((1-x)*3)*(.93+.07*sin(t*9.1+y*5));
+                float3 c=lerp(_Tone.rgb,1,saturate(core*(.25+.75*smoothstep(.6,1,y))));
                 return float4(c*a*_Power,0);
             }
             ENDHLSL

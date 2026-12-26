@@ -16,9 +16,12 @@ def box(x,r):
     return x
 def halo(R):
     """the burning lines are hair thin: from the game camera they would vanish, so the blade, the eyes and the small seams carry a wider, weaker glow"""
-    ids=json.load(open(G+'/ids.json')); I=np.rint(R['I'][...,0]*64); E=R['E'].copy(); e=np.clip(E[...,:3],0,3)
-    for pat,rad,gain in(('oni_edge oni_blade blade',10,1.2),('oni_glow oni_glowline crimson glow',4,.9)):
-        q=np.isin(I,[ids[n] for n in pat.split() if n in ids])&(R['C'][...,3]>0); h=box(box(e*q[...,None],rad),rad); E[...,:3]=np.where(q[...,None],np.maximum(E[...,:3],h*gain),E[...,:3])
+    ids=json.load(open(G+'/ids.json')); I=np.rint(R['I'][...,0]*128); E=R['E'].copy(); e=np.clip(E[...,:3],0,3)
+    BL=('oni_edge','oni_blade','blade')
+    for n,i in ids.items():
+        q=(I==i)&(R['C'][...,3]>0)
+        if q.sum()<50 or e[q].max()<.4: continue
+        rad,gain=(10,1.2) if n in BL else (4,.9); h=box(box(e*q[...,None],rad),rad); E[...,:3]=np.where(q[...,None],np.maximum(E[...,:3],h*gain),E[...,:3]); print('glow',n,int(q.sum()),float(e[q].mean()))
     return E
 def fill(c,m):
     """grow the islands over the gaps, coarse to fine, so no mip level picks up black"""
@@ -30,17 +33,17 @@ def fill(c,m):
     return o
 if __name__=='__main__':
     out=sys.argv[1]; name='Hunter_Oni'; R=raw(); m=R['C'][...,3]>0; print('covered',m.mean()); ids=json.load(open(G+'/ids.json'))
-    np.savez_compressed(G+'/id.npz',i=np.where(m,np.rint(R['I'][...,0]*64),0).astype(np.uint8))
+    np.savez_compressed(G+'/id.npz',i=np.where(m,np.rint(R['I'][...,0]*128),0).astype(np.uint8))
     c=np.maximum(R['C'][...,:3],0); lum=np.array([.2126,.7152,.0722]); l=c@lum
     for n,i in ids.items():
-        q=(np.rint(R['I'][...,0]*64)==i)&m
+        q=(np.rint(R['I'][...,0]*128)==i)&m
         if q.sum()>500: print(n,int(q.sum()),'lum %.4f'%l[q].mean(),'rough %.2f'%R['P'][...,1][q].mean(),'metal %.2f'%R['P'][...,0][q].mean(),'ao %.2f'%R['P'][...,2][q].mean())
     GAIN=float(sys.argv[2]) if len(sys.argv)>2 else 1.9     # Unity shows this steel darker than the studio
-    TUNE=dict(blood=.54,crimson=.62,cord=.42,rope=.58,ropered=1.15,oni_edge=.6,hakama=1.1,hakama_in=.6,cordred=.8,urushi=1.15,urushi2=1.5,gi=1.5,suit=1.7,dark=2.2,rubber=1.4)     # the reds stay lacquer dark, cords stay dull grey, black cloth does not drown
+    TUNE=dict(gunp=(.46,.44,.42),gunp_edge=.6,gunp_t=.7,gunp_t_edge=(.62,.58,.54),gunq=(.64,.60,.56),mechp=(.62,.59,.55),trim=.5,agedb=.7,bronzed=.7,lamew=(.80,.50,.46),lamei=1.4,lamem=1.4,lamer=(1.1,.8,.8),urushi2=.72,lamed=1.4,slatr=1.0,maskred=(1.1,.82,.78),woolk=1.6,woolh=1.3,capewool=1.4,capefray=.55,capered=1.3,ropeh=1.0,silkrope=.95,silk=1.1,gun2=1.5,mechd=1.5,soot=1.4,shik=1.8,ironk=1.2,oni_blade=1.25)     # the reds stay lacquer dark, cords stay dull grey, black cloth does not drown
     for n,k in TUNE.items():
-        if n in ids: c[np.rint(R['I'][...,0]*64)==ids[n]]*=k
+        if n in ids: c[np.rint(R['I'][...,0]*128)==ids[n]]*=np.array(k)     # one number, or red green blue
     # the blade is a thin closed body: the occlusion rays start inside it. Give it plain values
-    q=np.isin(np.rint(R['I'][...,0]*64),[ids[n] for n in ('oni_edge','oni_blade','blade') if n in ids]); R['P'][...,2][q]=np.maximum(R['P'][...,2][q],.85)
+    q=np.isin(np.rint(R['I'][...,0]*128),[ids[n] for n in ('oni_edge','oni_blade','blade') if n in ids]); R['P'][...,2][q]=np.maximum(R['P'][...,2][q],.85); R['P'][...,2]=np.maximum(R['P'][...,2],0)**.65
     png(f'{out}/{name}_BaseColor.png',u8(srgb(fill(np.clip(c*GAIN,0,1),m))))
     n=R['N'][...,:3]*2-1; bad=(np.abs(n).sum(-1)<.05)|(n[...,2]<.02); n[bad]=(0,0,1); n/=np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-5); print('steep normals',(bad&m).mean()/m.mean()); png(f'{out}/{name}_Normal.png',u8(fill(n,m)*.5+.5))
     p=R['P']; png(f'{out}/{name}_Mask.png',u8(fill(np.stack([p[...,0],p[...,2],np.zeros_like(p[...,0]),(1-p[...,1])*.84],-1),m)))

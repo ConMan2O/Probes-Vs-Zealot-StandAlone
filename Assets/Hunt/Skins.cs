@@ -102,12 +102,12 @@ public static class Skins {
         {"Hunter_Oni_Sakura",new("2a262c","b0647c","2a1a26","d8b0bc","ff5a9c")},{"Hunter_Oni_Ghost",new("a8acb4","d4d6da","8c929c","5a6068","dcf0ff")}
     };
     // Middle brightness of the four zones on each body, printed by ArtSource/zealots/zones.py.
-    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.03f,.03f,.012f,.06f)}};
+    static readonly Dictionary<string,Vector4> middles=new(){{"Hunter_Harrow",new(.042f,.0452f,.0136f,.2517f)},{"Hunter_Anvil",new(.0399f,.045f,.0103f,.102f)},{"Hunter_Oni",new(.028f,.034f,.0182f,.036f)}};
     /// <summary>How to paint this model, or null when it is no chroma or its zone map is not in this build.</summary>
     public static Dye Paint(string model)=>dyes.TryGetValue(Body(model),out var dye)&&Kit.Tex("Tex/"+Suit(model)+"_Zones")?dye:null;
     public static Vector4 Middle(string model)=>middles[Suit(model)];
     /// <summary>The colour a Zealot burns in without a glow of its own choice. Null is the usual fire.</summary>
-    public static Color? Tone(string model)=>dyes.TryGetValue(Body(model),out var dye)?dye.glow:Suit(model) switch{"Hunter_Harrow"=>new Color(.20f,1,.58f),"Hunter_Oni"=>new Color(1,.14f,.28f),_=>null};
+    public static Color? Tone(string model)=>dyes.TryGetValue(Body(model),out var dye)?dye.glow:Suit(model) switch{"Hunter_Harrow"=>new Color(.20f,1,.58f),"Hunter_Oni"=>new Color(1,.15f,.07f),_=>null};
     /// <summary>Two colours and a glow that stand for a look on its little sample.</summary>
     public static (Color main,Color second,Color glow) Sample(string id){
         if(!string.IsNullOrEmpty(id)&&dyes.TryGetValue("Hunter_"+id.Substring(2),out var d))return(d.tones[id.StartsWith("h.Oni")||id.StartsWith("h.Harrow")?1:0],id.StartsWith("h.Harrow")||id.StartsWith("h.Oni")?d.tones[2]:d.tones[1],d.glow);

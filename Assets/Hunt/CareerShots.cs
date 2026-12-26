@@ -8,6 +8,15 @@ public partial class Hunt{
  IEnumerator Cs(string n,float wait){yield return new WaitForSecondsRealtime(wait);ScreenCapture.CaptureScreenshot(System.Environment.GetEnvironmentVariable("NF_CAREER")+"/"+n+".png");yield return null;yield return null;}
  void Ck(string n,bool ok)=>Debug.Log("CAREER "+(ok?"ok   ":"FAIL ")+n);
  IEnumerator CareerShots(){
+  void Steps(int count){
+   for(int i=0;i<count&&d.winner==0;i++)Simulate();
+  }
+  global::Pick Labelled(VisualElement panel,string word){
+   foreach(var label in panel.Query<Label>().ToList())
+    if(string.Equals(label.text,word,System.StringComparison.OrdinalIgnoreCase)
+       &&label.GetFirstAncestorOfType<global::Pick>() is global::Pick card)return card;
+   return null;
+  }
   Application.runInBackground=true;string only=System.Environment.GetEnvironmentVariable("NF_ONLY")??"";bool W1(string s)=>only==""||only.Contains(s);string post=System.Environment.GetEnvironmentVariable("NF_POST")??"";
   yield return new WaitForSecondsRealtime(1);int a0=arena;Ck("test profile folder "+Profile.Folder,Profile.Folder.Contains("tests"));
   Fake(0,0);Opened();

@@ -27,7 +27,7 @@ Environment: HD_BL = path of bl.sh (default ../tools/bl.sh), NF_PROJECT = the ga
 import os, sys, re, json, hashlib, subprocess, time, glob
 sys.dont_write_bytecode = True                                 # the game project is read only for us
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/'); ASM = HERE+'/out/asm'; CACHE = ASM+'/cache'; LOGS = ASM+'/logs'
-PARTS = ['undersuit', 'kabuto', 'bushi', 'hakama', 'ashi', 'katana']
+PARTS = ['kabuto', 'bushi', 'arms', 'hakama', 'ashi', 'cape', 'katana']
 VIEW = dict(  # target, distance, azimuth, elevation, lens, size, pose, f-stop, focus point
     hero=dict(at=(.07, 0, 1.06), d=6.1, az=-14, el=-6, lens=78, size=(1600, 2000), pose='hero', f=2.0),
     front=dict(at=(-.005, 0, 1.05), d=6.15, az=0, el=-3, lens=78, size=(1600, 2000), pose='hero', f=2.0),
@@ -199,7 +199,7 @@ class Knight:
     def pose(s, name):
         """hero, bind, or a clip of the game (idle, stalk, move ...) with @frame"""
         n, _, f = name.partition('@'); f = int(f or 0); P = s.ac.Pose(s.arm)
-        if n == 'hero': s.kn.idle(P, .02, 3)
+        if n == 'hero': s.kn.hero(P)
         elif n != 'bind':
             fr, fn = next((c[1], c[2]) for c in s.kn.CLIPS if c[0].lower() == n); s.kn.prepare(s.arm) if n == 'death' else None; fn(P, f/fr, f)
         for b in P.b: pb = s.arm.pose.bones[b]; pb.rotation_mode = 'QUATERNION'; pb.location, pb.rotation_quaternion, pb.scale = P.basis(b)

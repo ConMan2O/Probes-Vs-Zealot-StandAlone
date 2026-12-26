@@ -283,7 +283,14 @@ public static class HuntArt
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
         return r;
     }
-    static Vector3 BladeEdge(float k) => new(0, 1.35f * k, 0);
+    // How far the edge lies from the line of the bone, at even steps from the guard to the tip.
+    static readonly float[] bow = { .029f, .025f, .025f, .031f, .043f, .062f, .087f, .114f };
+    static Vector3 BladeEdge(float k)
+    {
+        float x = Mathf.Clamp01(k) * (bow.Length - 1); int i = Mathf.Min((int)x, bow.Length - 2);
+        float side = Mathf.LerpUnclamped(bow[i], bow[i + 1], x - i + (k - Mathf.Clamp01(k)) * (bow.Length - 1));
+        return new(0, Mathf.LerpUnclamped(.122f, 1.198f, k), side);
+    }
 
     public static GameObject Spawn(string name, Vector3 position)
     {
