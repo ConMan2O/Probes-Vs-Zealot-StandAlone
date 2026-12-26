@@ -58,7 +58,7 @@ public partial class Duel {
         if(Overlaps(spawn,.875f))return false;
         if(!preview&&Touch(runner,.375f)||active&&(!preview||Visible(hunter,false))&&Touch(hunter,.875f))return false;
         if(preview)return true;
-        foreach(var w in workers)if(w.carrier==null&&Touch(w,.375f))return false;
+        foreach(var w in workers)if(w.carrier==null&&(Touch(w,.375f)||w.leap&&Overlaps(Route.At(w.path.Peek()&65535),.375f)))return false;
         foreach(var v in forces)if(v.kind!=Constructor&&Touch(v,Wide(v)?.875f:.375f))return false;
         return true;
     }
@@ -77,7 +77,9 @@ public partial class Duel {
     bool MakeRoom(Unit builder,int plan,int cell){
         bool busy=false;
         foreach(var w in workers){
-            if(w==builder||w.carrier!=null||!Covers(plan,cell,w.p,.375f))continue;
+            if(w==builder||w.carrier!=null)continue;
+            if(w.leap){busy|=Covers(plan,cell,Route.At(w.path.Peek()&65535),.375f);continue;}      // comes down first
+            if(!Covers(plan,cell,w.p,.375f))continue;
             busy=true;
             if(w.path.Count>0&&!Covers(plan,cell,Route.At(w.goal),.375f)||!StepOff(w,plan,cell))continue;
             w.goal=Last(w.path);

@@ -405,7 +405,7 @@ public partial class Duel {
         taken.Add(dest);
         if(u.kind==Miner){
             Vector2 from=u.p;
-            u.p=dest;u.path.Clear();
+            u.p=dest;u.leap=false;u.path.Clear();
             Raise(Fx.Teleport,from,u,0,173,false,dest);
             // The normal scout order: on a field it mines, elsewhere it stands watch.
             Order(false,182,u.id);Order(false,183,spot);

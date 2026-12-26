@@ -151,6 +151,7 @@ public partial class Hunt {
             fx.Mote(p+new Vector3(Mathf.Cos(a)*r,fx.R()*.3f,Mathf.Sin(a)*r),Vector3.up*(speed*(.35f+.7f*fx.R())),c,.10f+.10f*fx.R(),.5f+.5f*fx.R(),1.2f);
         }
     }
+    bool jetting;
     void Dust(Vector3 p,int n,float radius){
         n=Vfx.Some(n);if(calm)radius*=.7f;
         var tone=global::Stage.Now.soil;var c=new Color(.30f+tone.r*.25f,.29f+tone.g*.25f,.27f+tone.b*.25f,.34f);
@@ -515,6 +516,25 @@ public partial class Hunt {
             }
             if(!Visible(w))continue;
             Vector2 at=Smooth(w);var foot=Pos(at);
+            if(Duel.Jets(w)){
+                if(w.leap!=jetting){
+                    jetting=w.leap;Dust(Pos(w.leap?w.leapFrom:w.p),10,1.1f);
+                    if(w.leap){fx.Shock(Pos(w.leapFrom),new Color(3,1.3f,.4f),1.4f,.3f);fx.Light(Pos(w.leapFrom)+Vector3.up,new Color(1,.6f,.25f),2.2f,5,.4f);}
+                    Sound.World(w.leap?"blink_2":"hunter_land",w.p,w.leap?.35f:.3f);
+                }
+                if(w.leap&&w.path.Count>0){
+                    // Two flames under the pack push it up the cliff.
+                    foot.y=JetHeight(w,at);Vector2 way=(Route.At(w.path.Peek()&65535)-w.leapFrom).normalized;
+                    var side=new Vector3(way.y,0,-way.x);
+                    for(int s=-1;s<=1;s+=2){
+                        var jet=foot+side*(s*.34f)-new Vector3(way.x,0,way.y)*.42f+Vector3.up*.55f;
+                        fx.Beam(jet,jet+Vector3.down*(.75f+.2f*Pulse(37,s)),new Color(4,1.7f,.45f),.13f);
+                        fx.Glowing(Vfx.Glow,jet,new Color(3,1.2f,.3f,.7f),.6f);
+                        if(fx.R()<dt*40)fx.Spark(jet,Vector3.down*3+fx.Ball()*.7f,new Color(4,1.6f,.4f),.09f,.35f,3,.6f);
+                        if(fx.R()<dt*16)fx.Smoke(jet+Vector3.down*.6f,Vector3.down*.8f+fx.Ball()*.3f,new Color(.3f,.29f,.28f,.22f),.25f,.8f,.7f);
+                    }
+                }
+            }
             if(w.screenUntil>d.time){
                 // Four seconds as a living shield: a shrinking arc shows how long.
                 float k=(w.screenUntil-d.time)/4;var c=Color.Lerp(new Color(4,.7f,.3f),amberHot,k);

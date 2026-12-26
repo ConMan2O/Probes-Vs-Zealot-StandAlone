@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 public partial class Hunt {
     void BuildPanels(){
         BuildCoach();
-        netBox=preyBox=trailBox=null;
-        if(red)BuildPrey();else BuildNetwork();
+        preyBox=trailBox=null;
+        if(red)BuildPrey();
     }
     void TickPanels(){
         TickCoach();
@@ -94,56 +94,19 @@ public partial class Hunt {
         }
     }
 
-    // ---- mines and Depots
-    VisualElement netBox;
-    readonly Tile[] stops=new Tile[6];
+    // ---- mines and Depots: nothing on screen, only what the keys and the income tip need
     readonly List<Duel.Unit> depots=new(),mines=new();
-    Txt mineText;int depotTurn=-1,mineTurn=-1;
-    /// <summary>One row: mines with their income, then the Depots. Hidden until there is something to show.</summary>
-    void BuildNetwork(){
-        netBox=Strip(102,SideWide);
-        var zone=Explain(new VisualElement(),t=>{
-            t.title="Automated mines";t.body="Gas and vision from every corner of the map. Click to visit the next one.";
-            t.Row("Standing",mines.Count.ToString());t.Row("Gas per second",Kit.Rate(MineIncome));
-        }).At(netBox,0,0,146,34);
-        zone.RegisterCallback<PointerDownEvent>(e=>{NextMine();e.StopPropagation();});
-        Kit.Icon(zone,"Glyphs/mines",9,7,20,mint);
-        mineText=Kit.Text(zone,"",38,0,108,15,pale,TextAnchor.MiddleLeft,false,34);
-        for(int i=0;i<6;i++){
-            var t=stops[i]=new Tile(30).At(netBox,206+i*35,2,30,30);t.index=i;
-            t.click=c=>{if(c.index<depots.Count)Visit(depots[c.index]);};
-            t.tip=(c,tip)=>{
-                if(c.index>=depots.Count)return;var b=depots[c.index];
-                tip.title="Collection Depot "+(c.index+1);tip.key=Keys.Name("depot");tip.body=b.build>0?"Under construction.":"Click to go there. "+Keys.Name("depot")+" visits the next Depot.";
-                tip.Row("Life",Kit.Compact(Mathf.Ceil(b.hp))+" / "+Kit.Compact(MaxHealth(b)));tip.Row("Miners",b.staff.ToString());tip.Row("Queue",b.queue.Count.ToString());
-            };
-        }
-    }
+    int depotTurn=-1;
     double MineIncome{get{double n=0;foreach(var b in d.buildings.Values)if(b.kind==9&&b.build<=0)n+=b.yieldRate*d.Pace(b);return n;}}
-    void NextMine(){if(mines.Count==0)return;mineTurn=(mineTurn+1)%mines.Count;Visit(mines[mineTurn]);}
     void NextDepot(){
         if(depots.Count==0){Refuse("No Depot yet");return;}
         depotTurn=(depotTurn+1)%depots.Count;Visit(depots[depotTurn]);
     }
     void TickNetwork(){
         if(!slow)return;
-        depots.Clear();mines.Clear();float hit=-99;
-        foreach(var b in d.buildings.Values){
-            if(b.kind==4)depots.Add(b);
-            else if(b.kind==9){mines.Add(b);hit=Mathf.Max(hit,b.lastHurt);}
-        }
-        depots.Sort((a,b)=>a.id.CompareTo(b.id));mines.Sort((a,b)=>a.id.CompareTo(b.id));
-        netBox.Show(depots.Count+mines.Count>0);
-        float beat=.5f+.5f*Mathf.Sin(Time.unscaledTime*8);
-        mineText.Set(mines.Count+"   +"+Kit.Rate(MineIncome),d.time-hit<4?fire:pale);
-        for(int i=0;i<6;i++){
-            // Aligned to the right edge, whatever the number.
-            bool on=i<depots.Count;stops[i].Show(on);if(!on)continue;
-            stops[i].style.left=SideWide-4-35*(Mathf.Min(6,depots.Count)-i);
-            var b=depots[i];
-            stops[i].Put("Icons/miner","",b.build>0,b==selected);
-            stops[i].Health(b.hp/MaxHealth(b));stops[i].Wait(b.build,b.buildTime);stops[i].Pulse(d.time-b.lastHurt<4?beat:0);
-        }
+        depots.Clear();mines.Clear();
+        foreach(var b in d.buildings.Values)if(b.kind==4)depots.Add(b);else if(b.kind==9)mines.Add(b);
+        depots.Sort((a,b)=>a.id.CompareTo(b.id));
     }
 
     // ---- the hunt
@@ -151,7 +114,7 @@ public partial class Hunt {
     Tile nextTile;Txt nextText,nextNote,trailText;
     readonly Queue<(float at,double sum)> feed=new();
     Vector2? trail;float trailTime;bool trailVehicle;
-    void ResetTrail(){trail=null;trailTime=-99;feed.Clear();boarding=null;lifts.Clear();under=flashed=null;coachStep=0;coachDone.Clear();coachShut=false;coachShown=-1;depotTurn=mineTurn=-1;}
+    void ResetTrail(){trail=null;trailTime=-99;feed.Clear();boarding=null;lifts.Clear();under=flashed=null;coachStep=0;coachDone.Clear();coachShut=false;coachShown=-1;depotTurn=-1;}
     /// <summary>Minerals per second over the last ten seconds.</summary>
     double FeedRate{get{
         if(feed.Count<2)return 0;

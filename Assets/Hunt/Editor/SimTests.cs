@@ -25,7 +25,7 @@ public static partial class SimTests
         passed = failed = 0;
         World.SetArena(1);          // the bounds that go with Duel(0)
         var tests = new Action[] { Tables, Travel, Lanes, Blueprints, Choke, Construct, Requirements, Income, Armour, Victory, Salvage, Pallets, Milestones, Trading, Crew,
-            Scans, Arrows, Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes,Walls, DropRally, CutCorners, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches, Levels, Ranks, Careers, CareerFile, Cards };
+            Scans, Arrows, Mining, AutoMiners, Rally, Fields, ShortWays, FieldAmounts, StepAside, Chokes,Walls, DropRally, CutCorners, JetPack, Hires, Riding, Convoy, Mending, Cloak, Sacrificed, Turrets, Doom, Gold, Guards, Determinism, BotEscape, BotFair, BotDuel, BotMaps, OpenMatches, Levels, Ranks, Careers, CareerFile, Cards };
         foreach (var test in tests)
         {
             try { test(); }
@@ -557,6 +557,60 @@ public static partial class SimTests
         d.runner.p = depot.p+Vector2.right*3; Put(d,4,cell); Wait(d,8); Check("depot again",d.buildings.TryGetValue(cell,out depot),d.refusal);
         d.rules.minerals = 3e7; d.Order(false,90,cell); d.Order(false,90,cell); Same("one ludicrous miner",1,depot.queue.Count);
         Same("supply",15,d.Supply);
+    }
+
+    // The Ludicrous Miner jumps cliffs of one level, up and down, and nobody else does.
+    static void JetPack() { try { Jumps(); } finally { World.SetArena(1); } }
+    static void Jumps()
+    {
+        World.SetArena(6); var d = new Duel(5); d.Step(); Camp(d);
+        var low = new List<int>();
+        for (int c=0; c<65536; c+=7) if (World.Walkable(c&255,c>>8)) low.Add(c);
+        string said = d.DebugSpawn(90,null)+"/"+d.DebugSpawn(89,null); foreach (var w in d.workers) said += " "+w.level;
+        var jet = d.workers.Find(w => w.level == 9); var plain = d.workers.Find(w => w.level == 8);
+        Check("a jet pack miner and one without",jet != null && plain != null,said);
+        if (jet == null || plain == null) return;
+        var random = new System.Random(4);
+        int leaps = 0, up = 0, down = 0, wrong = 0, walked = 0, stuck = 0, shorter = 0, missed = 0; string note = "";
+        for (int trip=0; trip<60; trip++)
+        {
+            int goal = low[random.Next(low.Count)];
+            foreach (var w in new[]{jet,plain})
+            {
+                w.path.Clear(); w.leap = false; w.pending.Clear(); w.p = trip%2 == 0 ? jet.p : w.p;
+                d.Order(false,182,w.id); d.Order(false,183,goal);
+            }
+            if (!jet.held) continue;     // sent to minerals, not to open ground
+            float a = Length(jet), b = Length(plain); if (trip%2 == 0 && a < b-1) shorter++;
+            bool air = false; float from = 0; var off = Vector2.zero;
+            for (int i=0; i<4000 && jet.path.Count > 0; i++)
+            {
+                Tick();
+                // Straight from one jump into the next.
+                if (air && (!jet.leap || jet.leapFrom != off)) { var at = jet.leap ? jet.leapFrom : jet.p; float rise = World.Height(at.x,at.y)-from; if (Mathf.Abs(rise) > 2.2f || Mathf.Abs(rise) < 1) { wrong++; note += " rise "+rise+" "+off+">"+at; } if (rise > 0) up++; else down++; }
+                if (jet.leap && !air || jet.leap && jet.leapFrom != off) { leaps++; from = World.Height(jet.leapFrom.x,jet.leapFrom.y); off = jet.leapFrom; }
+                if (!jet.leap && !World.Walkable((int)jet.p.x,(int)jet.p.y)) { wrong++; note += " off "+jet.p; }
+                air = jet.leap; if (plain.leap) walked++;
+            }
+            if (jet.path.Count > 0) { stuck++; note += " stuck trip "+trip+" "+jet.p+" goal "+Route.At(goal)+" n="+jet.path.Count+" leap="+jet.leap+" winner="+d.winner+" t="+d.time+" hp="+jet.hp; } else if (Route.Cell(jet.p) != goal && plain.path.Count == 0 && Route.Cell(plain.p) == goal) missed++;
+        }
+        Check("it jumps up and down cliffs",up > 5 && down > 5,up+" up, "+down+" down");
+        Check("one level at a time, onto firm ground",wrong == 0,wrong+note);
+        Check("others never jump",walked == 0,walked);
+        Check("it never gets stuck",stuck == 0 && missed == 0,stuck+" stuck, "+missed+" missed");
+        Check("jumping is a short cut",shorter > 3,shorter);
+        // Told to stop in the air it still comes down on floor.
+        for (int trip=0; trip<200 && !jet.leap; trip++)
+        {
+            d.Order(false,182,jet.id); d.Order(false,183,low[random.Next(low.Count)]);
+            for (int i=0; i<4000 && jet.path.Count > 0 && !jet.leap; i++) Tick();
+        }
+        Check("caught in the air",jet.leap); int landing = jet.leap ? jet.path.Peek()&65535 : -1;
+        d.Order(false,180,jet.id); for (int i=0; i<40; i++) Tick();
+        Check("a stopped jump still lands",!jet.leap && (landing < 0 || World.Walkable((int)jet.p.x,(int)jet.p.y)));
+        // The Zealot stays out of this.
+        void Tick() { d.hunter.p = d.spawn+new Vector2(0,-200); d.hunter.path.Clear(); d.Step(); }
+        float Length(Duel.Unit u) { float n = 0; var p = u.p; foreach (int c in u.path) { var q = Route.At(c&65535); n += Vector2.Distance(p,q); p = q; } return n; }
     }
 
     // Cutting the cliff corners must not close a way that the square map had.

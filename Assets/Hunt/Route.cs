@@ -133,11 +133,11 @@ public static class Route
         return World.CanStep(x,z,u,v);
     }
     /// <summary>Searches from start until within reach (squared) of the goal and returns the last cell, or the closest one that can be reached.</summary>
-    static int Search(int start,int end,float reach,HashSet<int> blocked,bool wide){
+    static int Search(int start,int end,float reach,HashSet<int> blocked,bool wide,bool jet=false){
         Mark(blocked,true);
-        try{return Search(start,end,reach,wide);}finally{Mark(blocked,false);}
+        try{return Search(start,end,reach,wide,jet);}finally{Mark(blocked,false);}
     }
-    static int Search(int start,int end,float reach,bool wide){
+    static int Search(int start,int end,float reach,bool wide,bool jet){
         Vector2 goal=At(end);int slack=reach>0?14:0,best=start;float nearest=float.MaxValue;
         System.Array.Fill(previous,-1);System.Array.Fill(cost,int.MaxValue);
         heaped=0;previous[start]=start;cost[start]=0;Push(start);
@@ -152,8 +152,14 @@ public static class Route
                 int b=a+offset;
                 if((uint)b>=65536)continue;
                 int n=g+(offset is 1 or -1 or 256 or -256?10:14);
-                if(n>=cost[b]||!Step(a,b,wide))continue;
-                cost[b]=n;previous[b]=a;
+                bool hop=false;
+                if(jet&&!Step(a,b,wide)){
+                    b=Over(a,offset,out int cells);
+                    if(b<0)continue;
+                    hop=true;n=g+cells*(offset is 1 or -1 or 256 or -256?10:14)+HopCost;
+                }
+                if(n>=cost[b]||!hop&&!Step(a,b,wide))continue;
+                cost[b]=n;previous[b]=a;if(jet)flown[b]=hop;
                 int left=Mathf.Max(0,Octile(b,end)-slack);
                 Push((long)(n+left)<<34|(long)left<<17|(long)b);
             }
@@ -200,6 +206,38 @@ public static class Route
             if(!result.TryPeek(out int next)||Vector2.Dot(Vertex(next)-Vertex(start),from-Vertex(start))<0)result.Push(start);
         }
         return result;
+    }
+    // ---- jet pack
+    /// <summary>Marks a waypoint that is reached through the air, from the waypoint before it.</summary>
+    public const int Hop=131072;
+    const int HopCost=5,HopCells=4;
+    static readonly bool[] flown=new bool[65536];
+    /// <summary>Where a jump from this cell in one of the eight directions lands: across the rim, exactly one cliff level up or down. -1 if nowhere.</summary>
+    static int Over(int a,int offset,out int cells){
+        int dx=((offset&255)+128&255)-128,dz=(offset-dx)/256,x=a&255,z=a>>8;cells=0;
+        float from=World.Height(x+.5f,z+.5f);
+        for(cells=1;cells<=HopCells;cells++){
+            x+=dx;z+=dz;
+            if(!World.Inside(x,z)||shut[x+256*z])return -1;
+            if(World.Walkable(x,z)){float rise=Mathf.Abs(World.Height(x+.5f,z+.5f)-from);return rise>1.2f&&rise<2.1f?x+256*z:-1;}
+            if(!World.Rim(x,z))return -1;
+        }
+        return -1;
+    }
+    /// <summary>The way of a unit with a jet pack: walks like others and jumps cliffs of one level where that is shorter.</summary>
+    public static Stack<int> Fly(Vector2 from,int end,HashSet<int> blocked){
+        bool open=!blocked.Contains(end)&&World.Walkable(end&255,end>>8);
+        if(open&&Clear(from,At(end),false,blocked))return Travel(from,end,blocked,false);
+        int start=Cell(from);
+        var steps=new List<(int from,int to)>();int last=Search(start,end,open?0:1,blocked,false,true);
+        for(int a=last;a!=start;a=previous[a])if(flown[a])steps.Add((previous[a],a));
+        if(steps.Count==0)return Travel(from,end,blocked,false);
+        steps.Reverse();
+        var way=new List<int>();var at=from;
+        void Walk(int to){foreach(int c in Travel(at,to,blocked,false))way.Add(c);at=At(to);}
+        foreach(var (off,landing) in steps){Walk(off);way.Add(Hop|landing);at=At(landing);}
+        if(last!=Cell(at))Walk(last);
+        way.Reverse();return new Stack<int>(way);
     }
     public static Stack<int> Find(Vector2 from,int end,HashSet<int> blocked)=>Travel(from,end,blocked,false);
     static Stack<int> GridPath(Vector2 from,int end,HashSet<int> blocked)

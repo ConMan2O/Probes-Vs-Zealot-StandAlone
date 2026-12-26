@@ -108,7 +108,7 @@ public partial class Hunt {
     /// <summary>The Zealot towers over everything and vehicles look their weight. Only looks: the rules keep their own radius.</summary>
     static float Scale(Duel.Unit u)=>u.kind==Duel.Hunter?1.44f:u.kind==Duel.Transport?1.18f:1;
     // Smaller machines share a model with a larger sibling.
-    static float SizeOf(Duel.Unit u)=>u.kind==Duel.Hunter?.87f*Scale(u):u.kind==Duel.Transport?Scale(u):u.kind==-3?.9f+.02f*u.level:u.kind==-4&&u.level==1?.88f:1;
+    static float SizeOf(Duel.Unit u)=>u.kind==Duel.Hunter?.87f*Scale(u):u.kind==Duel.Transport?Scale(u):u.kind==-3?Duel.Jets(u)?2.1f:.9f+.02f*u.level:u.kind==-4&&u.level==1?.88f:1;
     public bool Visible(Duel.Unit u)=>views.TryGetValue(u,out var v)&&v.visible;
     /// <summary>0 healthy, 1 below 60%, 2 below 28%.</summary>
     public int Damage(Duel.Unit u)=>views.TryGetValue(u,out var v)?v.damage:0;
@@ -285,6 +285,7 @@ public partial class Hunt {
         Vector3 place=Pos(Smooth(u));
         if(!playing)Stage(v,ref place);
         if(v.mover&&playing)Transfer(v,ref place);
+        if(playing&&u.leap&&u.path.Count>0)place.y=JetHeight(u,Smooth(u));
         Vector3 delta=place-v.at.position;delta.y=0;
         bool jumped=delta.sqrMagnitude>4;
         Vector3 velocity=jumped||dt<=0?Vector3.zero:delta/dt;
@@ -309,7 +310,8 @@ public partial class Hunt {
         }else if(u.kind==2)Slew(v,dt);
 
         if(v.mover){
-            if(v.speed>.4f||!playing&&u.kind==Duel.Transport)rig.Loop(Clip.Move,Mathf.Clamp(v.speed/Stride(v.model),.35f,2.2f));
+            if(u.leap)rig.Loop(Clip.Idle);
+            else if(v.speed>.4f||!playing&&u.kind==Duel.Transport)rig.Loop(Clip.Move,Mathf.Clamp(v.speed/Stride(v.model),.35f,2.2f));
             else rig.Loop(u.kind==-3&&playing&&d.Digging(u)?Clip.Work:Clip.Idle);
         }else if(u.build>0){
             // Assembly follows the actual construction progress.
@@ -348,6 +350,12 @@ public partial class Hunt {
         if(u.kind==Duel.Transport){if(!v.glimpsed)Seat(v,dt);else Unseat(v);}
     }
     const float HopTime=.38f;
+    /// <summary>Height of a jet pack jump: over the rim in one arc, from one level to the next.</summary>
+    static float JetHeight(Duel.Unit u,Vector2 at){
+        Vector2 to=Route.At(u.path.Peek()&65535);float whole=Vector2.Distance(u.leapFrom,to);
+        float t=whole<.01f?1:Mathf.Clamp01(Vector2.Distance(u.leapFrom,at)/whole);
+        return Mathf.Lerp(Duel.H(u.leapFrom),Duel.H(to),Ease(t))+4*t*(1-t)*1.5f;
+    }
     // Boarding and leaving: the passenger arcs between the ground and its seat.
     void Transfer(UnitView v,ref Vector3 place){
         var u=v.unit;
@@ -402,7 +410,7 @@ public partial class Hunt {
             string model=who==null?(index==0?HeroModel(false):"Miner"):own!=null?own.model:"Miner";
             r=new Rider{unit=who,root=HuntArt.Spawn(model,spot),time=-9};
             r.rig=r.root.GetComponent<ModelRig>();
-            r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:SizeOf(who))*(who==null||v.unit==null?1:1.1f);
+            r.rig.size=(model.StartsWith("Runner")?.8f:.85f)*(who==null?1:Duel.Jets(who)?1.2f:SizeOf(who))*(who==null||v.unit==null?1:1.1f);
             r.root.transform.SetParent(v.at,true);
             if(own!=null&&own.aboard==null){r.from=own.at.position;r.time=Time.time;}
             if(who!=null&&who.kind==Duel.Miner)r.rig.Look(0,MinerTones[Mathf.Clamp(who.level,1,9)-1]);

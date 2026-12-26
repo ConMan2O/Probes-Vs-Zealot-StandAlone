@@ -77,6 +77,8 @@ public partial class Hunt{
   if(W1("swap"))yield return MotionMenu();
   if(W1("lookZ"))yield return Inspect(true,"h.Oni",5,int.Parse(System.Environment.GetEnvironmentVariable("NF_SUIT")??"5"));
   if(W1("lookP"))yield return Inspect(false,"r.Beetle",5,int.Parse(System.Environment.GetEnvironmentVariable("NF_SUIT")??"4"));
+  if(W1("jet"))yield return JetShots();
+  if(W1("mock"))yield return HudMock();
   if(W1("lookM"))yield return InspectMenu();
   if(W1("jitterZ"))yield return MotionMatch(true,"h.Oni",50);
   if(W1("jitterP"))yield return MotionMatch(false,"r.Strider",50);

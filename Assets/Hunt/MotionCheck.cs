@@ -119,6 +119,47 @@ public partial class Hunt{
   }
   void Fault(string kind,string what){if(textFaults.Add(kind+what.Split(" needs")[0].Split(" at ")[0]))Debug.Log($"TEXT {page} {kind} {what}");}
  }
+ /// <summary>Test only: a Probe base with miners of every tier, for pictures.</summary>
+ IEnumerator Camp(){
+  QualitySettings.vSyncCount=0;Application.targetFrameRate=60;Fake(5000000,12000,"r.Beetle");level=0;speed=1;arena=5;Practice(false);bot=null;introAt=-99;
+  var pilot=new Bot{level=2,seed=6,send=Issue};int think=0;
+  while(d.time<420&&d.winner==0){if(++think%6==0)pilot.Think(d,false);d.hunter.p=d.spawn;Snapshot();Simulate();if(think%600==0)yield return null;}
+  yield return new WaitForSecondsRealtime(1);
+ }
+ IEnumerator JetShots(){
+  yield return Camp();
+  foreach(int op in new[]{84,86,89,90,154})Debug.Log("JET spawn "+op+" "+d.DebugSpawn(op,null));
+  var jet=d.workers.Find(w=>w.level==9);if(jet==null)yield break;
+  yield return new WaitForSecondsRealtime(9);selection.Clear();selection.Add(jet);focus=jet.p;distance=9;yield return Cs("jet_mine",.6f);
+  // The nearest cliff with a way over it.
+  int found=0;
+  for(int r=6;r<30&&found<2;r++)for(int y=-r;y<=r&&found<2;y++)for(int x=-r;x<=r&&found<2;x++){
+   if(Mathf.Max(Mathf.Abs(x),Mathf.Abs(y))!=r)continue;int cell=Route.Cell(jet.p+new Vector2(x,y));if(!World.Walkable(cell&255,cell>>8)||d.IsRock(cell))continue;
+   d.Order(false,182,jet.id);d.Order(false,183,cell);if(!jet.path.Any(c=>(c&Route.Hop)!=0))continue;
+   while(!jet.leap&&jet.path.Count>0){focus=jet.p;yield return null;}
+   for(int k=0;k<6&&jet.leap;k++){focus=jet.p;yield return Cs("jet_"+found+"_"+k,.05f);}
+   while(jet.path.Count>0){focus=jet.p;yield return null;}
+   yield return Cs("jet_"+found+"_end",.3f);Debug.Log("JET jump "+found+" done at "+jet.p);found++;r=6;y=x=-6;
+  }
+  var car=d.forces.Find(u=>u.kind==Duel.Transport);if(car!=null){jet.carrier=car;focus=car.p;yield return Cs("jet_ride",1);}
+  Exit();yield return null;
+ }
+ /// <summary>Mock-up only, not in the game: the selection in the exact middle, a smaller map, a wider command window.</summary>
+ IEnumerator HudMock(){
+  yield return Camp();
+  for(int n=0;n<2;n++){
+   selection.Clear();selection.Add(d.runner);focus=(d.ride??d.runner).p;yield return Cs("mock_"+n+"_probe",.8f);
+   var b=d.buildings.Values.FirstOrDefault(v=>v.kind==4);if(b!=null){selection.Clear();selection.Add(b);yield return Cs("mock_"+n+"_depot",.8f);}
+   if(n==1)break;
+   const float mid=856;float side=(W-mid)/2-2*BarRim;float ratio=(side-10)/Sector.width;var size=new Vector2(Sector.width,Sector.height)*ratio;
+   infoBox.style.left=infoBox.style.right=(W-mid)/2;
+   radarBox.style.width=side;radarMap.style.width=size.x;radarMap.style.height=size.y;radarMap.style.top=BarHigh-2*BarRim-5-size.y;
+   radarImage=Chart.Draw(Sector,(int)size.x,(int)size.y);radarView=new RenderTexture((int)size.x,(int)size.y,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);Develop();radarMap.style.backgroundImage=Background.FromRenderTexture(radarView);
+   foreach(var key in new[]{heroButton,lockButton,idleButton}){key.style.bottom=BarHigh-BarRim-5-32;key.BringToFront();key.style.marginLeft=6;}
+   cardBox.style.width=side;foreach(var c in cardBox.Children())c.style.translate=new Translate((side-CardWide)/2,0);
+  }
+  Exit();yield return null;
+ }
  /// <summary>A whole match of two computers, looked at in stretches: pictures, slow frames, texts.</summary>
  IEnumerator Inspect(bool hunter,string wear,int map,int seed){
   string side=(hunter?"Z":"P")+seed;QualitySettings.vSyncCount=0;Application.targetFrameRate=-1;Fake(5000000,12000,wear.Split('+'));level=hunter?2:0;speed=1;arena=map;Practice(hunter);bot.seed=seed+1;

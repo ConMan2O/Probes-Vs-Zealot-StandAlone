@@ -37,14 +37,14 @@ public partial class Duel {
                 var bus=NearestVehicle(w.p);
                 if(bus==null){refusal="Move a transport within 3";return false;}
                 if(SeatsUsed(bus)>=Capacity(bus.level)){refusal="Transport full";return false;}
-                w.carrier=bus;w.p=bus.p;w.path.Clear();w.held=false;w.screenUntil=0;
+                w.carrier=bus;w.p=bus.p;w.leap=false;w.path.Clear();w.held=false;w.screenUntil=0;
                 jobs[w].vein=-1;return true;
             }
             return false;
         }
         if(op==180){
             foreach(var w in workers)if(w.id==id&&w.carrier==null){
-                w.held=!w.held;w.path.Clear();w.pending.Clear();jobs[w].vein=-1;jobs[w].idle=0;
+                w.held=!w.held;Stay(w);w.pending.Clear();jobs[w].vein=-1;jobs[w].idle=0;
                 return true;
             }
             return false;
@@ -57,7 +57,7 @@ public partial class Duel {
         // Load cheap miners first. Never substitute an expensive miner for a screen.
         foreach(var w in workers){
             if(w.level!=1||w.carrier!=null||!Sight(v.p,w.p,5))continue;
-            w.carrier=v;w.p=v.p;w.path.Clear();w.held=false;w.screenUntil=0;
+            w.carrier=v;w.p=v.p;w.leap=false;w.path.Clear();w.held=false;w.screenUntil=0;
             jobs[w].vein=-1;
             if(++count>=Mathf.Min(5,free))break;
         }

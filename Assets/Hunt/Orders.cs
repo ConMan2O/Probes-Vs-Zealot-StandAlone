@@ -142,7 +142,7 @@ public partial class Hunt {
         void Consider(Duel.Unit u,float handicap=0){
             if(u==me&&u.kind==Duel.Runner&&d.ride!=null)return;
             float away=Vector2.Distance(cursor,ProjectUnit(u));
-            float score=u.kind>=0?away/(38*scale):away/((u.kind==Duel.Transport?.95f+.2f*u.level:u.kind==Duel.Hunter?.8f:.45f)*wide+14*scale);
+            float score=u.kind>=0?away/(38*scale):away/((u.kind==Duel.Transport?.95f+.2f*u.level:u.kind==Duel.Hunter?.8f:Duel.Jets(u)?.8f:.45f)*wide+14*scale);
             if(u.kind>=0&&Route.Cell(u.p)==d.Anchor(hover))score=Mathf.Min(score,.6f);
             score+=handicap;
             if(score<best){best=score;hit=u;}

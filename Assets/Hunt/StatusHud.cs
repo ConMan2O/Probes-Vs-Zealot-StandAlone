@@ -6,9 +6,8 @@ using UnityEngine.UIElements;
 public partial class Hunt {
     // ---- top bar
     VisualElement topLeft;
-    Txt clockText,eventText,eventTime,stackText,earnText;
+    Txt clockText,eventText,eventTime,earnText;
     readonly Txt[] resources=new Txt[4];
-    readonly VisualElement[] pips=new VisualElement[8];
     VisualElement eventBox,stackBox;
     void BuildTopBar(){
         var left=topLeft=new VisualElement().Skin("top_"+Faction,64).Pin(matchLayer,0,-4,float.NaN,float.NaN,438,64);left.name=Dock;
@@ -42,28 +41,14 @@ public partial class Hunt {
         }else{
             Cell(0,"gas",mint,t=>{t.title="Gas";t.body="Produced by your generator and mines. Pays for almost everything.";t.Row("Income",Kit.Rate(GasIncome)+" /s");});
             Cell(1,"minerals",sky,t=>{t.title="Minerals";t.body="Mined by Depot miners or bought at the Market. Needed for higher tiers.";t.Row("Income",Kit.Rate(OreIncome)+" /s");});
-            Cell(2,"income",mint,t=>{t.title="Gas income";t.Row("Per second",Kit.Rate(GasIncome));t.Row("Turret bonus","+"+(3.5f*d.stacks).ToString("0.#")+"%");if(d.ninja)t.Row("Cloak field","+10%");});
+            Cell(2,"income",mint,t=>{t.title="Gas income";t.Row("Per second",Kit.Rate(GasIncome));t.Row("From "+mines.Count+(mines.Count==1?" mine":" mines"),Kit.Rate(MineIncome));t.Row("Turret bonus "+d.stacks+" / 8","+"+(3.5f*d.stacks).ToString("0.#")+"%");t.Row("Turret points",d.points+" / "+d.goal);if(d.ninja)t.Row("Cloak field","+10%");});
             Cell(3,"supply",pale,t=>{t.title="Supply";t.body="Every miner takes one supply. Each Repository adds five, up to three.";t.Row("In use",d.Used+" / "+d.Supply);});
         }
+        if(!red)return;
         stackBox=new VisualElement().Skin("tag",18).Pin(matchLayer,float.NaN,64,12,float.NaN,SideWide,34);
-        if(red){
-            Kit.Icon(stackBox,"Glyphs/crown",10,7,20,gold);
-            earnText=Kit.Text(stackBox,"",38,0,220,15,pale,TextAnchor.MiddleLeft,false,34);
-            Explain(stackBox,t=>{t.title="Total earned";t.body="All minerals you earned this match. The Probe sees this number too.";t.Row("Per second, last 10s",Kit.Rate(FeedRate));});
-        }else{
-            Kit.Icon(stackBox,"Glyphs/turrets",9,7,20,ice);
-            for(int i=0;i<8;i++){pips[i]=new VisualElement().Ghost().At(stackBox,36+i*15,10,12,14);pips[i].style.backgroundColor=new Color(.1f,.16f,.2f);}
-            stackText=Kit.Text(stackBox,"",164,0,130,15,pale,TextAnchor.MiddleLeft,false,34);
-            Kit.Icon(stackBox,"Glyphs/hunter",SideWide-130,8,18,fire);
-            earnText=Kit.Text(stackBox,"",SideWide-105,0,98,15,pale,TextAnchor.MiddleLeft,false,34);
-            Explain(stackBox,t=>{
-                t.title="Turret bonus "+d.stacks+" / 8";
-                t.body="Turrets earn points by tier. Each step raises generator and mine output by 3.5%. The points needed grow with the clock and early turrets stop counting.";
-                t.Row("Points",d.points.ToString(),d.goal+" for all 8");
-                t.Row("Bonus","+"+(3.5f*d.stacks).ToString("0.#")+"%");
-                t.Row(HunterName+" earned",Kit.Compact(d.hunterIncome)+" minerals");
-            });
-        }
+        Kit.Icon(stackBox,"Glyphs/crown",10,7,20,gold);
+        earnText=Kit.Text(stackBox,"",38,0,220,15,pale,TextAnchor.MiddleLeft,false,34);
+        Explain(stackBox,t=>{t.title="Total earned";t.body="All minerals you earned this match.";t.Row("Per second, last 10s",Kit.Rate(FeedRate));});
     }
     /// <summary>Armour is always shown as the share it stops, so more is better everywhere.</summary>
     static string Blocked(float taken)=>((1-taken)*100).ToString("0.#")+"%";
@@ -112,9 +97,6 @@ public partial class Hunt {
             resources[0].Num(d.rules.minerals);resources[1].Num(d.ore);
             resources[2].Set("+"+Kit.Rate(GasIncome));
             resources[3].Set(d.Used+" / "+d.Supply,d.Used>=d.Supply?fire:Color.white);
-            for(int i=0;i<8;i++)pips[i].style.backgroundColor=i<d.stacks?mint:new Color(.1f,.16f,.2f);
-            stackText.Set(d.stacks+" / 8   +"+(3.5f*d.stacks).ToString("0.#")+"%");
-            earnText.Num(d.hunterIncome);
         }
     }
 
@@ -261,7 +243,7 @@ public partial class Hunt {
     }
     string Describe(Duel.Unit u)=>u==d.runner?"Builds the base and carries two powers. The match is lost if it dies.":u==d.hunter?"Hunts the "+ProbeName+". Earns minerals with every hit and shops at the centre of the map.":
         u.kind switch{
-            -3=>"Stays at a mineral field and earns minerals there. Milestones of the Generator ask for good miners.",-4=>"Fights on its own when an enemy comes near.",-5=>"Carries the "+ProbeName+" and hides it inside. Can blink anywhere.",-6=>"Builds one automated mine and is used up.",
+            -3=>Duel.Jets(u)?"Its jet pack jumps cliffs of one level, up and down, wherever that is shorter.":"Stays at a mineral field and earns minerals there. Milestones of the Generator ask for good miners.",-4=>"Fights on its own when an enemy comes near.",-5=>"Carries the "+ProbeName+" and hides it inside. Can blink anywhere.",-6=>"Builds one automated mine and is used up.",
             0=>"Produces gas and strengthens all mines. Each upgrade asks for better miners. The "+HunterName+" can feed on it.",1=>"Blocks the way. Higher tiers also block damage.",2=>"Shoots the "+HunterName+" on sight. Turret points raise income.",
             _=>Duel.Plans[u.plan].detail};
     void Fact(int i,string glyph,string name,string value,Color? c=null){

@@ -99,6 +99,8 @@ public static partial class World
     }
     /// <summary>Does a cut open this cell to the land outside?</summary>
     public static bool CutToRock(int x,int z){if(CutsOf(x,z) is {} list)foreach(var cut in list)if(cut.isVoid)return true;return false;}
+    /// <summary>The rim of a cliff: a jet pack passes over it, nothing else does.</summary>
+    public static bool Rim(int x,int z)=>IsWall(x,z)||Inside(x,z)&&closed[x+256*z]&&!IsRock(x,z);
     /// <summary>Not walkable in the source map. Cells closed by a cut corner do not count.</summary>
     static bool Barred(int x,int z)=>!closed[x+256*z]&&!Walkable(x,z);
 

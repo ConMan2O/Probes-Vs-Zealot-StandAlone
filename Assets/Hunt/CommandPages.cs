@@ -427,7 +427,7 @@ public partial class Hunt {
         if(op>=Duel.Learn&&op<Duel.Learn+Duel.Powers.Length){PowerTip(op-Duel.Learn,t,c.key);t.note=c.on?"Chosen.":"Permanent choice. One from each row.";return;}
         if(op!=91&&op<=94&&op>=82||op>=153&&op<=161){
             var offer=Duel.Offer(op);t.title=offer.name;t.gas=offer.gas;t.ore=offer.ore;t.seconds=offer.time;
-            if(op<=90){t.body="Mines on its own from the closest field.";t.Row("Minerals per second",Kit.Rate(Duel.Yields[op-82]));t.Row("Supply","1");}
+            if(op<=90){t.body="Mines on its own from the closest field.";t.Row("Minerals per second",Kit.Rate(Duel.Yields[op-82]));t.Row("Supply","1");if(op==90)t.note="Twice as big. Its jet pack jumps cliffs of one level on the way. Only one at a time.";}
             else if(offer.damage>0){
                 t.body="Fights on its own when the "+HunterName+" comes near. Each other mercenary within 6 lowers its damage by 5%, down to a quarter.";
                 t.Row("Damage",Kit.Compact(offer.damage));t.Row("Attack interval",offer.period+"s");t.Row("Range",offer.range.ToString("0"));t.Row("Life",Kit.Compact(offer.life));
@@ -487,7 +487,7 @@ public partial class Hunt {
             case 175:t.title="Board transport";t.body="From further away the "+ProbeName+" walks there and boards by itself. Inside you are hidden and cannot be hit until the transport is destroyed.";break;
             case 178:t.title="Load Simple Miners";t.body="Load up to five within 5. They stop mining while aboard and draw attacks for up to 4s after a wreck.";break;
             case 179:t.title="Drop miners";t.body="Unloads every miner at once. They walk to the rally point, or stay here as scouts without one.";break;
-            case 180:t.title=u.held?"Resume mining":"Hold position";t.body="Toggle between scouting and working at the nearest mineral field.";t.note="Right click a mineral field to work there.";break;
+            case 180:t.title=u.held?"Resume mining":"Hold position";t.body="Toggle between scouting and working at the nearest mineral field."+(Duel.Jets(u)?" Its jet pack jumps cliffs of one level on the way.":"");t.note="Right click a mineral field to work there.";break;
             case 186:t.title="Dismiss";t.body="Sends the miner away and frees its place for a better one. No refund.";t.note="Press twice.";break;
             case 185 when u.kind==Duel.Transport:t.title="Rally point";t.body="Miners you drop walk straight to this place, also while the vehicle keeps moving. On a mineral field they start mining. Shift adds further stops.";t.note="Click the vehicle itself to remove it.";break;
             case 185:t.title="Rally point";t.body="New units go straight to this place. Miners sent to minerals start mining there. Shift adds further stops, visited one after the other.";t.note="Right click also sets it. Click the building itself to remove it.";break;

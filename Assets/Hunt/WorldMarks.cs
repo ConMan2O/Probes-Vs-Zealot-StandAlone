@@ -54,7 +54,7 @@ public partial class Hunt {
     /// <summary>Blocks and width of a life bar. Bigger things get longer bars, never taller ones.</summary>
     static (int blocks,float width) Gauge(Duel.Unit u)=>u.kind switch{
         Duel.Hunter=>(20,112),Duel.Runner=>(10,60),Duel.Transport=>(u.level==1?12:u.level==2?16:20,u.level==1?80:u.level==2?104:128),
-        Duel.Constructor=>(8,46),Duel.Merc=>(6+u.level,34+5*u.level),Duel.Miner=>(5,30),
+        Duel.Constructor=>(8,46),Duel.Merc=>(6+u.level,34+5*u.level),Duel.Miner=>u.level==9?(10,54):(5,30),
         _=>Duel.Width(u.plan)>=4?(18,94):Duel.Width(u.plan)==1?(6,34):(9,50)};
     void DrawTrails(){
         float px=1/scale,near=cam.nearClipPlane+.2f;var eye=cam.transform.position;var ahead=cam.transform.forward;

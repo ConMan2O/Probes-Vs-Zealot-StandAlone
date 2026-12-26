@@ -145,7 +145,7 @@ public partial class Duel {
         var j=jobs[w];j.vein=-1;j.idle=j.dug=0;
         int rock=FieldAt(cell);
         w.held=rock<0;
-        if(rock<0){w.goal=cell;w.path=Route.Find(w.p,cell,blocks);return;}
+        if(rock<0){w.goal=cell;w.path=Path(w,cell);return;}
         // First the chosen field, then free places beside its neighbours, then double up.
         int spot=SpotAt(rock,w.p,true);
         if(spot>=0){Work(w,spot,rock);return;}
@@ -158,7 +158,7 @@ public partial class Duel {
         for(int y=-1;y<=1&&rock<0;y++)for(int x=-1;x<=1&&rock<0;x++)
             if(rocks.TryGetValue(vein+x+256*y,out int key)&&Beside(Route.At(vein),RockCenter(key))&&Left(key)>0)rock=key;
         j.rock=rock;j.vein=vein;j.rich=Bank(vein)>1;j.dug=0;
-        w.goal=vein;w.path=Route.Find(w.p,vein,blocks);
+        w.goal=vein;w.path=Path(w,vein);
     }
     void SpawnMiner(Unit depot,int tier,int cell){
         var worker=Enlist(new Unit(Route.At(cell),Miner,10){level=tier+1,yieldRate=Yields[tier]});

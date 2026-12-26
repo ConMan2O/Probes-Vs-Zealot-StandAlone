@@ -22,6 +22,8 @@ public partial class Duel
         public bool held,sacred,engaged;
         public Unit carrier;
         public float screenUntil;
+        /// <summary>In the air over a cliff, on the way from here to the next waypoint.</summary>
+        public bool leap;public Vector2 leapFrom;
         /// <summary>How long a builder has waited for others to leave the site.</summary>
         public float crowd;
         public float skill;                         // blink cooldown of a mobile unit
@@ -136,7 +138,20 @@ public partial class Duel
         return true;
     }
     public static bool Wide(Unit u)=>u.kind==Hunter||u.kind==Transport;
-    Stack<int> Path(Unit u,int cell)=>Route.Travel(u.p,cell,blocks,Wide(u));
+    /// <summary>The Ludicrous Miner wears a jet pack, as in the source map: it jumps cliffs of one level on its way.</summary>
+    public static bool Jets(Unit u)=>u.kind==Miner&&u.level==9;
+    Stack<int> Path(Unit u,int cell){
+        if(!Jets(u))return Route.Travel(u.p,cell,blocks,Wide(u));
+        if(!u.leap)return Route.Fly(u.p,cell,blocks);
+        // In the air it lands first.
+        int landing=u.path.Peek();var way=Route.Fly(Route.At(landing&65535),cell,blocks);
+        way.Push(landing);return way;
+    }
+    /// <summary>Forgets the way. One in the air still comes down.</summary>
+    static void Stay(Unit u){
+        if(!u.leap){u.path.Clear();return;}
+        int landing=u.path.Peek();u.path.Clear();u.path.Push(landing);
+    }
     public Vector2 Waypoint(Unit u,int c)=>Route.Point(c,Wide(u));
     void Navigate(Unit u,int op,int cell){
         u.action=op;
@@ -265,7 +280,12 @@ public partial class Duel
         while(remaining>0&&u.path.TryPeek(out c)){
             var target=Waypoint(u,c);
             var next=Vector2.MoveTowards(u.p,target,remaining);
-            if(!Route.Along(u.p,next,Wide(u),blocks)){
+            if((c&Route.Hop)!=0){
+                if(!u.leap){
+                    if(blocks.Contains(c&65535)){if(u.goal<0)u.path.Clear();else u.path=Path(u,u.goal);return;}
+                    u.leap=true;u.leapFrom=u.p;
+                }
+            }else if(!Route.Along(u.p,next,Wide(u),blocks)){
                 if(u.foe!=null||u.goal<0){u.path.Clear();u.scan=0;}
                 else u.path=Path(u,u.goal);
                 return;
@@ -273,7 +293,7 @@ public partial class Duel
             remaining-=Vector2.Distance(u.p,next);
             u.p=next;
             if(next!=target)return;
-            u.path.Pop();
+            u.path.Pop();u.leap=false;
         }
     }
     int stepNumber;
